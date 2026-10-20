@@ -1,0 +1,322 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  CASHIER
+  STAFF
+  THERAPIST
+  CUSTOMER
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  QRIS_MANUAL
+}
+
+enum SaleStatus {
+  PAID
+  REFUNDED
+}
+
+model User {
+  id           String           @id @default(cuid())
+  name         String
+  email        String           @unique
+  passwordHash String
+  role         Role             @default(CUSTOMER)
+  active       Boolean          @default(true)
+  createdAt    DateTime         @default(now()) @db.Timestamptz(3)
+  customer     CustomerProfile?
+  staff        StaffProfile?
+  audits       AuditLog[]
+}
+
+model CustomerProfile {
+  id           String                    @id @default(cuid())
+  userId       String?                   @unique
+  user         User?                     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  name         String
+  phone        String                    @unique
+  email        String?
+  notes        String                    @default("")
+  createdAt    DateTime                  @default(now()) @db.Timestamptz(3)
+  membership   CustomerMembership?
+  reservations Reservation[]
+  sales        Sale[]
+  points       LoyaltyPointTransaction[]
+
+  @@index([name])
+}
+
+model StaffProfile {
+  id           String             @id @default(cuid())
+  userId       String             @unique
+  user         User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  services     StaffService[]
+  workingHours StaffWorkingHours[]
+  timeOff      StaffTimeOff[]
+  reservations Reservation[]
+}
+
+model ServiceCategory {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  services Service[]
+}
+
+model Service {
+  id           String               @id @default(cuid())
+  categoryId   String
+  category     ServiceCategory      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  name         String
+  description  String
+  price        Int
+  duration     Int
+  image        String?
+  active       Boolean              @default(true)
+  staff        StaffService[]
+  reservations ReservationService[]
+  saleItems    SaleItem[]
+
+  @@index([categoryId, active])
+}
+
+model StaffService {
+  staffId   String
+  serviceId String
+  staff     StaffProfile @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  service   Service      @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  @@id([staffId, serviceId])
+}
+
+model BusinessHours {
+  weekday Int     @id
+  opens   Int
+  closes  Int
+  closed  Boolean @default(false)
+}
+
+model BusinessHoliday {
+  date   String @id
+  reason String
+}
+
+model StaffWorkingHours {
+  staffId String
+  weekday Int
+  opens   Int
+  closes  Int
+  staff   StaffProfile @relation(fields: [staffId], references: [id], onDelete: Restrict)
+
+  @@id([staffId, weekday])
+}
+
+model StaffTimeOff {
+  id       String       @id @default(cuid())
+  staffId  String
+  staff    StaffProfile @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  startsAt DateTime     @db.Timestamptz(3)
+  endsAt   DateTime     @db.Timestamptz(3)
+
+  @@index([staffId, startsAt, endsAt])
+}
+
+model Reservation {
+  id          String               @id @default(cuid())
+  requestKey  String               @unique
+  customerId  String
+  customer    CustomerProfile      @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  staffId     String
+  staff       StaffProfile         @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  startsAt    DateTime             @db.Timestamptz(3)
+  endsAt      DateTime             @db.Timestamptz(3)
+  blockedUntil DateTime            @db.Timestamptz(3)
+  status      ReservationStatus    @default(CONFIRMED)
+  createdAt   DateTime             @default(now()) @db.Timestamptz(3)
+  services    ReservationService[]
+  sale        Sale?
+
+  @@index([customerId, startsAt])
+  @@index([staffId, startsAt, blockedUntil])
+}
+
+model ReservationService {
+  id            String      @id @default(cuid())
+  reservationId String
+  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  serviceId     String
+  service       Service     @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  name          String
+  unitPrice     Int
+  duration      Int
+  position      Int
+
+  @@unique([reservationId, position])
+}
+
+model MembershipTier {
+  id          String               @id @default(cuid())
+  name        String               @unique
+  discountBps Int                  @default(0)
+  memberships CustomerMembership[]
+}
+
+model CustomerMembership {
+  customerId String          @id
+  customer   CustomerProfile @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  tierId     String
+  tier       MembershipTier  @relation(fields: [tierId], references: [id], onDelete: Restrict)
+  expiresAt  DateTime?       @db.Timestamptz(3)
+}
+
+model Product {
+  id        String              @id @default(cuid())
+  sku       String              @unique
+  name      String
+  cost      Int
+  price     Int
+  stock     Int                 @default(0)
+  threshold Int                 @default(5)
+  active    Boolean             @default(true)
+  movements InventoryMovement[]
+  saleItems SaleItem[]
+}
+
+model Sale {
+  id               String         @id @default(cuid())
+  invoice          String         @unique
+  requestKey       String         @unique
+  createdBy        String
+  customerId       String?
+  customer         CustomerProfile? @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  reservationId    String?        @unique
+  reservation      Reservation?   @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  status           SaleStatus     @default(PAID)
+  subtotal         Int
+  discount         Int
+  tax              Int
+  total            Int
+  membershipName   String?
+  discountBps      Int
+  redeemedPoints   Int            @default(0)
+  earnedPoints     Int            @default(0)
+  pointValue       Int
+  refundReason     String?
+  refundedAt       DateTime?      @db.Timestamptz(3)
+  createdAt        DateTime       @default(now()) @db.Timestamptz(3)
+  items            SaleItem[]
+  payments         Payment[]
+  points           LoyaltyPointTransaction[]
+  movements        InventoryMovement[]
+
+  @@index([createdAt, status])
+  @@index([customerId, createdAt])
+}
+
+model SaleItem {
+  id        String   @id @default(cuid())
+  saleId    String
+  sale      Sale     @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  serviceId String?
+  service   Service? @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  productId String?
+  product   Product? @relation(fields: [productId], references: [id], onDelete: Restrict)
+  name      String
+  unitPrice Int
+  quantity  Int
+  discount  Int
+  tax       Int
+  total     Int
+}
+
+model Payment {
+  id        String        @id @default(cuid())
+  saleId    String
+  sale      Sale          @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  kind      String
+  method    PaymentMethod
+  amount    Int
+  tendered  Int
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+
+  @@unique([saleId, kind])
+}
+
+model LoyaltyPointTransaction {
+  id         String          @id @default(cuid())
+  customerId String
+  customer   CustomerProfile @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  saleId     String
+  sale       Sale            @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  kind       String
+  amount     Int
+  createdAt  DateTime        @default(now()) @db.Timestamptz(3)
+
+  @@unique([saleId, kind])
+  @@index([customerId, createdAt])
+}
+
+model InventoryMovement {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+  saleId    String?
+  sale      Sale?    @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  kind      String
+  amount    Int
+  reason    String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([saleId, productId, kind])
+  @@index([productId, createdAt])
+}
+
+model BusinessSettings {
+  id                Int     @id @default(1)
+  name              String  @default("Salon Muslimah Shafwah")
+  address           String  @default("")
+  whatsapp          String  @default("")
+  demoMode          Boolean @default(true)
+  bufferMinutes     Int     @default(15)
+  cancellationHours Int     @default(24)
+  taxBps            Int     @default(0)
+  earnPerRupiah     Int     @default(10000)
+  pointValue        Int     @default(100)
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String
+  actor     User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  action    String
+  entityId  String
+  detail    Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([createdAt])
+}
+
+model RateLimit {
+  key       String   @id
+  count     Int      @default(1)
+  expiresAt DateTime @db.Timestamptz(3)
+}
