@@ -9,9 +9,14 @@ export default async function Page({
 }: {
   searchParams: Promise<{ serviceId?: string; customerId?: string }>;
 }) {
-  const user = await actor();
-  if (!user) redirect("/masuk");
   const params = await searchParams;
+  const user = await actor();
+  if (!user) {
+    const query = new URLSearchParams();
+    if (params.serviceId) query.set("serviceId", params.serviceId);
+    if (params.customerId) query.set("customerId", params.customerId);
+    redirect(`/masuk?lanjut=${encodeURIComponent(`/reservasi${query.size ? `?${query}` : ""}`)}`);
+  }
   if (user.role !== "CUSTOMER" && !operations.includes(user.role)) redirect("/admin/reservasi");
   const services = await db.service.findMany({ where: { active: true }, orderBy: { name: "asc" } });
   if (operations.includes(user.role) && !params.customerId) redirect("/admin/pelanggan");

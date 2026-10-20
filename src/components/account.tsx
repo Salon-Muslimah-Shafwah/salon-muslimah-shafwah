@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { logout } from "@/features/auth/api";
 import { loadAccount, saveProfile } from "@/features/account/api";
@@ -10,22 +10,19 @@ import { Form } from "./form";
 import { Button } from "./ui/button";
 import { profileSchema } from "@/lib/validation";
 import { rupiah, statusLabel, tanggal } from "@/lib/format";
-import type { Booking, Me, Sale } from "@/types/api";
+import { useResource } from "@/lib/use-resource";
+import { ResourceState } from "./resource-state";
+
+function loadAccountOverview() {
+  return Promise.all([loadAccount(), listBookings(), listTransactions()]);
+}
+
 export function Account() {
-  const [me, setMe] = useState<Me | null>(null),
-    [bookings, setBookings] = useState<Booking[]>([]),
-    [sales, setSales] = useState<Sale[]>([]),
-    [error, setError] = useState("");
-  async function refresh() {
-    const [m, b, s] = await Promise.all([loadAccount(), listBookings(), listTransactions()]);
-    setMe(m);
-    setBookings(b);
-    setSales(s);
-  }
-  useEffect(() => {
-    refresh().catch((e) => setError(e.message));
-  }, []);
-  if (!me) return <p role="status">{error || "Memuat akun dan jadwal Anda..."}</p>;
+  const [error, setError] = useState("");
+  const state = useResource(loadAccountOverview);
+  const { refresh } = state;
+  if (!state.data) return <ResourceState {...state} retry={refresh} />;
+  const [me, bookings, sales] = state.data;
   return (
     <>
       <div className="section-title">
@@ -37,7 +34,7 @@ export function Account() {
           Keluar
         </Button>
       </div>
-      {error && <p role="alert">{error}</p>}
+      {(error || state.error) && <p role="alert">{error || state.error}</p>}
       <div className="membership-summary">
         <div>
           <span>Keanggotaan</span>

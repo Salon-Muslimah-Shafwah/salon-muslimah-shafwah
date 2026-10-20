@@ -4,11 +4,10 @@ Aplikasi pengelolaan satu salon khusus perempuan. Situs pelanggan dan panel oper
 
 ## Menjalankan secara lokal
 
-Prasyarat: Node.js 22.18+, pnpm 10.20, PostgreSQL lokal, dan akses registry npm pada instalasi pertama. Docker Compose tersedia sebagai alternatif jika belum mempunyai PostgreSQL.
+Prasyarat: Node.js 22.18+ dengan npm, PostgreSQL lokal, dan akses registry npm pada instalasi pertama. Docker Compose tersedia sebagai alternatif jika belum mempunyai PostgreSQL.
 
 ```bash
-corepack enable
-corepack pnpm install
+npm install
 cp -n .env.example .env
 ```
 
@@ -31,10 +30,10 @@ createdb -w -h localhost -U postgres shafwah
 Kemudian jalankan migrasi dan aplikasi:
 
 ```bash
-pnpm db:generate
-pnpm db:migrate
-pnpm db:seed
-pnpm dev
+npm run db:generate
+npm run db:migrate
+npm run db:seed
+npm run dev
 ```
 
 Buka `http://localhost:3000`. Aplikasi menggunakan PostgreSQL lokal pada port `5432` sesuai `DATABASE_URL`.
@@ -93,25 +92,26 @@ Migrasi `202610200002_integrity` berisi constraint dan trigger di luar kemampuan
 - Situs pelanggan: beranda, kategori layanan dari database, daftar/masuk, pilihan waktu dan terapis, reservasi beberapa layanan, akun, profil, jadwal, pembatalan/penjadwalan ulang, poin, dan invoice cetak.
 - Operasional: reservasi harian dan progres, pelanggan walk-in, POS layanan/produk, pembayaran reservasi selesai, transaksi, invoice, refund penuh pemilik, ekspor CSV, tier member, layanan dan produk aktif/nonaktif, penyesuaian stok, staf dengan shift per hari, pengaturan salon, jejak audit, dan grafik pembayaran 30 hari.
 - Harga modal produk disembunyikan dari respons untuk kasir/admin. Catatan pelanggan tidak disertakan pada respons akun pelanggan lain atau jadwal terapis.
-- Tampilan memakai sage dan cream sesuai brief; serif pada halaman pelanggan dan sans-serif pada operasi. Lengkungan panel beranda dipakai sebagai motif tenang. Warna gelap dipakai untuk tombol tindakan, muted gold untuk fokus keyboard, tanpa animasi berulang. Arah visual: ENERGY 1 / RHYTHM 2 / MOTION 1.
+- Tampilan menggunakan foto ilustrasi facial, hero hijau tua dengan panel foto bertumpuk, tombol pink, aksen lilac, kategori perawatan dari database, dan panduan kunjungan ungu. Footer memiliki panel reservasi, navigasi kunjungan, kebijakan, serta wordmark besar. Navigasi ponsel, error formulir, pilihan jam dan terapis, serta kelanjutan booking melalui login/daftar ditangani secara eksplisit. Referensi, alasan desain, dan asal gambar tercatat di [docs/design.md](docs/design.md).
+- Loading halaman/data menggunakan animasi monogram Shafwah. Beranda memiliki animasi masuk, respons hover, dan gerakan foto mengikuti pointer; seluruh gerakan mengikuti reduced motion.
 
 ## Pengujian
 
 ```bash
-pnpm format:check
-pnpm db:validate
-pnpm typecheck
-pnpm lint
-pnpm test
-pnpm build
+npm run format:check
+npm run db:validate
+npm run typecheck
+npm run lint
+npm test
+npm run build
 ```
 
 Tes integrasi harus memakai database terpisah dengan nama berakhiran `_test`. Tes menolak database lain. Contoh setelah database lokal berjalan:
 
 ```bash
 createdb -w -h localhost -U postgres shafwah_test
-DATABASE_URL='postgresql://postgres@localhost:5432/shafwah_test?schema=public' pnpm db:migrate
-DATABASE_URL='postgresql://postgres@localhost:5432/shafwah_test?schema=public' pnpm test:integration
+DATABASE_URL='postgresql://postgres@localhost:5432/shafwah_test?schema=public' npm run db:migrate
+DATABASE_URL='postgresql://postgres@localhost:5432/shafwah_test?schema=public' npm run test:integration
 ```
 
 Alur integrasi meliputi dua permintaan reservasi bersamaan, batas jam kerja/cuti, kepemilikan, penyelesaian perawatan, pembayaran idempoten, harga member, poin, penukaran, invoice unik, penurunan stok, refund terlarang, dan pembalikan refund. Data uji mempunyai identitas unik dan dibiarkan di database uji untuk pemeriksaan; jangan jalankan pada database operasional.
@@ -129,16 +129,16 @@ Skrip tersebut memakai transaksi yang di-rollback. Tetap gunakan database pengem
 - Prisma schema validation dan client generation berhasil.
 - Migrasi SQL berhasil diterapkan pada PostgreSQL lokal dalam mode standalone tanpa socket.
 - Tes SQL untuk interval bentrok/jeda, stok negatif, saldo poin negatif, ledger immutable, total penjualan immutable, dan invoice unik berhasil.
-- 14 tes aturan bisnis dan batas HTTP lulus.
-- Typecheck terpisah untuk domain service, batas HTTP, seed, dan tes berhasil memakai dependency yang tersedia dari cache.
+- 16 tes aturan bisnis, batas HTTP, redirect login, dan penggabungan jam tersedia lulus.
+- Typecheck keseluruhan, lint, dan production build berhasil dengan dependency lokal yang terpasang.
 - Kontras warna teks/tombol utama diukur; batas input diukur sebagai elemen nonteks.
-- Instalasi dependency penuh, lint, typecheck keseluruhan, production build, alur browser, seed melalui Prisma, dan tes transaksi bersamaan belum terverifikasi. Sesi membatasi jaringan dan pembuatan socket. Dependency yang tersedia dari cache hanya dipakai untuk pemeriksaan yang dapat dijalankan; itu tidak menggantikan `pnpm install` penuh.
-- Belum ada `pnpm-lock.yaml` yang dapat dipertanggungjawabkan sebelum instalasi lengkap berhasil. Buat dan commit lockfile setelah resolusi dependency berhasil.
+- Server lokal berhasil dibuka melalui browser, dengan menu dari database. Beranda/menu diperiksa pada lebar 320, 390, 768, dan 1440 px. Filter kategori, navigasi ponsel, Escape, kelanjutan pilihan layanan ke login/daftar, toggle password, dan validasi pendaftaran kosong berhasil diperiksa.
+- Pengelola dependency proyek adalah npm, dengan `package-lock.json` hasil resolusi npm. Instalasi bersih `npm ci` belum berhasil diverifikasi: registry mengembalikan `EAI_AGAIN` saat mengambil metadata `ajv`. Build yang berhasil menggunakan dependency lokal yang sudah ada.
 - Repository GitHub `salon-muslimah-shafwah` belum dibuat oleh sesi ini karena `api.github.com` tidak dapat diakses. Folder `.git` yang tersedia di sesi ini juga tidak berisi repository Git yang dapat digunakan.
 
 ## Pekerjaan yang masih tersisa
 
-- Verifikasi runtime/login, semua kontrol browser, responsive layout, build, dan concurrency dengan PostgreSQL yang menerima koneksi. UI belum dinyatakan selesai atau siap produksi.
+- Verifikasi login berhasil, konfirmasi booking/POS melalui browser, seluruh kontrol admin, dan tes transaksi bersamaan. Pemeriksaan tampilan publik dan build tidak menggantikan pengujian alur operasional lengkap.
 - Kalender mingguan/bulanan dan pencarian/paginasi lanjutan. Daftar operasional dibatasi 100 hasil terbaru; ekspor CSV dibatasi 10.000 transaksi.
 - UI pengelolaan cuti/pengecualian hari libur, penugasan ulang terapis, serta pengelolaan gambar. Model dan pemeriksaan cuti/libur tersedia, tetapi belum ada layar pengelolaannya.
 - Penggabungan profil walk-in dengan akun yang diverifikasi, pemulihan kata sandi, dan verifikasi email/nomor. Pendaftaran dengan nomor yang sudah ada ditolak untuk mencegah pengambilalihan profil.

@@ -16,9 +16,14 @@ export default async function Services({
   });
   return (
     <section className="section">
-      <p className="overline">Menu Shafwah</p>
-      <h1>Perawatan untuk Anda.</h1>
-      <p>Pilih perawatan, lalu temukan jadwal yang tersedia.</p>
+      <div className="service-menu-heading">
+        <div>
+          <p className="overline">Menu Shafwah</p>
+          <h1>Perawatan untuk Anda.</h1>
+          <p>Temukan yang Anda butuhkan. Lihat harga dan durasinya, lalu pilih waktu kunjungan.</p>
+        </div>
+        <span className="menu-count">{services.length} perawatan tersedia</span>
+      </div>
       <nav className="tabs" aria-label="Kategori layanan">
         <Link href="/layanan" aria-current={!kategori ? "page" : undefined}>
           Semua perawatan
@@ -34,8 +39,11 @@ export default async function Services({
         ))}
       </nav>
       <div className="treatment-list">
-        {services.map((s) => (
+        {services.map((s, index) => (
           <Link href={`/reservasi?serviceId=${s.id}`} key={s.id} className="treatment-row">
+            <span className="chapter" aria-hidden="true">
+              {String(index + 1).padStart(2, "0")}
+            </span>
             <div>
               <small>{s.category.name}</small>
               <h2>{s.name}</h2>
@@ -44,12 +52,14 @@ export default async function Services({
             <div className="price">
               <strong>{rupiah(s.price)}</strong>
               <span>{s.duration} menit</span>
-              <span>Reservasi</span>
+              <span className="treatment-action">Pilih perawatan</span>
             </div>
           </Link>
         ))}
       </div>
-      {!services.length && <p>Belum ada perawatan dalam kategori ini. Pilih kategori lain.</p>}
+      {!services.length && (
+        <p className="empty-state">Belum ada perawatan dalam kategori ini. Pilih kategori lain.</p>
+      )}
     </section>
   );
 }

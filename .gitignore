@@ -6,4 +6,5 @@ out/
 *.tsbuildinfo
 coverage/
 .local/
+.playwright-mcp/
 *.log

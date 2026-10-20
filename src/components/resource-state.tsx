@@ -1,5 +1,6 @@
 "use client";
 import { Button } from "./ui/button";
+import { BrandLoader } from "./ui/brand-loader";
 export function ResourceState({
   loading,
   error,
@@ -9,7 +10,7 @@ export function ResourceState({
   error: string;
   retry: () => Promise<void>;
 }) {
-  if (loading) return <p role="status">Sedang memuat data salon...</p>;
+  if (loading) return <BrandLoader compact label="Sedang memuat data salon..." />;
   if (error)
     return (
       <div role="alert">

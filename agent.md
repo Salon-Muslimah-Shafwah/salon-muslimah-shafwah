@@ -16,14 +16,15 @@ Build a production-oriented, full-stack salon management web application named *
 - **Axios** for all browser-to-application HTTP requests and any server-side calls to external HTTP APIs (do not use raw `fetch` for these requests). Create a reusable typed Axios client in `src/lib/axios.ts` (or an equivalent well-named file). Configure `baseURL`, reasonable timeout, common headers, consistent error normalization, and an interceptor strategy. Do not leak secrets or server tokens to the browser. Avoid using Axios just to call your own API from Server Components/Server Actions when direct server service/data access is better; call the service or Prisma server-side instead. Next.js internals or framework-managed requests are exempt.
 - **React Hook Form + Zod** for forms/validation.
 - **Recharts** for analytics; **date-fns** for dates.
-- **pnpm** for dependencies and scripts.
+- **npm** for dependencies and scripts. Use `npm install`, `npm run <script>`, and `npm test`. Track `package-lock.json` and use `npm ci` for reproducible installs; do not introduce another package manager or its lockfile.
 - Prefer current stable compatible releases; inspect existing project versions before installing or upgrading.
 
 ## Language, currency, and design
 - All visible copy and validation messages: **Bahasa Indonesia**.
 - Currency: **IDR/Rupiah**, stored as integer amounts (not float).
 - Timezone: **Asia/Jakarta**. Handle date/time storage and display carefully (store instants in UTC where appropriate).
-- Visual direction: premium, serene, feminine, elegant, minimal, responsive; **sage green**, **warm cream**, **muted gold**, off-white background, dark charcoal text.
+- Visual direction: expressive, feminine, welcoming, and responsive. The landing page uses **deep green**, **pink**, and **purple/lilac**, as explicitly requested by the owner. Keep readable contrast and prominent treatment photography.
+- Follow [docs/design.md](docs/design.md) for the researched visual direction and UX decisions. Keep the treatment photograph, editorial typography, readable service menu, and distinct section compositions. Verify mobile layouts and real interactions in the browser; do not add invented testimonials, statistics, or decorative controls.
 - Customer website should feel like a beauty/wellness brand. Admin should be practical and dense enough for staff: sidebar, top bar, tables, search/filter, forms, dialogs, toasts, loading/empty/error states. Accessibility (labels, focus, contrast, keyboard interactions) matters.
 - The women-only positioning is a business constraint; protect client privacy and avoid unnecessary sensitive data.
 

@@ -28,5 +28,7 @@ export async function login(email: string, password: string) {
 export async function logout() {
   const { csrfToken } = await api.get<{ csrfToken: string }>("/auth/csrf");
   await http.post("/auth/signout", new URLSearchParams({ csrfToken }), { headers: formHeaders });
+  // A full reload discards protected client state after the session cookie is removed.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   window.location.assign("/");
 }
