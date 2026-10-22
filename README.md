@@ -1,46 +1,131 @@
 # Salon Muslimah Shafwah
 
-Aplikasi pengelolaan satu salon khusus perempuan. Situs pelanggan dan panel operasional menggunakan database PostgreSQL yang sama. Implementasi ini masih dalam pengembangan; lihat status verifikasi dan pekerjaan tersisa sebelum dipakai untuk operasional.
+Aplikasi pengelolaan salon khusus perempuan dengan situs pelanggan dan panel operasional. Data disimpan di PostgreSQL melalui Prisma.
 
-## Menjalankan secara lokal
+## Jalur tercepat: Docker PostgreSQL
 
-Prasyarat: Node.js 22.18+ dengan npm, PostgreSQL lokal, dan akses registry npm pada instalasi pertama. Docker Compose tersedia sebagai alternatif jika belum mempunyai PostgreSQL.
+> Jalur ini membutuhkan Node.js 22.18+, npm, dan Docker Desktop atau Docker Engine dengan Compose.
+
+1. Clone repository, lalu masuk ke folder proyek.
 
 ```bash
-npm install
-cp -n .env.example .env
+git clone <url-repository>
+cd salon-muslimah-shafwah
 ```
 
-Isi `.env`:
-
-- `DATABASE_URL`: `postgresql://postgres@localhost:5432/shafwah?schema=public` untuk PostgreSQL lokal tanpa password. Sesuaikan user dan port dengan instalasi lokal. Konfigurasi ini mengikuti autentikasi server yang sudah ada.
-- `POSTGRES_PASSWORD`: hanya dipakai untuk alternatif Docker Compose; tidak digunakan oleh koneksi PostgreSQL lokal di atas.
-- `AUTH_URL`: `http://localhost:3000`. Origin browser dan variabel ini harus sama.
-- `AUTH_SECRET`: nilai acak. Buat dengan `node -e 'console.log(require("node:crypto").randomBytes(32).toString("base64url"))'`.
-- `SEED_DEMO_PASSWORD`: kata sandi khusus data pengembangan, minimal 12 karakter.
-
-Jangan commit `.env`. Jika `.env` sudah dibuat oleh sesi implementasi, gunakan berkas tersebut atau sesuaikan nilainya.
-
-Jika memakai PostgreSQL yang sudah terpasang, buat database aplikasi sekali jika belum ada:
+2. Instal dependency dan buat file environment.
 
 ```bash
-createdb -w -h localhost -U postgres shafwah
+npm ci
+cp .env.example .env
 ```
 
-Kemudian jalankan migrasi dan aplikasi:
+3. Buka `.env`, lalu isi `POSTGRES_PASSWORD`, `AUTH_SECRET`, dan `SEED_DEMO_PASSWORD`.
+
+Contoh:
+
+```dotenv
+DATABASE_URL=postgresql://shafwah:password-lokal@127.0.0.1:55432/shafwah?schema=public
+POSTGRES_PASSWORD=password-lokal
+AUTH_URL=http://localhost:3000
+AUTH_SECRET=isi-dengan-secret-acak
+SEED_DEMO_PASSWORD=password-demo-minimal-12-karakter
+```
+
+Buat `AUTH_SECRET` dengan perintah ini:
 
 ```bash
+node -e 'console.log(require("node:crypto").randomBytes(32).toString("base64url"))'
+```
+
+4. Jalankan PostgreSQL, migrasi, seed, dan aplikasi.
+
+```bash
+docker compose up -d --wait db
 npm run db:generate
 npm run db:migrate
 npm run db:seed
 npm run dev
 ```
 
-Buka `http://localhost:3000`. Aplikasi menggunakan PostgreSQL lokal pada port `5432` sesuai `DATABASE_URL`.
+5. Buka [http://localhost:3000](http://localhost:3000).
 
-Alternatif Docker: isi `POSTGRES_PASSWORD`, ubah `DATABASE_URL` menjadi `postgresql://shafwah:<password>@127.0.0.1:55432/shafwah?schema=public`, lalu jalankan `docker compose up -d db` sebelum migrasi. Compose membuat database `shafwah` otomatis, memublikasikan PostgreSQL hanya ke loopback pada port `55432`, dan menyimpan data di volume `shafwah_postgres`.
+Docker menyimpan data PostgreSQL di volume `shafwah_postgres` dan hanya membuka port database ke komputer sendiri pada `127.0.0.1:55432`.
 
-Seed membuat 1 pemilik, 2 kasir/admin, 4 terapis, 20 pelanggan, 12 layanan, 10 produk, 3 tier, 12 reservasi, dan 8 transaksi pembayaran. Akun pemilik: `owner@shafwah.example`; pelanggan: `pelanggan1@shafwah.example`. Semua akun contoh menggunakan `SEED_DEMO_PASSWORD`. Nama, nomor, harga, dan alamat email seed adalah data buatan yang diberi penanda pengembangan, bukan data pelanggan nyata. Seed tidak menghapus data dan menolak database dengan mode demo nonaktif.
+## PostgreSQL lokal tanpa Docker
+
+Jika PostgreSQL sudah terpasang di komputer, buat database sekali:
+
+```bash
+createdb -w -h localhost -U postgres shafwah
+```
+
+Salin `.env.example` menjadi `.env`, lalu gunakan URL berikut. Sesuaikan user, password, atau port jika konfigurasi PostgreSQL berbeda.
+
+```dotenv
+DATABASE_URL=postgresql://postgres@localhost:5432/shafwah?schema=public
+```
+
+Isi `AUTH_URL`, `AUTH_SECRET`, dan `SEED_DEMO_PASSWORD` seperti pada langkah Docker. Setelah PostgreSQL aktif, jalankan:
+
+```bash
+npm ci
+npm run db:generate
+npm run db:migrate
+npm run db:seed
+npm run dev
+```
+
+## Login data demo
+
+Seed membuat data pengembangan: akun owner, akun kasir/admin, terapis, pelanggan, layanan, produk, tier member, reservasi, dan transaksi.
+
+- Owner: `owner@shafwah.example`
+- Pelanggan: `pelanggan1@shafwah.example`
+- Password: nilai `SEED_DEMO_PASSWORD` di `.env`
+
+Seed tidak menghapus data yang sudah ada. Seed hanya boleh dijalankan di lingkungan pengembangan dan menolak database yang sudah ditandai bukan mode demo. Jangan gunakan akun dan data ini untuk operasional nyata.
+
+Jangan commit `.env` karena berisi password dan secret.
+
+## Perintah yang tersedia
+
+```bash
+npm run dev             # server development di http://localhost:3000
+npm run build           # generate Prisma lalu build production
+npm run start           # jalankan hasil build production
+npm run lint            # periksa ESLint
+npm run typecheck       # periksa TypeScript
+npm test                # tes aturan bisnis dan HTTP
+npm run db:validate     # validasi schema Prisma
+npm run db:generate     # generate Prisma Client
+npm run db:migrate      # jalankan migrasi yang sudah dibuat
+npm run db:seed         # isi data demo
+```
+
+Untuk menghentikan database Docker:
+
+```bash
+docker compose stop db
+```
+
+Untuk menghapus container dan volume database Docker beserta seluruh datanya:
+
+```bash
+docker compose down -v
+```
+
+Gunakan perintah terakhir hanya jika data pengembangan boleh dihapus.
+
+## Troubleshooting setup
+
+- `Can't reach database server`: pastikan PostgreSQL aktif dan `DATABASE_URL` memakai port yang benar. Docker memakai `55432`; PostgreSQL lokal biasanya memakai `5432`.
+- `Environment variable not found: DATABASE_URL`: pastikan file `.env` ada di folder root proyek.
+- `Seed hanya untuk pengembangan`: isi `SEED_DEMO_PASSWORD` dengan minimal 12 karakter dan jangan jalankan seed dengan `NODE_ENV=production`.
+- `P1001` atau `password authentication failed`: samakan username, password, port, dan nama database di `DATABASE_URL` dengan PostgreSQL yang sedang berjalan.
+- Port `3000` sudah dipakai: hentikan proses yang memakai port tersebut sebelum menjalankan `npm run dev`, karena `AUTH_URL` default menunjuk ke port `3000`.
+
+Jika schema berubah, buat migrasi baru saat mengembangkan fitur database. Jangan mengganti migrasi yang sudah pernah dijalankan pada database bersama.
 
 ## Arsitektur
 
