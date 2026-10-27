@@ -7,13 +7,14 @@ import express, {
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { DomainError } from "./lib/rules.js";
+import { idSchema } from "./lib/validation.js";
 
 export function input<T>(request: Request, schema: z.ZodType<T>) {
   return schema.parse(request.body);
 }
 
 export function resourceId(request: Request) {
-  return z.string().min(1).max(100).parse(request.params.id);
+  return BigInt(idSchema.parse(request.params.id));
 }
 
 export function query(request: Request, key: string) {

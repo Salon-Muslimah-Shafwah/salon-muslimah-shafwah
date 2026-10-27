@@ -1,90 +1,88 @@
 import type { z } from "zod";
 import { db } from "../db.js";
 import { allow, DomainError, operations, type Actor } from "../lib/rules.js";
-import { productSchema, serviceSchema, stockSchema } from "../lib/validation.js";
+import { categorySchema, treatmentSchema, packageSchema } from "../lib/validation.js";
 
-export function listServices(categoryId?: string) {
-  return db.service.findMany({
+export async function listServices(categoryId?: bigint) {
+  return db.treatment.findMany({
     where: { active: true, ...(categoryId ? { categoryId } : {}) },
     include: { category: true },
-    orderBy: [{ category: { name: "asc" } }, { name: "asc" }],
+    orderBy: { title: "asc" },
   });
 }
-
 export async function getCatalog(actor: Actor) {
-  allow(actor, operations);
-  const [services, products, categories, tiers, settings] = await Promise.all([
-    db.service.findMany({ orderBy: { name: "asc" } }),
-    db.product.findMany({ orderBy: { name: "asc" } }),
-    db.serviceCategory.findMany(),
-    db.membershipTier.findMany(),
-    db.businessSettings.findUniqueOrThrow({ where: { id: 1 } }),
+  allow(actor, ["OWNER"]);
+  const [treatments, categories, packages] = await Promise.all([
+    db.treatment.findMany({ include: { category: true }, orderBy: { title: "asc" } }),
+    db.treatmentCategory.findMany({ orderBy: { title: "asc" } }),
+    db.treatmentPackage.findMany({
+      include: { items: { include: { treatment: true } } },
+      orderBy: { title: "asc" },
+    }),
   ]);
-  const visibleProducts = products.map((product) => ({
-    ...product,
-    cost: actor.role === "OWNER" ? product.cost : null,
-  }));
-  return { services, products: visibleProducts, categories, tiers, settings };
+  return {
+    treatments,
+    categories,
+    packages,
+  };
 }
-
+export async function saveCategory(
+  actor: Actor,
+  data: z.infer<typeof categorySchema>,
+  id?: bigint,
+) {
+  allow(actor, ["OWNER"]);
+  return id
+    ? db.treatmentCategory.update({ where: { id }, data })
+    : db.treatmentCategory.create({ data });
+}
 export async function saveService(
   actor: Actor,
-  data: Partial<z.infer<typeof serviceSchema>>,
-  id?: string,
+  input: z.infer<typeof treatmentSchema>,
+  id?: bigint,
 ) {
   allow(actor, ["OWNER"]);
+  if (
+    (input.priceType === "Fixed" && input.prices.length !== 1) ||
+    (input.priceType === "Range" &&
+      (input.prices.length !== 2 || input.prices[0] > input.prices[1]))
+  )
+    throw new DomainError(
+      "Tarif Fixed memerlukan satu harga; Range memerlukan minimum dan maksimum.",
+      422,
+    );
+  const data = {
+    ...input,
+    prices: JSON.stringify(input.prices),
+    categoryId: input.categoryId ? BigInt(input.categoryId) : null,
+  };
+  return id ? db.treatment.update({ where: { id }, data }) : db.treatment.create({ data });
+}
+export async function savePackage(actor: Actor, input: z.infer<typeof packageSchema>, id?: bigint) {
+  allow(actor, ["OWNER"]);
+  const { treatmentIds, ...values } = input;
   return db.$transaction(async (tx) => {
-    const service = id
-      ? await tx.service.update({ where: { id }, data })
-      : await tx.service.create({ data: serviceSchema.parse(data) });
-    await tx.auditLog.create({
-      data: {
-        actorId: actor.id,
-        action: id ? "SERVICE_UPDATED" : "SERVICE_CREATED",
-        entityId: service.id,
-        detail: data,
-      },
+    const data = { ...values, categoryId: input.categoryId ? BigInt(input.categoryId) : null };
+    const row = id
+      ? await tx.treatmentPackage.update({ where: { id }, data })
+      : await tx.treatmentPackage.create({ data });
+    if (id) await tx.treatmentPackageItem.deleteMany({ where: { packageId: id } });
+    await tx.treatmentPackageItem.createMany({
+      data: treatmentIds.map((treatmentId) => ({
+        packageId: row.id,
+        treatmentId: BigInt(treatmentId),
+      })),
     });
-    return service;
+    return tx.treatmentPackage.findUniqueOrThrow({
+      where: { id: row.id },
+      include: { items: true },
+    });
   });
 }
-
-export async function saveProduct(
-  actor: Actor,
-  data: Partial<z.infer<typeof productSchema>>,
-  id?: string,
-) {
-  allow(actor, ["OWNER"]);
-  return db.$transaction(async (tx) => {
-    const product = id
-      ? await tx.product.update({ where: { id }, data })
-      : await tx.product.create({ data: productSchema.parse(data) });
-    await tx.auditLog.create({
-      data: {
-        actorId: actor.id,
-        action: id ? "PRODUCT_UPDATED" : "PRODUCT_CREATED",
-        entityId: product.id,
-        detail: data,
-      },
-    });
-    return product;
-  });
-}
-
-export async function adjustStock(actor: Actor, id: string, data: z.infer<typeof stockSchema>) {
-  allow(actor, ["OWNER"]);
-  return db.$transaction(async (tx) => {
-    const changed = await tx.product.updateMany({
-      where: { id, stock: { gte: Math.max(0, -data.amount) } },
-      data: { stock: { increment: data.amount } },
-    });
-    if (!changed.count) throw new DomainError("Produk tidak ada atau stok tidak cukup.", 409);
-    const movement = await tx.inventoryMovement.create({
-      data: { productId: id, kind: "ADJUSTMENT", ...data },
-    });
-    await tx.auditLog.create({
-      data: { actorId: actor.id, action: "STOCK_ADJUSTED", entityId: id, detail: data },
-    });
-    return movement;
+export async function listPackages(actor: Actor) {
+  allow(actor, operations);
+  return db.treatmentPackage.findMany({
+    include: { items: { include: { treatment: true } } },
+    orderBy: { title: "asc" },
   });
 }

@@ -1,77 +1,57 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  customerFiltersSchema,
   customerSchema,
-  profileSchema,
-  registerSchema,
-  treatmentHistorySchema,
+  customerFiltersSchema,
+  idSchema,
+  saleSchema,
+  loginSchema,
 } from "../src/lib/validation.js";
-import { birthDateValue, customerDto } from "../src/lib/customer-dates.js";
 
-test("birth dates validate calendar days and use the current Jakarta date", (t) => {
-  t.mock.timers.enable({ apis: ["Date"], now: new Date("2030-01-01T18:00:00Z").getTime() });
-  const profile = { name: "Pelanggan", phone: "081234567890" };
-  for (const dateOfBirth of ["2024-02-29", "2030-01-02", null, undefined]) {
-    assert.equal(profileSchema.safeParse({ ...profile, dateOfBirth }).success, true);
-  }
-  for (const dateOfBirth of [
-    "2023-02-29",
-    "2030-01-03",
-    "0000-01-01",
-    "1990-13-01",
-    "1990-01-01T00:00:00Z",
-    "",
-  ]) {
-    assert.equal(profileSchema.safeParse({ ...profile, dateOfBirth }).success, false, dateOfBirth);
-  }
-  const data = { ...profile, dateOfBirth: "2000-02-29" };
-  assert.equal(customerSchema.parse(data).dateOfBirth, data.dateOfBirth);
-  assert.equal(
-    registerSchema.parse({ ...data, email: "tes@example.com", password: "password-aman-12" })
-      .dateOfBirth,
-    data.dateOfBirth,
-  );
-  assert.deepEqual(customerDto({ id: "member", dateOfBirth: birthDateValue("2000-02-29")! }), {
-    id: "member",
-    dateOfBirth: "2000-02-29",
+test("profil sesuai PDF menerima tanggal lahir nullable dan menolak atribut akun lama", () => {
+  const profile = {
+    name: "Pelanggan",
+    address: "Bogor",
+    phoneNumber: "081234567890",
+    birthDate: "2000-02-29",
+  };
+  assert.equal(customerSchema.parse(profile).birthDate, "2000-02-29");
+  assert.equal(customerSchema.parse({ ...profile, birthDate: null }).birthDate, null);
+  for (const birthDate of ["2001-02-29", "2099-01-01", "2000-02-30"])
+    assert.equal(customerSchema.safeParse({ ...profile, birthDate }).success, false);
+  assert.equal(customerSchema.safeParse({ ...profile, email: "old@example.com" }).success, false);
+  assert.equal(customerFiltersSchema.safeParse({ birthdayDay: "29" }).success, false);
+  assert.deepEqual(customerFiltersSchema.parse({ birthdayMonth: "2", birthdayDay: "29" }), {
+    page: 1,
+    limit: 20,
+    birthdayMonth: 2,
+    birthdayDay: 29,
   });
-  assert.equal(customerDto({ dateOfBirth: null }).dateOfBirth, null);
-  assert.equal(birthDateValue(undefined), undefined);
-  assert.equal(birthDateValue(null), null);
 });
-
-test("customer queries reject invalid birthdays, filters and pagination", () => {
-  assert.deepEqual(customerFiltersSchema.parse({}), { q: "", active: true, page: 1, limit: 20 });
+test("batas ID bigint dan payload transaksi tidak menerima ID/pembayaran palsu", () => {
+  assert.equal(idSchema.parse("9223372036854775807"), "9223372036854775807");
+  for (const id of [1, "0", "01", "-1", "9223372036854775808", "1.5"])
+    assert.equal(idSchema.safeParse(id).success, false);
   assert.equal(
-    customerFiltersSchema.parse({ birthdayMonth: "2", birthdayDay: "29", active: "false" }).active,
+    loginSchema.safeParse({ email: "old@example.com", password: "password" }).success,
     false,
   );
-  for (const input of [
-    { birthdayMonth: "2", birthdayDay: "30" },
-    { birthdayMonth: "4", birthdayDay: "31" },
-    { birthdayDay: "15" },
-    { birthdayMonth: "13" },
-    { birthdayMonth: "0" },
-    { birthdayMonth: ["2", "3"] },
-    { active: "all" },
-    { active: true },
-    { page: "0" },
-    { page: "1.5" },
-    { page: "10001" },
-    { limit: "101" },
-  ])
-    assert.equal(customerFiltersSchema.safeParse(input).success, false, JSON.stringify(input));
-});
-
-test("treatment history filters use inclusive ordered calendar dates", () => {
-  assert.equal(treatmentHistorySchema.parse({ from: "2024-02-29", to: "2024-02-29" }).limit, 20);
-  for (const input of [
-    { from: "2024-03-01", to: "2024-02-29" },
-    { from: "2023-02-29" },
-    { to: "not-a-date" },
-    { limit: "0" },
-  ]) {
-    assert.equal(treatmentHistorySchema.safeParse(input).success, false);
-  }
+  const data = {
+    requestKey: "00000000-0000-4000-8000-000000000001",
+    customerId: "1",
+    employeeId: "1",
+    paymentMethod: "TRANSFER",
+    items: [{ treatmentType: "SINGLE", treatmentId: "1", employeeId: "1" }],
+  };
+  assert.equal(saleSchema.safeParse(data).success, false);
+  assert.equal(saleSchema.safeParse({ ...data, verified: true }).success, true);
+  assert.equal(saleSchema.safeParse({ ...data, verified: true, actualPrice: 1 }).success, false);
+  assert.equal(
+    saleSchema.safeParse({
+      ...data,
+      verified: true,
+      items: [{ ...data.items[0], treatmentPackageId: "1" }],
+    }).success,
+    false,
+  );
 });

@@ -53,7 +53,7 @@ model User {
 model AuthSession {
   tokenHash String   @id
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   expiresAt DateTime @db.Timestamptz(3)
   createdAt DateTime @default(now()) @db.Timestamptz(3)
 
@@ -335,4 +335,393 @@ model RateLimit {
   key       String   @id
   count     Int      @default(1)
   expiresAt DateTime @db.Timestamptz(3)
+}
+
+// Tabel aplikasi lama dipertahankan di atas agar migrasi tidak menghapus riwayat.
+model Customer {
+  id              BigInt                @id @default(autoincrement())
+  address         String                @db.VarChar(255)
+  lastVisitDate   DateTime              @map("last_visit_date") @db.Timestamp(6)
+  name            String                @db.VarChar(255)
+  phoneNumber     String                @map("phone_number") @db.VarChar(255)
+  totalVisitCount Int                   @map("total_visit_count")
+  visitCount      Int                   @map("visit_count")
+  birthDate       DateTime?             @map("birth_date") @db.Date
+  transactions    CustomerTransaction[]
+  vouchers        MemberVoucher[]
+
+  @@map("customer")
+}
+
+model Staff {
+  id           BigInt                    @id @default(autoincrement())
+  active       Boolean?
+  name         String                    @db.VarChar(255)
+  phoneNumber  String?                   @map("phone_number") @db.VarChar(255)
+  role         String?                   @db.VarChar(255)
+  transactions CustomerTransaction[]
+  items        CustomerTransactionItem[]
+  payrolls     StaffPayroll[]
+  settings     StaffPayrollSetting[]
+
+  @@map("staff")
+}
+
+model Admin {
+  id          BigInt       @id @default(1)
+  name        String       @db.VarChar(255)
+  password    String       @db.VarChar(255)
+  phoneNumber String?      @map("phone_number") @db.VarChar(255)
+  username    String       @db.VarChar(255)
+  sessions    PosSession[]
+  audits      PosAudit[]
+
+  @@map("admin")
+}
+
+model TreatmentCategory {
+  id         BigInt             @id @default(autoincrement())
+  notes      String?            @db.Text
+  subTitle   String?            @map("sub_title") @db.VarChar(255)
+  title      String             @db.VarChar(255)
+  treatments Treatment[]
+  packages   TreatmentPackage[]
+
+  @@map("treatment_category")
+}
+
+model Treatment {
+  id                   BigInt                     @id @default(autoincrement())
+  active               Boolean
+  priceType            String?                    @map("price_type") @db.VarChar(255)
+  prices               String?                    @db.Text
+  title                String                     @db.VarChar(255)
+  categoryId           BigInt?                    @map("category_id")
+  category             TreatmentCategory?         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  staffCommissionType  String?                    @map("staff_commission_type") @db.VarChar(255)
+  staffCommissionValue Float?                     @map("staff_commission_value") @db.DoublePrecision
+  packages             TreatmentPackageItem[]
+  transactionItems     CustomerTransactionItem[]
+  templateTreatments   VoucherTemplateTreatment[]
+  voucherTreatments    MemberVoucherTreatment[]
+
+  @@map("treatment")
+}
+
+model TreatmentPackage {
+  id               BigInt                    @id @default(autoincrement())
+  active           Boolean
+  price            Float                     @db.DoublePrecision
+  title            String                    @db.VarChar(255)
+  categoryId       BigInt?                   @map("category_id")
+  category         TreatmentCategory?        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  items            TreatmentPackageItem[]
+  transactionItems CustomerTransactionItem[]
+  templatePackages VoucherTemplatePackage[]
+  voucherPackages  MemberVoucherPackage[]
+
+  @@map("treatment_package")
+}
+
+model TreatmentPackageItem {
+  packageId   BigInt           @map("package_id")
+  treatmentId BigInt           @map("treatment_id")
+  package     TreatmentPackage @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  treatment   Treatment        @relation(fields: [treatmentId], references: [id], onDelete: Restrict)
+
+  @@id([packageId, treatmentId])
+  @@map("treatment_package_items")
+}
+
+model CustomerTransaction {
+  id                    BigInt                    @id @default(autoincrement())
+  actualPrice           Float                     @map("actual_price") @db.DoublePrecision
+  date                  DateTime                  @db.Timestamp(6)
+  notes                 String?                   @db.Text
+  paymentMethod         String                    @map("payment_method") @db.VarChar(255)
+  customerId            BigInt                    @map("customer_id")
+  customer              Customer                  @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  employeeId            BigInt                    @map("employee_id")
+  staff                 Staff                     @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  voucherDiscountAmount Float                     @default(0) @map("voucher_discount_amount") @db.DoublePrecision
+  items                 CustomerTransactionItem[]
+  usedVouchers          MemberVoucher[]
+
+  @@index([customerId, date], map: "customer_transaction_customer_date_idx")
+  @@index([date], map: "customer_transaction_date_idx")
+  @@map("customer_transaction")
+}
+
+model CustomerTransactionItem {
+  id                 BigInt              @id @default(autoincrement())
+  price              Float               @db.DoublePrecision
+  treatmentType      String?             @map("treatment_type") @db.VarChar(255)
+  treatmentId        BigInt?             @map("treatment_id")
+  treatment          Treatment?          @relation(fields: [treatmentId], references: [id], onDelete: Restrict)
+  treatmentPackageId BigInt?             @map("treatment_package_id")
+  package            TreatmentPackage?   @relation(fields: [treatmentPackageId], references: [id], onDelete: Restrict)
+  transactionId      BigInt              @map("transaction_id")
+  transaction        CustomerTransaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  employeeId         BigInt              @map("employee_id")
+  staff              Staff               @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@index([transactionId], map: "customer_transaction_item_transaction_idx")
+  @@map("customer_transaction_item")
+}
+
+model StaffPayroll {
+  id                        BigInt                  @id @default(autoincrement())
+  baseSalary                Float                   @map("base_salary") @db.DoublePrecision
+  createdAt                 DateTime                @map("created_at") @db.Timestamp(6)
+  dailySalary               Float                   @map("daily_salary") @db.DoublePrecision
+  fridayBonusAmount         Float                   @map("friday_bonus_amount") @db.DoublePrecision
+  fridayBonusEnabled        Boolean                 @map("friday_bonus_enabled")
+  month                     String                  @db.VarChar(255)
+  notes                     String?                 @db.Text
+  quarterlyReward           Float                   @map("quarterly_reward") @db.DoublePrecision
+  targetBonusAmount         Float                   @map("target_bonus_amount") @db.DoublePrecision
+  targetRevenue             Float                   @map("target_revenue") @db.DoublePrecision
+  updatedAt                 DateTime?               @map("updated_at") @db.Timestamp(6)
+  workDays                  Int                     @map("work_days")
+  staffId                   BigInt                  @map("staff_id")
+  staff                     Staff                   @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  financeExpenseId          BigInt?                 @map("finance_expense_id")
+  paidAt                    DateTime?               @map("paid_at") @db.Timestamp(6)
+  payDate                   DateTime?               @map("pay_date") @db.Date
+  paymentMethod             String?                 @map("payment_method") @db.VarChar(255)
+  quarterlyRewardStartMonth String?                 @map("quarterly_reward_start_month") @db.VarChar(255)
+  expenseCategoryId         String?                 @map("expense_category_id") @db.VarChar(255)
+  expenseCategoryName       String?                 @map("expense_category_name") @db.VarChar(255)
+  expenseKind               String?                 @map("expense_kind") @db.VarChar(255)
+  bonuses                   StaffPayrollBonus[]
+  deductions                StaffPayrollDeduction[]
+
+  @@index([staffId, month], map: "staff_payroll_staff_month_idx")
+  @@map("staff_payroll")
+}
+
+model StaffPayrollSetting {
+  id                        BigInt    @id @default(autoincrement())
+  baseSalary                Float     @map("base_salary") @db.DoublePrecision
+  dailySalary               Float     @map("daily_salary") @db.DoublePrecision
+  fridayBonusAmount         Float     @map("friday_bonus_amount") @db.DoublePrecision
+  fridayBonusEnabled        Boolean   @map("friday_bonus_enabled")
+  quarterlyRewardAmount     Float     @map("quarterly_reward_amount") @db.DoublePrecision
+  targetBonusAmount         Float     @map("target_bonus_amount") @db.DoublePrecision
+  targetRevenue             Float     @map("target_revenue") @db.DoublePrecision
+  updatedAt                 DateTime? @map("updated_at") @db.Timestamp(6)
+  staffId                   BigInt    @map("staff_id")
+  staff                     Staff     @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  quarterlyRewardStartMonth String?   @map("quarterly_reward_start_month") @db.VarChar(255)
+  expenseCategoryId         String?   @map("expense_category_id") @db.VarChar(255)
+  expenseCategoryName       String?   @map("expense_category_name") @db.VarChar(255)
+  expenseKind               String?   @map("expense_kind") @db.VarChar(255)
+
+  @@map("staff_payroll_setting")
+}
+
+model StaffPayrollBonus {
+  id        BigInt       @id @default(autoincrement())
+  amount    Float        @db.DoublePrecision
+  createdAt DateTime     @map("created_at") @db.Timestamp(6)
+  date      DateTime     @db.Date
+  notes     String?      @db.Text
+  title     String       @db.VarChar(255)
+  payrollId BigInt       @map("payroll_id")
+  payroll   StaffPayroll @relation(fields: [payrollId], references: [id], onDelete: Restrict)
+
+  @@map("staff_payroll_bonus")
+}
+
+model StaffPayrollDeduction {
+  id        BigInt       @id @default(autoincrement())
+  amount    Float        @db.DoublePrecision
+  createdAt DateTime     @map("created_at") @db.Timestamp(6)
+  date      DateTime     @db.Date
+  notes     String?      @db.Text
+  title     String       @db.VarChar(255)
+  payrollId BigInt       @map("payroll_id")
+  payroll   StaffPayroll @relation(fields: [payrollId], references: [id], onDelete: Restrict)
+
+  @@map("staff_payroll_deduction")
+}
+
+model FinanceExpense {
+  id            BigInt   @id @default(autoincrement())
+  amount        Float    @db.DoublePrecision
+  categoryId    String?  @map("category_id") @db.VarChar(255)
+  categoryName  String?  @map("category_name") @db.VarChar(255)
+  createdAt     DateTime @map("created_at") @db.Timestamp(6)
+  date          DateTime @db.Date
+  kind          String?  @db.VarChar(255)
+  notes         String?  @db.Text
+  paymentMethod String?  @map("payment_method") @db.VarChar(255)
+  receiptUrl    String?  @map("receipt_url") @db.VarChar(255)
+  vendor        String?  @db.VarChar(255)
+
+  @@map("finance_expense")
+}
+
+model FinanceCategory {
+  id          BigInt    @id @default(autoincrement())
+  active      Boolean?
+  categoryId  String    @map("category_id") @db.VarChar(255)
+  createdAt   DateTime? @map("created_at") @db.Timestamp(6)
+  description String?   @db.Text
+  kind        String?   @db.VarChar(255)
+  name        String    @db.VarChar(255)
+
+  @@map("finance_category")
+}
+
+model RecurringExpense {
+  id            BigInt    @id @default(autoincrement())
+  active        Boolean?
+  amount        Float     @db.DoublePrecision
+  categoryId    String?   @map("category_id") @db.VarChar(255)
+  categoryName  String?   @map("category_name") @db.VarChar(255)
+  createdAt     DateTime? @map("created_at") @db.Timestamp(6)
+  frequency     String?   @db.VarChar(255)
+  kind          String?   @db.VarChar(255)
+  name          String    @db.VarChar(255)
+  nextDueDate   DateTime? @map("next_due_date") @db.Date
+  notes         String?   @db.Text
+  paymentMethod String?   @map("payment_method") @db.VarChar(255)
+  endDate       DateTime? @map("end_date") @db.Date
+  startDate     DateTime? @map("start_date") @db.Date
+
+  @@map("recurring_expense")
+}
+
+model MonthlyBudget {
+  id           BigInt    @id @default(autoincrement())
+  amount       Float     @db.DoublePrecision
+  categoryId   String?   @map("category_id") @db.VarChar(255)
+  categoryName String?   @map("category_name") @db.VarChar(255)
+  createdAt    DateTime? @map("created_at") @db.Timestamp(6)
+  kind         String?   @db.VarChar(255)
+  month        String    @db.VarChar(255)
+
+  @@map("monthly_budget")
+}
+
+model CashReconciliation {
+  id           BigInt    @id @default(autoincrement())
+  actualCash   Float     @map("actual_cash") @db.DoublePrecision
+  cashierName  String?   @map("cashier_name") @db.VarChar(255)
+  createdAt    DateTime? @map("created_at") @db.Timestamp(6)
+  date         DateTime  @db.Date
+  difference   Float     @db.DoublePrecision
+  expectedCash Float     @map("expected_cash") @db.DoublePrecision
+  notes        String?   @db.Text
+  status       String?   @db.VarChar(255)
+
+  @@map("cash_reconciliation")
+}
+
+model VoucherTemplate {
+  id                 BigInt                     @id @default(autoincrement())
+  active             Boolean
+  createdAt          DateTime?                  @map("created_at") @db.Timestamp(6)
+  description        String?                    @db.Text
+  discountType       String                     @map("discount_type") @db.VarChar(255)
+  discountValue      Float                      @map("discount_value") @db.DoublePrecision
+  minimumTransaction Float                      @map("minimum_transaction") @db.DoublePrecision
+  name               String                     @db.VarChar(255)
+  validityDays       Int                        @map("validity_days")
+  appliesToAll       Boolean                    @map("applies_to_all")
+  treatments         VoucherTemplateTreatment[]
+  packages           VoucherTemplatePackage[]
+  vouchers           MemberVoucher[]
+
+  @@map("voucher_template")
+}
+
+model VoucherTemplateTreatment {
+  voucherTemplateId BigInt          @map("voucher_template_id")
+  treatmentId       BigInt          @map("treatment_id")
+  template          VoucherTemplate @relation(fields: [voucherTemplateId], references: [id], onDelete: Restrict)
+  treatment         Treatment       @relation(fields: [treatmentId], references: [id], onDelete: Restrict)
+
+  @@id([voucherTemplateId, treatmentId])
+  @@map("voucher_template_treatment_ids")
+}
+
+model VoucherTemplatePackage {
+  voucherTemplateId  BigInt           @map("voucher_template_id")
+  treatmentPackageId BigInt           @map("treatment_package_id")
+  template           VoucherTemplate  @relation(fields: [voucherTemplateId], references: [id], onDelete: Restrict)
+  package            TreatmentPackage @relation(fields: [treatmentPackageId], references: [id], onDelete: Restrict)
+
+  @@id([voucherTemplateId, treatmentPackageId])
+  @@map("voucher_template_package_ids")
+}
+
+model MemberVoucher {
+  id                    BigInt                   @id @default(autoincrement())
+  assignedAt            DateTime                 @map("assigned_at") @db.Timestamp(6)
+  code                  String                   @db.VarChar(255)
+  expiresAt             DateTime                 @map("expires_at") @db.Timestamp(6)
+  status                String                   @db.VarChar(255)
+  customerId            BigInt                   @map("customer_id")
+  customer              Customer                 @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  templateId            BigInt                   @map("template_id")
+  template              VoucherTemplate          @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  usedTransactionId     BigInt?                  @map("used_transaction_id")
+  transaction           CustomerTransaction?     @relation(fields: [usedTransactionId], references: [id], onDelete: Restrict)
+  snapshotAppliesToAll  Boolean?                 @map("snapshot_applies_to_all")
+  snapshotDescription   String?                  @map("snapshot_description") @db.Text
+  snapshotDiscountType  String?                  @map("snapshot_discount_type") @db.VarChar(255)
+  snapshotDiscountValue Float?                   @map("snapshot_discount_value") @db.DoublePrecision
+  snapshotMinTrx        Float?                   @map("snapshot_min_trx") @db.DoublePrecision
+  snapshotName          String?                  @map("snapshot_name") @db.VarChar(255)
+  snapshotValidityDays  Int?                     @map("snapshot_validity_days")
+  treatments            MemberVoucherTreatment[]
+  packages              MemberVoucherPackage[]
+
+  @@index([customerId], map: "member_voucher_customer_idx")
+  @@map("member_voucher")
+}
+
+model MemberVoucherTreatment {
+  memberVoucherId BigInt        @map("member_voucher_id")
+  treatmentId     BigInt        @map("treatment_id")
+  voucher         MemberVoucher @relation(fields: [memberVoucherId], references: [id], onDelete: Restrict)
+  treatment       Treatment     @relation(fields: [treatmentId], references: [id], onDelete: Restrict)
+
+  @@id([memberVoucherId, treatmentId])
+  @@map("member_voucher_treatment_ids")
+}
+
+model MemberVoucherPackage {
+  memberVoucherId    BigInt           @map("member_voucher_id")
+  treatmentPackageId BigInt           @map("treatment_package_id")
+  voucher            MemberVoucher    @relation(fields: [memberVoucherId], references: [id], onDelete: Restrict)
+  package            TreatmentPackage @relation(fields: [treatmentPackageId], references: [id], onDelete: Restrict)
+
+  @@id([memberVoucherId, treatmentPackageId])
+  @@map("member_voucher_package_ids")
+}
+
+model PosSession {
+  tokenHash String   @id @map("token_hash")
+  adminId   BigInt   @map("admin_id")
+  admin     Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@index([adminId])
+  @@map("pos_session")
+}
+
+model PosAudit {
+  id            BigInt   @id @default(autoincrement())
+  adminId       BigInt   @map("admin_id")
+  admin         Admin    @relation(fields: [adminId], references: [id], onDelete: Restrict)
+  action        String
+  entityId      BigInt   @map("entity_id")
+  requestKey    String?  @unique @map("request_key")
+  requestDigest String?  @map("request_digest")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("pos_audit")
 }

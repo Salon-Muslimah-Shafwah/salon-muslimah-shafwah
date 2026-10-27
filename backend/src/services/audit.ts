@@ -1,10 +1,7 @@
 import { db } from "../db.js";
 import { allow, type Actor } from "../lib/rules.js";
-export function listAuditLog(actor: Actor) {
+export async function listAuditLog(actor: Actor) {
   allow(actor, ["OWNER"]);
-  return db.auditLog.findMany({
-    include: { actor: { select: { name: true } } },
-    orderBy: { createdAt: "desc" },
-    take: 100,
-  });
+  const rows = await db.posAudit.findMany({ orderBy: { id: "desc" }, take: 100 });
+  return rows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }));
 }

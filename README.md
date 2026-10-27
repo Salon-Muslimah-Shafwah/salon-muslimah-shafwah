@@ -1,25 +1,12 @@
 # Salon Muslimah Shafwah
 
-Backend operasional salon menggunakan **Express.js + TypeScript + PostgreSQL/Prisma**. Frontend berupa **starter React + Vite kosong** untuk dikerjakan terpisah. Tidak ada lagi API Next.js atau backend Go.
+Backend POS **Express + TypeScript + PostgreSQL/Prisma** menggunakan skema `shafwah_be` dari [kamus data PDF](docs/shafwah_kamus_data_db.pdf). Frontend tetap starter React + Vite kosong.
 
-```text
-backend/
-  src/routes.ts          Endpoint /api/v1
-  src/services/          Aturan bisnis dan transaksi database
-  src/lib/               Schema Zod, aturan murni, hashing password
-  src/auth.ts            Sesi cookie yang tersimpan di PostgreSQL
-  src/openapi.ts         Spesifikasi OpenAPI dari schema input Zod
-  prisma/                Schema, migrasi SQL, seed demo
-  docs/openapi.json      Spesifikasi yang dapat diimpor ke Postman/Swagger
-  tests/                 Tes HTTP, aturan bisnis, dan integrasi database
-frontend/
-  src/App.tsx            Komponen kosong
-  src/lib/api.ts         Axios dengan base URL dan credentials
-```
+Ada **satu akun admin** yang dapat login. Tabel `admin` menggantikan `employee` pada PDF. Staf/kapster berada di `staff` dan pelanggan berada di `customer`; keduanya tidak memiliki akun login. Constraint database membatasi `admin` ke satu baris dengan ID `1`.
 
-## Menjalankan proyek
+## Menjalankan
 
-Memerlukan Node.js **22.18+**, npm, serta PostgreSQL. Docker Compose tersedia untuk database lokal.
+Memerlukan Node.js 22.18+, npm dan PostgreSQL 18. Untuk database baru:
 
 ```bash
 npm ci
@@ -28,90 +15,70 @@ cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env
 ```
 
-Isi `POSTGRES_PASSWORD` pada `.env` root. Samakan password tersebut dengan `DATABASE_URL` pada `backend/.env`. Isi `SEED_DEMO_PASSWORD` dengan minimal 12 karakter jika akan memakai data demo.
+Isi `POSTGRES_PASSWORD` pada `.env` root. Samakan password dengan `DATABASE_URL` di `backend/.env`; contoh memakai database `shafwah_be` pada port `55432`.
 
 ```bash
 docker compose up -d --wait db
 npm run db:generate
 npm run db:migrate
-npm run db:seed
+```
+
+Untuk membuat admin awal, isi `ADMIN_USERNAME` dan `ADMIN_PASSWORD` di `backend/.env`. Password minimal 12 karakter dan maksimal 72 byte UTF-8. Nilainya tidak dikirim ke output terminal.
+
+```bash
+npm run admin:create
 npm run dev
 ```
 
-Backend: **http://localhost:8080**. Swagger UI: **http://localhost:8080/docs**. Spesifikasi: **http://localhost:8080/openapi.json**.
+Perintah `admin:create` gagal jika admin sudah ada, sehingga tidak menimpa kredensial. Profil dan password dapat diubah lewat `PATCH /api/v1/me` setelah login. Mengubah password mencabut semua sesi, termasuk sesi saat ini. Tidak ada registrasi publik atau endpoint penambahan akun lain.
 
-Jika memakai PostgreSQL sendiri, arahkan `DATABASE_URL` ke database tersebut dan lewati perintah Docker. Migrasi lama dipertahankan dan hanya ditambah tabel sesi; database yang sudah ada tidak perlu dihapus atau di-seed ulang. Gunakan `db:migrate`, bukan `prisma db push`, agar constraint transaksi dan ledger tetap diterapkan.
+Backend: **http://localhost:8080**. Swagger: **http://localhost:8080/docs/**. OpenAPI: **http://localhost:8080/openapi.json**.
 
-Starter frontend dapat dijalankan di terminal kedua:
+Untuk mencoba data pengembangan, gunakan `npm run db:seed` **sebagai pengganti** `admin:create` pada tabel operasional yang masih kosong. Isi `SEED_DEMO_PASSWORD` lebih dahulu. Seed membuat admin dengan username `admin`, satu staf, pelanggan dan treatment contoh; tidak membuat transaksi historis. Seed menolak production dan tidak menimpa data yang sudah ada.
 
-```bash
-npm run dev:frontend
-```
-
-Buka **http://localhost:5173**. Halamannya memang kosong sesuai pembagian kerja. Referensi desain lama tersedia di `docs/design.md` dan `docs/dashboard.md`.
+Frontend dapat dijalankan terpisah dengan `npm run dev:frontend`, kemudian buka **http://localhost:5173**.
 
 ## Integrasi frontend
 
-Gunakan Axios dari `frontend/src/lib/api.ts` untuk memanggil `/api/v1/...`. Instance sudah mengaktifkan `withCredentials: true` agar cookie sesi dikirim.
+Gunakan Axios dari `frontend/src/lib/api.ts`; `withCredentials: true` sudah diaktifkan.
 
 ```ts
 import { api } from "./lib/api";
 
-await api.post("/auth/login", { email, password });
-const { data: profile } = await api.get("/me");
+await api.post("/auth/login", { username, password });
+const { data: admin } = await api.get("/me");
 await api.post("/auth/logout", {});
 ```
 
-`FRONTEND_URL` pada backend harus cocok dengan origin frontend, termasuk protokol dan port. Gunakan `localhost` secara konsisten. `API_URL` mengizinkan origin backend sendiri untuk fitur Try it out di Swagger UI. Jangan menyetel allowlist CORS ke `*`.
+Cookie HttpOnly berlaku delapan jam. Set `FRONTEND_URL` dan `API_URL` sesuai origin yang dipakai. Mutasi wajib JSON maksimal 20.000 byte serta header Origin yang diizinkan. Browser mengirim Origin otomatis; curl/Postman perlu mengisinya. Gunakan HTTPS dan `NODE_ENV=production` untuk cookie Secure.
 
-Cookie bersifat HttpOnly, berlaku delapan jam, dan dapat dicabut saat logout. Password lama tetap memakai scrypt dan akun yang sudah ada tetap dapat digunakan. Sesi Auth.js lama tidak dipindahkan; pengguna masuk kembali. Pada production gunakan HTTPS, `NODE_ENV=production`, dan frontend/backend pada site yang sama agar cookie `SameSite=Lax` bekerja.
+ID `bigint` dikirim sebagai **string desimal**. Nominal berupa angka Rupiah hingga dua desimal; hitungan transaksi memakai satuan 0,01 Rupiah agar penjumlahan tepat. PostgreSQL tetap memakai `double precision` sesuai PDF. Timestamp operasional disimpan sebagai waktu lokal WIB dalam `timestamp without time zone`, lalu dikirim dengan offset `+07:00`. Tanggal kalender dikirim sebagai `YYYY-MM-DD`.
 
-Dokumentasi request/response, izin role, query, contoh payload, serta kode error ada di [OpenAPI](backend/docs/openapi.json). Schema input terdapat di `backend/src/lib/validation.ts`; semua validasi tetap dilakukan backend. Mutasi menerima JSON maksimal 20.000 byte dan memerlukan header Origin yang diizinkan. Browser mengirim header tersebut otomatis; klien seperti curl/Postman perlu mengisinya.
+API mencakup kategori, treatment dan paket; pelanggan dan riwayat treatment; staf; transaksi beserta voucher; payroll; pengeluaran, kategori keuangan, recurring expense, anggaran dan rekonsiliasi; laporan harian dan ekspor CSV. Lihat [panduan backend](backend/README.md) dan [catatan skema](docs/database-dictionary.md).
 
-## Fitur backend
+## Database yang sudah ada
 
-- Pendaftaran, login/logout, sesi, profil pelanggan, membership, saldo dan ledger poin.
-- CRUD member, arsip/pemulihan akun, tanggal lahir, filter ulang tahun/tier, dan riwayat treatment per member dengan paginasi.
-- Layanan publik, kategori, informasi salon, katalog operasional, pelanggan walk-in dan pencarian.
-- Ketersediaan terapis, reservasi, penjadwalan ulang, pembatalan dan progres perawatan.
-- POS layanan/produk, pembayaran tunai atau transfer/QRIS manual, invoice, riwayat transaksi dan refund penuh.
-- Pengelolaan layanan/produk, penyesuaian stok, staf dan shift, tier, pengaturan, jam buka dan audit.
-- Laporan pembayaran 30 hari dan ekspor CSV. Penjualan dan refund dilaporkan terpisah.
+Migrasi `202610270003_pdf_operational_schema` menambahkan tabel operasional PDF, `admin`, `pos_session` dan `pos_audit`. Tabel dan migrasi aplikasi lama dipertahankan agar tidak menghapus data. API sekarang hanya membaca tabel operasional baru. Akun `User`, invoice `Sale`, reservasi, produk, poin dan membership lama tidak otomatis dipindahkan dan tidak dipakai oleh API baru.
 
-Hak akses diperiksa di backend: OWNER mengelola seluruh salon; ADMIN/CASHIER menjalankan operasional; STAFF/THERAPIST hanya jadwal yang ditugaskan; CUSTOMER hanya data miliknya. Harga modal produk hanya diberikan kepada OWNER. Semua nominal disimpan sebagai integer Rupiah; timestamp disimpan UTC dan aturan jadwal menggunakan WIB.
+Kontrak API berubah ke versi 2: login memakai username; pelanggan memakai `phoneNumber`/`birthDate`; layanan memakai `title`/`prices`; transaksi memakai `customer_transaction` dengan metode `CASH`, `TRANSFER` atau `QRIS`. Endpoint registrasi, reservasi, produk/stok, tier/poin, arsip pelanggan, settings/jam buka dan refund lama dilepas karena PDF tidak menyediakan modelnya. Riwayat di tabel lama tetap tersimpan.
 
-Pembayaran, stok, poin, dan audit dijalankan dalam transaksi. Advisory lock dan kunci request UUID menjaga idempotensi; constraint PostgreSQL mencegah interval terapis bentrok. Ledger tidak dapat diubah/dihapus. Refund ditolak jika pembalikan poin membuat saldo negatif.
+**PDF berisi kamus data, bukan dump 771 transaksi.** Data historis belum diimpor. Jangan menjalankan migrasi pembuatan tabel ini langsung pada database sumber yang sudah memiliki tabel PDF. Gunakan database target terpisah, terapkan migrasi, lalu impor data sumber setelah membandingkan DDL sebenarnya. PDF tidak menjelaskan seluruh constraint, tipe PK, atau format nilai akses akun. Salin hanya satu akun yang dipilih dari `employee` ke `admin(id=1)` bila memakai hash bcrypt sumber; `employee` tidak menjadi tabel login di target. Setel ulang sequence setiap tabel setelah mengimpor ID eksplisit.
 
-Gen AI dan integrasi Data Science **ditunda** sesuai pembagian kerja. Belum ada endpoint yang mengklaim fitur tersebut. Frontend, reset password, verifikasi email, penggabungan profil walk-in, refund sebagian, serta UI cuti/libur belum dibuat.
+Volume Docker yang sudah berisi database `shafwah` tidak otomatis berubah nama ketika `POSTGRES_DB` diganti. Arahkan `DATABASE_URL` ke database yang memang ada atau buat target `shafwah_be` terpisah; jangan hapus volume berisi data.
 
-Pencocokan mutasi bank dan setup/deployment server ditunda sesuai arahan terbaru. Pembayaran transfer/QRIS tetap diverifikasi manual; belum ada integrasi rekening bank atau deployment publik.
-
-API member menggunakan `/api/v1/customers`. Respons daftar sekarang berupa `{data,total,page,limit}`. Tanggal lahir menggunakan `YYYY-MM-DD` atau `null`; tanggal lahir lama yang belum diisi tetap `null`. Lihat [panduan API member](backend/README.md#member-dan-riwayat-treatment) dan OpenAPI untuk query serta hak aksesnya. Jalankan `npm run db:generate` dan `npm run db:migrate` sebelum menggunakan kolom profil baru.
-
-## Data demo
-
-- Owner: `owner@shafwah.example`
-- Pelanggan: `pelanggan1@shafwah.example`
-- Password: nilai `SEED_DEMO_PASSWORD` saat seed pertama.
-
-Seed hanya untuk pengembangan, tidak menghapus data lama, dan ditolak jika database sudah bukan mode demo. Mengubah `SEED_DEMO_PASSWORD` lalu seed ulang tidak mengganti password akun yang sudah ada. Jangan commit file `.env` atau menggunakan data demo untuk operasional nyata.
-
-## Perintah dan pemeriksaan
+## Pemeriksaan
 
 ```bash
-npm run dev                 # backend development
-npm run dev:frontend        # frontend Vite kosong
-npm run build               # build kedua aplikasi
-npm start                   # backend dari backend/dist
 npm run typecheck
 npm run lint
 npm run format:check
-npm test                    # aturan bisnis, HTTP, OpenAPI
-npm run docs:export         # perbarui backend/docs/openapi.json
+npm test
+npm run build
 npm run db:validate
+npm run docs:export
 ```
 
-Tes integrasi wajib memakai database terpisah dengan nama berakhiran `_test`:
+Tes integrasi memerlukan database terpisah dengan nama berakhiran `_test`:
 
 ```bash
 DATABASE_URL='postgresql://user:password@localhost:5432/shafwah_test?schema=public' npm run db:migrate
@@ -119,4 +86,4 @@ DATABASE_URL='postgresql://user:password@localhost:5432/shafwah_test?schema=publ
 psql 'postgresql://user:password@localhost:5432/shafwah_test' -v ON_ERROR_STOP=1 -f backend/tests/database-integrity.sql
 ```
 
-Tes SQL memakai transaksi yang di-rollback. Tes integrasi membuat fixture unik dan meninggalkannya di database uji. Jangan gunakan database operasional untuk pengujian.
+Tes integrasi membuat fixture unik dan memperbarui **admin tunggal pada database uji**. Jangan gunakan database operasional. Tes SQL di-rollback. Gen AI, model prediktif, pencocokan bank otomatis dan deployment belum dikerjakan.

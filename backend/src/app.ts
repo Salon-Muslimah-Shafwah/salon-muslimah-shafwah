@@ -4,10 +4,12 @@ import { db } from "./db.js";
 import { errors, jsonBody, route, security } from "./http.js";
 import { api } from "./routes.js";
 import { openapi } from "./openapi.js";
+import { jsonValue } from "./lib/rules.js";
 
 export function createApp(origin = process.env.FRONTEND_URL ?? "http://localhost:5173") {
   const allowedOrigin = new URL(origin).origin;
   const app = express();
+  app.set("json replacer", jsonValue);
   app.disable("x-powered-by");
   app.use(security(allowedOrigin, new URL(process.env.API_URL ?? "http://localhost:8080").origin));
   app.use(jsonBody);

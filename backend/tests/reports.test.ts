@@ -1,13 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { report } from "../src/services/reports";
-import { DomainError } from "../src/lib/rules";
+import { report } from "../src/services/reports.js";
+import { periodSchema } from "../src/lib/validation.js";
+import type { Actor } from "../src/lib/rules.js";
 
-test("financial reports reject non-owner roles before querying customer transactions", async () => {
-  for (const role of ["ADMIN", "CASHIER", "STAFF", "THERAPIST", "CUSTOMER"]) {
-    await assert.rejects(
-      report({ id: "unauthorized", role }),
-      (error: unknown) => error instanceof DomainError && error.status === 403,
-    );
-  }
+test("laporan menolak akses tanpa admin sebelum membaca database", async () => {
+  await assert.rejects(() => report(null as unknown as Actor, {}), { status: 401 });
+});
+test("filter laporan menolak tanggal tidak valid dan rentang terbalik", () => {
+  assert.equal(periodSchema.safeParse({ from: "2026-04-02", to: "2026-04-01" }).success, false);
+  assert.equal(periodSchema.safeParse({ from: "2026-02-29" }).success, false);
+  assert.deepEqual(periodSchema.parse({ from: "2026-04-01", to: "2026-05-16" }), {
+    from: "2026-04-01",
+    to: "2026-05-16",
+  });
 });

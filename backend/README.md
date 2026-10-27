@@ -1,73 +1,100 @@
-# Backend Express
+# Backend POS Shafwah
 
-Backend independen pada port `8080`, semua API aplikasi berada di `/api/v1`. Cara instalasi dan konfigurasi database ada di [README root](../README.md).
+API Express berada pada `/api/v1`. Instalasi, migrasi dan pembuatan **satu admin** dijelaskan di [README root](../README.md). Swagger tersedia di `/docs/`, spesifikasi di `/openapi.json` dan [docs/openapi.json](docs/openapi.json).
 
-```bash
-# Dari root repository:
-npm ci
-cp backend/.env.example backend/.env
-# Isi DATABASE_URL, FRONTEND_URL, API_URL, dan SEED_DEMO_PASSWORD.
-npm run db:generate
-npm run db:migrate
-npm run db:seed
-npm run dev
+`routes.ts → services/ → Prisma/PostgreSQL`. Input divalidasi Zod di `src/lib/validation.ts`. Login hanya membaca `admin`; `staff` dan `customer` tidak memiliki kredensial. Password bcrypt, token sesi acak disimpan sebagai SHA-256 di `pos_session`, dan akses sesi diperiksa ulang setiap request. Tidak ada endpoint pendaftaran akun. Perubahan password mencabut seluruh sesi.
+
+| Endpoint                                                       | Fungsi                                                          |
+| -------------------------------------------------------------- | --------------------------------------------------------------- |
+| `POST /auth/login`, `POST /auth/logout`, `GET /auth/session`   | Login username/password dan sesi admin                          |
+| `GET/PATCH /me`                                                | Profil admin; tidak pernah mengirim password/hash               |
+| `GET/POST /categories`, `PATCH /categories/{id}`               | Kategori treatment                                              |
+| `GET/POST /services`, `PATCH /services/{id}`                   | Treatment; `prices` array di API dan string JSON di penyimpanan |
+| `GET /catalog`                                                 | Semua kategori, treatment dan paket                             |
+| `GET/POST /packages`, `PATCH /packages/{id}`                   | Paket dan komposisi treatment                                   |
+| `GET/POST /customers`, `GET/PATCH /customers/{id}`             | Pelanggan tanpa akun login                                      |
+| `GET /customers/{id}/treatments`                               | Riwayat pekerjaan SINGLE/PACKAGE                                |
+| `GET /customers/{id}/vouchers`                                 | Voucher dan status pemakaian/kedaluwarsa                        |
+| `GET/POST /sales`, `GET /sales/{id}`                           | Transaksi kasir dan item pekerjaan                              |
+| `GET/POST /staff`, `PATCH /staff/{id}`                         | Staf/kapster, tanpa akun login                                  |
+| `GET /finance`                                                 | Kategori, pengeluaran, recurring, anggaran dan rekonsiliasi     |
+| `POST /finance/categories`, `PATCH /finance/categories/{id}`   | Kategori pengeluaran                                            |
+| `POST /finance/expenses`                                       | Pengeluaran kas                                                 |
+| `POST /finance/budgets`, `PATCH /finance/budgets/{id}`         | Anggaran bulanan                                                |
+| `POST /finance/recurring`, `PATCH /finance/recurring/{id}`     | Template tagihan rutin                                          |
+| `POST /finance/reconciliations`                                | Rekonsiliasi; server menghitung selisih/status                  |
+| `GET/POST /payroll`                                            | Rekap payroll dan daftar pengaturan                             |
+| `POST /payroll/settings`, `PATCH /payroll/settings/{id}`       | Konfigurasi payroll staf                                        |
+| `POST /payroll/{id}/bonuses`, `POST /payroll/{id}/deductions`  | Bonus/potongan sebelum pembayaran                               |
+| `POST /payroll/{id}/pay`                                       | Catat pembayaran dan satu pengeluaran terkait                   |
+| `GET/POST /voucher-templates`, `PATCH /voucher-templates/{id}` | Aturan promosi                                                  |
+| `POST /vouchers`                                               | Terbitkan voucher dengan snapshot aturan                        |
+| `GET /reports`, `GET /export`                                  | Agregasi harian/tren treatment dan CSV                          |
+| `GET /audit`                                                   | 100 catatan transaksi/payroll terbaru                           |
+
+`GET /categories` dan `GET /services` adalah katalog publik. Endpoint operasional lain memerlukan admin, kecuali endpoint auth untuk memulai/mengakhiri/membaca sesi. PATCH kategori, layanan, paket, staf, keuangan, konfigurasi payroll dan template voucher menerima seluruh field wajib seperti POST. PATCH pelanggan/admin menerima field yang ingin diubah saja. Field nullable dapat dihapus dengan `null`. Pada PATCH dengan payload lengkap, kirim juga nilai opsional yang ingin dipertahankan; default POST tetap diterapkan.
+
+## Pelanggan dan transaksi
+
+```json
+{
+  "name": "Nama pelanggan",
+  "address": "Bogor",
+  "phoneNumber": "081234567890",
+  "birthDate": "2000-02-29"
+}
 ```
 
-- Swagger UI: `http://localhost:8080/docs/`
-- OpenAPI JSON: `http://localhost:8080/openapi.json`
-- File spesifikasi: [docs/openapi.json](docs/openapi.json)
-- Liveness: `GET /healthz`
-- Koneksi database: `GET /readyz` (`503` bila belum tersedia)
+`birthDate` opsional; kalender tidak valid atau di masa depan ditolak. `visitCount` dan `totalVisitCount` awalnya nol, lalu bertambah sekali per transaksi baru. Karena `last_visit_date` wajib menurut PDF, pelanggan baru diisi waktu pembuatan sampai transaksi pertamanya. Belum ada aturan reset `visitCount` karena periodenya tidak dijelaskan PDF. Nomor telepon tidak diberi constraint unik tambahan yang tidak disebutkan dokumen.
 
-Buka Swagger UI melalui origin yang sama dengan `API_URL`. Jalankan `POST /api/v1/auth/login` untuk membuat cookie, lalu coba endpoint terlindungi. Cookie HttpOnly dikirim otomatis; tidak perlu menyalin token ke kolom Authorize. Untuk logout, kirim JSON `{}` ke `/api/v1/auth/logout`.
+Daftar pelanggan menerima `q`, `birthdayMonth`, `birthdayDay`, `page`, `limit`. `birthdayDay` memerlukan `birthdayMonth`. Daftar transaksi/riwayat treatment menerima `from`, `to`, `page`, `limit`. Hasil berbentuk `{data,total,page,limit}`, default 20 dan maksimal 100. Filter tanggal inklusif menurut tanggal WIB.
 
-Spesifikasi dihasilkan dari [src/openapi.ts](src/openapi.ts) dan schema input Zod yang juga digunakan handler. Setelah mengubah kontrak API, jalankan `npm run docs:export` dari root atau folder backend dan commit file JSON hasilnya. Tes memeriksa kesesuaian spesifikasi, route Express, dan referensi schema.
-
-Alur request: `routes.ts → services/<domain>.ts → Prisma/PostgreSQL`. HTTP parsing, CORS, batas JSON dan pemetaan error ada di `http.ts`; validasi Zod ada di `lib/validation.ts`. Service tetap menjadi tempat pemeriksaan izin, kepemilikan, transaksi, lock, dan audit.
-
-Konfigurasi:
-
-| Environment          | Default/kegunaan                                            |
-| -------------------- | ----------------------------------------------------------- |
-| `DATABASE_URL`       | Wajib untuk akses PostgreSQL                                |
-| `PORT`               | `8080`                                                      |
-| `HOST`               | `127.0.0.1`; atur sesuai deployment                         |
-| `FRONTEND_URL`       | `http://localhost:5173`, origin frontend yang diizinkan     |
-| `API_URL`            | `http://localhost:8080`, origin untuk Swagger UI            |
-| `NODE_ENV`           | `production` mengaktifkan Secure pada cookie; gunakan HTTPS |
-| `SEED_DEMO_PASSWORD` | Minimal 12 karakter, khusus seed pengembangan               |
-
-Login dibatasi 10 percobaan per email per 15 menit, pendaftaran 30 permintaan global per 15 menit, dan booking 30 permintaan per akun per 15 menit. Counter disimpan di PostgreSQL. Sesi menyimpan hash token acak dan dibaca ulang bersama status akun setiap request.
-
-Layanan eksternal Gen AI dan Data Science belum dikerjakan sesuai arahan tim.
-
-## Member dan riwayat treatment
-
-| Method dan path (setelah `/api/v1`) | Akses dan fungsi                                                                      |
-| ----------------------------------- | ------------------------------------------------------------------------------------- |
-| `POST /customers`                   | OWNER/ADMIN/CASHIER membuat pelanggan walk-in dengan membership REGULAR               |
-| `GET /customers`                    | OWNER/ADMIN/CASHIER mencari dan memfilter member, dengan paginasi                     |
-| `GET /customers/{id}`               | OWNER/ADMIN/CASHIER membaca profil, tier, saldo poin dan jumlah kunjungan/transaksi   |
-| `PATCH /customers/{id}`             | OWNER/ADMIN/CASHIER mengubah data kontak dan tanggal lahir                            |
-| `PATCH /membership/{id}`            | OWNER menetapkan tier dan masa berlaku membership pelanggan                           |
-| `DELETE /customers/{id}`            | OWNER mengarsipkan pelanggan; kirim JSON `{}`                                         |
-| `PATCH /customers/{id}/status`      | OWNER memulihkan dengan `{"active":true}` atau mengarsipkan dengan `{"active":false}` |
-| `GET /customers/{id}/treatments`    | OWNER/ADMIN/CASHIER dan pelanggan pemilik profil membaca riwayat treatment            |
-
-Tanggal lahir `dateOfBirth` opsional saat pendaftaran, pembuatan/edit pelanggan, atau edit `/me`. Formatnya `YYYY-MM-DD`; `null` menghapus tanggal lahir, sedangkan field yang tidak dikirim mempertahankan nilai lama. Tanggal tidak valid atau di masa depan ditolak. Nilai tanggal kalender disimpan sebagai PostgreSQL DATE dan dikirim kembali tanpa perubahan zona waktu.
-
-Contoh filter:
-
-```text
-GET /api/v1/customers?q=nama&birthdayMonth=2&birthdayDay=29&page=1&limit=20
-GET /api/v1/customers?tierId=id-tier&active=false
-GET /api/v1/customers/id-pelanggan/treatments?from=2026-03-01&to=2026-03-31&page=1&limit=20
+```json
+{
+  "requestKey": "00000000-0000-4000-8000-000000000001",
+  "customerId": "1",
+  "employeeId": "1",
+  "paymentMethod": "CASH",
+  "items": [
+    { "treatmentType": "SINGLE", "treatmentId": "1", "employeeId": "1" },
+    { "treatmentType": "PACKAGE", "treatmentPackageId": "1", "employeeId": "2" }
+  ]
+}
 ```
 
-Daftar member dan riwayat treatment mengembalikan `{data,total,page,limit}`; riwayat juga menyertakan identitas pelanggan `{customer:{id,name}}`. Default hanya member aktif, 20 hasil per halaman, maksimal 100. `birthdayDay` harus disertai `birthdayMonth`; filter 29 Februari mengikuti tanggal lahir asli, tanpa memindahkannya otomatis ke 28 Februari. Member tanpa tanggal lahir tidak masuk filter ulang tahun. `tierId` mencocokkan tier yang ditetapkan, termasuk membership kedaluwarsa; kelayakan diskon tetap diperiksa saat pembayaran.
+**`employeeId` tetap nama field transaksi PDF dan merujuk `staff.id`, bukan `admin.id`.** Header menyimpan staf utama; setiap item menyimpan staf pelaksana. Semua ID adalah string desimal positif. Tidak ada `quantity`; setiap item adalah satu pekerjaan. Pelanggan harus dipilih, termasuk pelanggan umum yang memang ada pada data sumber.
 
-Riwayat mencakup reservasi COMPLETED dan penjualan layanan walk-in. Reservasi yang sudah dibayar dihitung sekali. Produk, reservasi batal, dan data pelanggan lain tidak ikut. Refund tetap muncul dengan status REFUNDED. Filter `from`/`to` inklusif berdasarkan tanggal WIB. `performedAt` menggunakan waktu mulai reservasi atau waktu transaksi untuk walk-in. Nama, harga dan durasi reservasi berasal dari snapshot saat transaksi/pemesanan; durasi, nama terapis dan waktu selesai walk-in `null` karena POS belum merekam data tersebut.
+Harga dihitung server dari katalog. Tarif `Fixed` memerlukan satu harga. `Option` memerlukan pilihan `price` yang terdaftar jika ada lebih dari satu pilihan. `Range` memerlukan `price` di antara minimum dan maksimum. Paket selalu menggunakan harga paket. `TRANSFER`/`QRIS` memerlukan `verified:true`; verifikasi dilakukan admin secara manual. API tidak menerima total transaksi atau diskon buatan klien.
 
-Arsip mempertahankan invoice, ledger, membership, dan audit. Reservasi aktif harus diselesaikan/dibatalkan dan perawatan selesai harus dibayar sebelum profil dapat diarsipkan. Arsip menonaktifkan akun pelanggan, mencabut seluruh sesi dan menolak booking/penjualan baru. Refund serta retry pembayaran yang sudah berhasil tetap dapat diproses. Pemulihan mengharuskan login ulang. Nomor telepon profil arsip tetap unik untuk mencegah pengambilalihan akun lewat pendaftaran baru.
+`requestKey` UUID wajib dan harus dipertahankan saat retry. Transaksi, item, pemakaian voucher, penghitung kunjungan dan audit ditulis dalam satu transaksi database. Pengunci mencegah retry/pemakaian voucher bersamaan mencatat dua transaksi. Key sama dengan payload berbeda ditolak. Riwayat transaksi/item/audit dilindungi dari perubahan dan penghapusan. Model PDF tidak menyediakan refund, jadi tidak ada endpoint refund.
 
-Perubahan ini memerlukan migrasi `202610270002_customer_profiles`. Database lama dipertahankan; seluruh profil lama diberi status aktif dan tanggal lahir kosong. Tidak ada seed ulang atau penghapusan data yang diperlukan.
+## Voucher, payroll dan keuangan
+
+Voucher terbit menyimpan snapshot aturan dan ID treatment/paket yang berlaku. Perubahan template tidak mengubah voucher yang sudah terbit. Pemakaian menguji pemilik, status, masa berlaku, minimum transaksi dan item yang memenuhi syarat. Diskon hanya diterapkan pada item yang memenuhi syarat dan tidak melebihi nilainya.
+
+Pengaturan payroll menyimpan tarif/acuan. Rekap payroll menerima komponen nominal yang sudah disetujui admin; `dailySalary` adalah akumulasi, bukan tarif yang dikalikan `workDays`. Pembayaran menjumlahkan gaji pokok, akumulasi harian, bonus Jumat jika aktif, reward kuartal, `targetBonusAmount`, bonus tambahan lalu mengurangi potongan. Ambang omzet/absensi/komisi tidak dievaluasi otomatis karena formula lengkapnya tidak dijelaskan PDF. Pembayaran berulang mengembalikan payroll yang sama dan tidak membuat pengeluaran kedua; payroll dibayar tidak menerima bonus/potongan baru.
+
+Recurring expense menyimpan jadwal dan tidak membayar otomatis. Rekonsiliasi menerima `expectedCash` dari perhitungan saldo pembukaan/pergerakan kas admin, lalu menghitung `difference` dan `MATCH`/`SURPLUS`/`DEFICIT`. Tidak ada asumsi bahwa jumlah penjualan harian adalah saldo laci kas.
+
+`GET /finance` memuat 100 pengeluaran, anggaran dan rekonsiliasi terbaru; `GET /payroll` memuat 100 rekap terbaru. Daftar master dimuat seluruhnya untuk skala salon ini.
+
+## Laporan dan batas historis
+
+`GET /reports?from=2026-04-01&to=2026-05-16` mengagregasi tabel `customer_transaction` menurut tanggal. Default laporan/CSV adalah 30 hari terakhir. Tren treatment mengecualikan kategori teknis 14–19; omzet harian tetap menghitung seluruh transaksi agar sama dengan buku kas. Total item adalah harga sebelum diskon voucher, sementara omzet memakai `actual_price` setelah diskon.
+
+Data buku lama tidak mendukung analisis jam sibuk, retensi/churn/RFM pelanggan, atau market basket. API mengembalikan catatan batas tersebut bersama laporan. Baca [catatan kamus data](../docs/database-dictionary.md).
+
+## Konfigurasi dan pengujian
+
+| Environment                        | Kegunaan                                                   |
+| ---------------------------------- | ---------------------------------------------------------- |
+| `DATABASE_URL`                     | URL PostgreSQL target, contoh database `shafwah_be`        |
+| `PORT`, `HOST`                     | Default `8080`, `127.0.0.1`                                |
+| `FRONTEND_URL`, `API_URL`          | Origin yang diizinkan; default port `5173` dan `8080`      |
+| `NODE_ENV`                         | `production` mengaktifkan cookie Secure dan menolak seed   |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Hanya pembuatan admin pertama lewat `npm run admin:create` |
+| `SEED_DEMO_PASSWORD`               | Seed pengembangan pada tabel operasional kosong            |
+
+Login admin dibatasi 10 percobaan total per 15 menit. Password baru minimal 12 karakter, maksimal 72 byte UTF-8. CORS tidak memakai wildcard. Header Origin wajib pada mutasi.
+
+Setelah mengubah kontrak, jalankan `npm run docs:export`. Tes memeriksa kesesuaian route, OpenAPI dan artifact. Tes integrasi menguji constraint satu admin, bcrypt/session, transaksi dan retry serentak, voucher snapshot, payroll, laporan, ID besar dan kalender WIB pada database khusus `_test`.

@@ -14,10 +14,12 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "node --env-file-if-exists=.env --import tsx prisma/seed.ts",
     "db:validate": "prisma validate",
-    "docs:export": "node --import tsx scripts/export-openapi.ts"
+    "docs:export": "node --import tsx scripts/export-openapi.ts",
+    "admin:create": "node --env-file-if-exists=.env --import tsx scripts/create-admin.ts"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",
+    "bcryptjs": "^3.0.3",
     "dotenv": "^16.6.1",
     "express": "5.3.0",
     "swagger-ui-express": "^5.0.1",

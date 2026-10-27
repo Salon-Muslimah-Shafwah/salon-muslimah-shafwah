@@ -1,16 +1,10 @@
-import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
-import { promisify } from "node:util";
-
-const derive = promisify(scrypt);
+import bcrypt from "bcryptjs";
 export async function hashPassword(password: string) {
-  const salt = randomBytes(16).toString("hex");
-  const key = (await derive(password, salt, 64)) as Buffer;
-  return `scrypt:${salt}:${key.toString("hex")}`;
+  if (bcrypt.truncates(password)) throw new Error("Kata sandi maksimal 72 byte.");
+  return bcrypt.hash(password, 12);
 }
 export async function verifyPassword(password: string, hash: string) {
-  const [algorithm, salt, encoded] = hash.split(":");
-  if (algorithm !== "scrypt" || !salt || !encoded) return false;
-  const key = (await derive(password, salt, 64)) as Buffer;
-  const expected = Buffer.from(encoded, "hex");
-  return expected.length === key.length && timingSafeEqual(expected, key);
+  if (bcrypt.truncates(password) || !/^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/.test(hash))
+    return false;
+  return bcrypt.compare(password, hash.replace(/^\$2y\$/, "$2b$"));
 }

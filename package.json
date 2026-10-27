@@ -24,7 +24,8 @@
     "db:migrate": "npm run db:migrate -w backend",
     "db:seed": "npm run db:seed -w backend",
     "db:validate": "npm run db:validate -w backend",
-    "docs:export": "npm run docs:export -w backend"
+    "docs:export": "npm run docs:export -w backend",
+    "admin:create": "npm run admin:create -w backend"
   },
   "devDependencies": {
     "eslint": "^9.39.5",

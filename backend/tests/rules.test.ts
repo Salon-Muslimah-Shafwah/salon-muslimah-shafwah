@@ -1,170 +1,74 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  allow,
-  owns,
-  jakartaParts,
-  withinHours,
-  overlap,
-  canCancel,
-  transition,
-  priceSale,
+  cents,
+  treatmentPrice,
+  treatmentPrices,
+  voucherDiscount,
+  wallTime,
+  jsonValue,
   csvCell,
-  allocateLineTotals,
-} from "../src/lib/rules.ts";
-import { hashPassword, verifyPassword } from "../src/lib/password.ts";
-import {
-  bookingSchema,
-  registerSchema,
-  saleSchema,
-  staffUpdateSchema,
-} from "../src/lib/validation.ts";
+} from "../src/lib/rules.js";
+import { hashPassword, verifyPassword } from "../src/lib/password.js";
 
-test("authentication and customer ownership are enforced", () => {
-  assert.throws(() => allow(null, ["OWNER"]), { status: 401 });
-  assert.throws(() => allow({ id: "1", role: "THERAPIST" }, ["OWNER"]), { status: 403 });
-  assert.throws(() => owns({ id: "1", role: "CUSTOMER", customerId: "a" }, "b"), { status: 403 });
-  assert.doesNotThrow(() => owns({ id: "1", role: "CUSTOMER", customerId: "a" }, "a"));
-  assert.doesNotThrow(() => owns({ id: "1", role: "CASHIER" }, "b"));
+test("tarif Fixed, Option dan Range divalidasi terhadap katalog", () => {
+  assert.equal(treatmentPrice("Fixed", [25000]), 25000);
+  assert.equal(treatmentPrice("Option", [20000, 30000], 30000), 30000);
+  assert.equal(treatmentPrice("Range", [20000, 50000], 40000.25), 40000.25);
+  for (const work of [
+    () => treatmentPrice("Fixed", [25000], 1),
+    () => treatmentPrice("Option", [20000, 30000]),
+    () => treatmentPrice("Option", [20000], 500),
+    () => treatmentPrice("Range", [20000, 50000], 50001),
+    () => treatmentPrices("[null]"),
+    () => treatmentPrices("{}"),
+    () => treatmentPrices(null),
+  ])
+    assert.throws(work);
+  assert.deepEqual(treatmentPrices("[20000.0, 30000.0]"), [20000, 30000]);
 });
-
-test("Jakarta date rolls over from UTC", () => {
-  assert.deepEqual(jakartaParts(new Date("2026-10-20T18:00:00Z")), {
-    day: "2026-10-21",
-    weekday: 3,
-    minute: 60,
+test("diskon hanya dikenakan pada item yang memenuhi syarat dan tidak melebihi nilainya", () => {
+  assert.equal(voucherDiscount(100000, 40000, "PERCENTAGE", 10, 100000), 4000);
+  assert.equal(voucherDiscount(100000, 40000, "FIXED_AMOUNT", 50000, 0), 40000);
+  assert.equal(voucherDiscount(100.15, 100.15, "PERCENTAGE", 10, 0), 10.01);
+  assert.throws(() => voucherDiscount(1000, 1000, "PERCENTAGE", 101, 0));
+  assert.throws(() => voucherDiscount(1000, 1000, "PERCENTAGE", 10, 2000));
+  assert.throws(() => voucherDiscount(1000, 0, "PERCENTAGE", 10, 0));
+  for (const value of [-1, NaN, Infinity, 0.001, 2_000_000_001]) assert.throws(() => cents(value));
+  assert.equal(cents(0.1 + 0.2), 30);
+});
+test("ID bigint dan kalender WIB tetap utuh di JSON dan CSV", () => {
+  const date = wallTime(new Date("2026-04-01T18:00:00Z"));
+  const actual = JSON.parse(
+    JSON.stringify(
+      {
+        id: 9007199254740993n,
+        birthDate: new Date("2000-02-29T00:00:00Z"),
+        actualPrice: 10000,
+        date,
+      },
+      jsonValue,
+    ),
+  );
+  assert.deepEqual(actual, {
+    id: "9007199254740993",
+    birthDate: "2000-02-29",
+    actualPrice: 10000,
+    date: "2026-04-02T01:00:00.000+07:00",
   });
-  assert.throws(() => jakartaParts(new Date("invalid")));
-});
-
-test("working hours reject closed, missing, cross-day, early and late appointments", () => {
-  const start = new Date("2026-10-20T09:00:00+07:00");
-  const end = new Date("2026-10-20T10:00:00+07:00");
-  assert.doesNotThrow(() => withinHours(start, end, { opens: 540, closes: 600 }));
-  assert.throws(() => withinHours(start, end, null));
-  assert.throws(() => withinHours(start, end, { opens: 540, closes: 1080, closed: true }));
-  assert.throws(() => withinHours(start, end, { opens: 600, closes: 1080 }));
-  assert.throws(() => withinHours(start, end, { opens: 540, closes: 590 }));
-  assert.throws(() =>
-    withinHours(start, new Date("2026-10-21T01:00:00+07:00"), { opens: 0, closes: 1439 }),
-  );
-});
-
-test("adjacent intervals are available, buffered overlaps are blocked", () => {
-  const at = (minute: number) => new Date(minute * 60000);
-  assert.equal(overlap(at(0), at(60), at(60), at(90)), false);
-  assert.equal(overlap(at(0), at(75), at(60), at(90)), true);
-  assert.equal(overlap(at(15), at(20), at(0), at(90)), true);
-});
-
-test("cancellation policy includes the exact boundary", () => {
-  const now = new Date("2026-10-20T00:00:00Z");
-  assert.doesNotThrow(() => canCancel(new Date("2026-10-21T00:00:00Z"), 24, now));
-  assert.throws(() => canCancel(new Date("2026-10-20T23:59:59Z"), 24, now));
-});
-
-test("booking status follows the allowed progression", () => {
-  assert.doesNotThrow(() => transition("CONFIRMED", "IN_PROGRESS"));
-  assert.doesNotThrow(() => transition("IN_PROGRESS", "COMPLETED"));
-  assert.throws(() => transition("CANCELLED", "CONFIRMED"));
-  assert.throws(() => transition("CONFIRMED", "COMPLETED"));
-});
-
-test("POS uses integer rounding, membership discount, redemption, tax and accrual", () => {
-  assert.deepEqual(priceSale([{ unitPrice: 100001, quantity: 1 }], 500, 1100, 10, 100, 10000), {
-    subtotal: 100001,
-    discount: 6000,
-    tax: 10340,
-    total: 104341,
-    earnedPoints: 9,
-  });
-  assert.equal(priceSale([{ unitPrice: 0, quantity: 1 }], 0, 0, 0, 100, 10000).total, 0);
-  assert.throws(() => priceSale([], 0, 0, 0, 100, 10000));
-  assert.throws(() => priceSale([{ unitPrice: 100, quantity: 1 }], 0, 0, 2, 100, 10000));
-  assert.throws(() => priceSale([{ unitPrice: 1.5, quantity: 1 }], 0, 0, 0, 100, 10000));
-  assert.throws(() =>
-    priceSale([{ unitPrice: 2_000_000_000, quantity: 100 }], 0, 0, 0, 100, 10000),
-  );
-  assert.throws(() => priceSale([{ unitPrice: 100, quantity: -1 }], 0, 0, 0, 100, 10000));
-});
-
-test("CSV protects spreadsheet formulas and escapes quoted names", () => {
   assert.equal(
-    csvCell('=HYPERLINK("https://example.com")'),
-    '"\'=HYPERLINK(""https://example.com"")"',
+    JSON.parse(JSON.stringify({ date: new Date("2026-04-01T00:00:00Z") }, jsonValue)).date,
+    "2026-04-01",
   );
-  assert.equal(csvCell('Perawatan "A"'), '"Perawatan ""A"""');
+  assert.equal(csvCell('=1+"2"'), '"\'=1+""2"""');
 });
-
-test("item allocations preserve totals, zero-price lines and large integer precision", () => {
-  const lines = allocateLineTotals(
-    [
-      { unitPrice: 1, quantity: 1 },
-      { unitPrice: 1, quantity: 1 },
-      { unitPrice: 0, quantity: 1 },
-    ],
-    1,
-    1,
-  );
-  assert.equal(
-    lines.reduce((sum, line) => sum + line.discount, 0),
-    1,
-  );
-  assert.equal(
-    lines.reduce((sum, line) => sum + line.tax, 0),
-    1,
-  );
-  assert.equal(
-    lines.reduce((sum, line) => sum + line.total, 0),
-    2,
-  );
-  assert.ok(lines.every((line) => line.total >= 0));
-  const large = allocateLineTotals(
-    [
-      { unitPrice: 999999999, quantity: 1 },
-      { unitPrice: 1000000001, quantity: 1 },
-    ],
-    1999999999,
-    1,
-  );
-  assert.equal(
-    large.reduce((sum, line) => sum + line.total, 0),
-    2,
-  );
-});
-
-test("password hashes use unique salts and reject incorrect passwords", async () => {
-  const first = await hashPassword("contoh-password-aman");
-  const second = await hashPassword("contoh-password-aman");
-  assert.notEqual(first, second);
-  assert.equal(await verifyPassword("contoh-password-aman", first), true);
-  assert.equal(await verifyPassword("password-salah", first), false);
-  assert.equal(await verifyPassword("contoh-password-aman", "malformed"), false);
-});
-
-test("API schemas reject bad input and normalize Indonesian phone numbers", () => {
-  const account = registerSchema.parse({
-    name: "Pelanggan Uji",
-    email: "tes@example.com",
-    phone: "081234567890",
-    password: "password-contoh-aman",
-  });
-  assert.equal(account.phone, "6281234567890");
-  assert.equal(
-    bookingSchema.safeParse({ requestKey: "bad", serviceIds: ["a"], startsAt: "tomorrow" }).success,
-    false,
-  );
-  assert.equal(
-    saleSchema.safeParse({ requestKey: "bad", items: [], method: "ONLINE_QRIS", tendered: -1 })
-      .success,
-    false,
-  );
-  assert.equal(
-    staffUpdateSchema.safeParse({
-      active: true,
-      serviceIds: [],
-      hours: [{ weekday: 1, opens: 600, closes: 540 }],
-    }).success,
-    false,
-  );
+test("login mendukung hash bcrypt lama dan menolak pemotongan password", async () => {
+  const password = "password-admin-aman";
+  const hash = await hashPassword(password);
+  assert.match(hash, /^\$2b\$12\$/);
+  assert.equal(await verifyPassword(password, hash), true);
+  assert.equal(await verifyPassword(password, hash.replace("$2b$", "$2y$")), true);
+  assert.equal(await verifyPassword("salah", hash), false);
+  assert.equal(await verifyPassword(password, "plaintext"), false);
+  await assert.rejects(() => hashPassword("é".repeat(37)));
 });

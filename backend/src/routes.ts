@@ -3,332 +3,307 @@ import { db } from "./db.js";
 import { actor, requireActor, login, logout } from "./auth.js";
 import { input, query, resourceId, route } from "./http.js";
 import { csvCell } from "./lib/rules.js";
-import {
-  loginSchema,
-  registerSchema,
-  profileSchema,
-  bookingSchema,
-  reservationUpdateSchema,
-  saleSchema,
-  customerSchema,
-  customerFiltersSchema,
-  customerStatusSchema,
-  treatmentHistorySchema,
-  membershipSchema,
-  serviceSchema,
-  productSchema,
-  stockSchema,
-  refundSchema,
-  settingsSchema,
-  tierSchema,
-  hoursSchema,
-  staffCreateSchema,
-  staffUpdateSchema,
-} from "./lib/validation.js";
-import { getAccount, registerAccount, updateProfile } from "./services/account.js";
-import { getStorefront } from "./services/storefront.js";
+import * as v from "./lib/validation.js";
+import { getAccount, updateProfile } from "./services/account.js";
 import {
   getCatalog,
   listServices,
+  listPackages,
   saveService,
-  saveProduct,
-  adjustStock,
+  savePackage,
+  saveCategory,
 } from "./services/catalog.js";
 import {
   listCustomers,
   getCustomer,
-  changeCustomerStatus,
   createCustomer,
   updateCustomer,
-  updateMembership,
+  treatmentHistory,
 } from "./services/customers.js";
-import { availability } from "./services/availability.js";
-import { treatmentHistory } from "./services/treatment-history.js";
-import { listReservations, createReservation, updateReservation } from "./services/reservations.js";
-import { listSales, getSale, createSale, refundSale } from "./services/sales.js";
-import { listStaff, createStaff, updateStaff } from "./services/staff.js";
-import { getSettings, saveSettings, saveHours, saveTier } from "./services/settings.js";
+import { listSales, getSale, createSale } from "./services/sales.js";
+import { listStaff, saveStaff } from "./services/staff.js";
+import {
+  listFinance,
+  saveFinanceCategory,
+  createExpense,
+  saveBudget,
+  saveRecurringExpense,
+  reconcileCash,
+} from "./services/finance.js";
+import {
+  listPayroll,
+  savePayrollSetting,
+  createPayroll,
+  addPayrollAdjustment,
+  payPayroll,
+} from "./services/payroll.js";
+import { listTemplates, saveTemplate, issueVoucher, listVouchers } from "./services/vouchers.js";
 import { listAuditLog } from "./services/audit.js";
 import { report, exportTransactions } from "./services/reports.js";
 
 export const api = Router();
-
-api.get(
-  "/storefront",
-  route(() => getStorefront()),
-);
 api.get(
   "/categories",
-  route(() => db.serviceCategory.findMany({ orderBy: { name: "asc" } })),
+  route(() => db.treatmentCategory.findMany({ orderBy: { title: "asc" } })),
 );
 api.get(
   "/services",
-  route((request) => listServices(query(request, "categoryId"))),
-);
-api.post(
-  "/register",
-  route((request) => registerAccount(input(request, registerSchema))),
+  route((r) => {
+    const id = query(r, "categoryId");
+    return listServices(id ? BigInt(v.idSchema.parse(id)) : undefined);
+  }),
 );
 api.post(
   "/auth/login",
-  route((request, response) => login(request, response, input(request, loginSchema))),
+  route((r, s) => login(r, s, input(r, v.loginSchema))),
 );
 api.post(
   "/auth/logout",
-  route((request, response) => logout(request, response)),
+  route((r, s) => logout(r, s)),
 );
 api.get(
   "/auth/session",
-  route(async (request) => ({ user: await actor(request) })),
+  route(async (r) => ({ user: await actor(r) })),
 );
-
 api.get(
   "/me",
-  route(async (request) => getAccount(await requireActor(request))),
+  route(async (r) => getAccount(await requireActor(r))),
 );
 api.patch(
   "/me",
-  route(async (request) =>
-    updateProfile(await requireActor(request), input(request, profileSchema)),
-  ),
+  route(async (r) => updateProfile(await requireActor(r), input(r, v.adminSchema.partial()))),
 );
 api.get(
   "/catalog",
-  route(async (request) => getCatalog(await requireActor(request))),
-);
-
-api.get(
-  "/availability",
-  route(async (request) => {
-    const user = await requireActor(request);
-    const raw = request.query.serviceId;
-    const ids = bookingSchema.shape.serviceIds.parse(typeof raw === "string" ? [raw] : raw);
-    return availability(user, query(request, "day") ?? "", ids, query(request, "staffId"));
-  }),
-);
-api.get(
-  "/reservations",
-  route(async (request) => listReservations(await requireActor(request), query(request, "day"))),
+  route(async (r) => getCatalog(await requireActor(r))),
 );
 api.post(
-  "/reservations",
-  route(async (request) =>
-    createReservation(await requireActor(request), input(request, bookingSchema)),
-  ),
+  "/categories",
+  route(async (r) => saveCategory(await requireActor(r), input(r, v.categorySchema))),
 );
 api.patch(
-  "/reservations/:id",
-  route(async (request) => {
-    const user = await requireActor(request);
-    const id = resourceId(request);
-    const data = input(request, reservationUpdateSchema);
-    return "status" in data
-      ? updateReservation(user, id, data.status)
-      : updateReservation(user, id, undefined, new Date(data.startsAt));
-  }),
-);
-
-api.get(
-  "/customers",
-  route(async (request) =>
-    listCustomers(await requireActor(request), customerFiltersSchema.parse(request.query)),
+  "/categories/:id",
+  route(async (r) =>
+    saveCategory(await requireActor(r), input(r, v.categorySchema), resourceId(r)),
   ),
 );
-api.post(
-  "/customers",
-  route(async (request) =>
-    createCustomer(await requireActor(request), input(request, customerSchema)),
-  ),
-);
-api.patch(
-  "/customers/:id",
-  route(async (request) =>
-    updateCustomer(
-      await requireActor(request),
-      resourceId(request),
-      input(request, customerSchema),
-    ),
-  ),
-);
-api.get(
-  "/customers/:id",
-  route(async (request) => getCustomer(await requireActor(request), resourceId(request))),
-);
-api.get(
-  "/customers/:id/treatments",
-  route(async (request) =>
-    treatmentHistory(
-      await requireActor(request),
-      resourceId(request),
-      treatmentHistorySchema.parse(request.query),
-    ),
-  ),
-);
-api.delete(
-  "/customers/:id",
-  route(async (request) =>
-    changeCustomerStatus(await requireActor(request), resourceId(request), false),
-  ),
-);
-api.patch(
-  "/customers/:id/status",
-  route(async (request) =>
-    changeCustomerStatus(
-      await requireActor(request),
-      resourceId(request),
-      input(request, customerStatusSchema).active,
-    ),
-  ),
-);
-api.patch(
-  "/membership/:id",
-  route(async (request) =>
-    updateMembership(
-      await requireActor(request),
-      resourceId(request),
-      input(request, membershipSchema),
-    ),
-  ),
-);
-
-api.get(
-  "/sales",
-  route(async (request) => listSales(await requireActor(request))),
-);
-api.get(
-  "/sales/:id",
-  route(async (request) => getSale(await requireActor(request), resourceId(request))),
-);
-api.post(
-  "/sales",
-  route(async (request) => createSale(await requireActor(request), input(request, saleSchema))),
-);
-api.post(
-  "/refund/:id",
-  route(async (request) =>
-    refundSale(
-      await requireActor(request),
-      resourceId(request),
-      input(request, refundSchema).reason,
-    ),
-  ),
-);
-
 api.post(
   "/services",
-  route(async (request) => saveService(await requireActor(request), input(request, serviceSchema))),
+  route(async (r) => saveService(await requireActor(r), input(r, v.treatmentSchema))),
 );
 api.patch(
   "/services/:id",
-  route(async (request) =>
-    saveService(
-      await requireActor(request),
-      input(request, serviceSchema.partial()),
-      resourceId(request),
-    ),
+  route(async (r) =>
+    saveService(await requireActor(r), input(r, v.treatmentSchema), resourceId(r)),
   ),
 );
+api.get(
+  "/packages",
+  route(async (r) => listPackages(await requireActor(r))),
+);
 api.post(
-  "/products",
-  route(async (request) => saveProduct(await requireActor(request), input(request, productSchema))),
+  "/packages",
+  route(async (r) => savePackage(await requireActor(r), input(r, v.packageSchema))),
 );
 api.patch(
-  "/products/:id",
-  route(async (request) =>
-    saveProduct(
-      await requireActor(request),
-      input(request, productSchema.partial()),
-      resourceId(request),
-    ),
-  ),
+  "/packages/:id",
+  route(async (r) => savePackage(await requireActor(r), input(r, v.packageSchema), resourceId(r))),
+);
+api.get(
+  "/customers",
+  route(async (r) => listCustomers(await requireActor(r), v.customerFiltersSchema.parse(r.query))),
 );
 api.post(
-  "/stock/:id",
-  route(async (request) =>
-    adjustStock(await requireActor(request), resourceId(request), input(request, stockSchema)),
+  "/customers",
+  route(async (r) => createCustomer(await requireActor(r), input(r, v.customerSchema))),
+);
+api.get(
+  "/customers/:id",
+  route(async (r) => getCustomer(await requireActor(r), resourceId(r))),
+);
+api.patch(
+  "/customers/:id",
+  route(async (r) =>
+    updateCustomer(await requireActor(r), resourceId(r), input(r, v.customerSchema.partial())),
   ),
 );
-
+api.get(
+  "/customers/:id/treatments",
+  route(async (r) =>
+    treatmentHistory(await requireActor(r), resourceId(r), v.historySchema.parse(r.query)),
+  ),
+);
+api.get(
+  "/customers/:id/vouchers",
+  route(async (r) => listVouchers(await requireActor(r), resourceId(r))),
+);
+api.get(
+  "/sales",
+  route(async (r) => listSales(await requireActor(r), v.historySchema.parse(r.query))),
+);
+api.get(
+  "/sales/:id",
+  route(async (r) => getSale(await requireActor(r), resourceId(r))),
+);
+api.post(
+  "/sales",
+  route(async (r) => createSale(await requireActor(r), input(r, v.saleSchema))),
+);
 api.get(
   "/staff",
-  route(async (request) => listStaff(await requireActor(request))),
+  route(async (r) => listStaff(await requireActor(r))),
 );
 api.post(
   "/staff",
-  route(async (request) =>
-    createStaff(await requireActor(request), input(request, staffCreateSchema)),
-  ),
+  route(async (r) => saveStaff(await requireActor(r), input(r, v.staffSchema))),
 );
 api.patch(
   "/staff/:id",
-  route(async (request) =>
-    updateStaff(
-      await requireActor(request),
-      resourceId(request),
-      input(request, staffUpdateSchema),
+  route(async (r) => saveStaff(await requireActor(r), input(r, v.staffSchema), resourceId(r))),
+);
+api.get(
+  "/finance",
+  route(async (r) => listFinance(await requireActor(r))),
+);
+api.post(
+  "/finance/categories",
+  route(async (r) => saveFinanceCategory(await requireActor(r), input(r, v.financeCategorySchema))),
+);
+api.patch(
+  "/finance/categories/:id",
+  route(async (r) =>
+    saveFinanceCategory(await requireActor(r), input(r, v.financeCategorySchema), resourceId(r)),
+  ),
+);
+api.post(
+  "/finance/expenses",
+  route(async (r) => createExpense(await requireActor(r), input(r, v.expenseSchema))),
+);
+api.post(
+  "/finance/budgets",
+  route(async (r) => saveBudget(await requireActor(r), input(r, v.budgetSchema))),
+);
+api.patch(
+  "/finance/budgets/:id",
+  route(async (r) => saveBudget(await requireActor(r), input(r, v.budgetSchema), resourceId(r))),
+);
+api.post(
+  "/finance/recurring",
+  route(async (r) => saveRecurringExpense(await requireActor(r), input(r, v.recurringSchema))),
+);
+api.patch(
+  "/finance/recurring/:id",
+  route(async (r) =>
+    saveRecurringExpense(await requireActor(r), input(r, v.recurringSchema), resourceId(r)),
+  ),
+);
+api.post(
+  "/finance/reconciliations",
+  route(async (r) => reconcileCash(await requireActor(r), input(r, v.reconciliationSchema))),
+);
+api.get(
+  "/payroll",
+  route(async (r) => listPayroll(await requireActor(r))),
+);
+api.post(
+  "/payroll",
+  route(async (r) => createPayroll(await requireActor(r), input(r, v.payrollSchema))),
+);
+api.post(
+  "/payroll/settings",
+  route(async (r) => savePayrollSetting(await requireActor(r), input(r, v.payrollSettingSchema))),
+);
+api.patch(
+  "/payroll/settings/:id",
+  route(async (r) =>
+    savePayrollSetting(await requireActor(r), input(r, v.payrollSettingSchema), resourceId(r)),
+  ),
+);
+api.post(
+  "/payroll/:id/bonuses",
+  route(async (r) =>
+    addPayrollAdjustment(
+      await requireActor(r),
+      resourceId(r),
+      input(r, v.payrollAdjustmentSchema),
+      "bonus",
+    ),
+  ),
+);
+api.post(
+  "/payroll/:id/deductions",
+  route(async (r) =>
+    addPayrollAdjustment(
+      await requireActor(r),
+      resourceId(r),
+      input(r, v.payrollAdjustmentSchema),
+      "deduction",
+    ),
+  ),
+);
+api.post(
+  "/payroll/:id/pay",
+  route(async (r) =>
+    payPayroll(
+      await requireActor(r),
+      resourceId(r),
+      input(r, v.payrollPaymentSchema).paymentMethod,
     ),
   ),
 );
 api.get(
-  "/settings",
-  route(async (request) => getSettings(await requireActor(request))),
+  "/voucher-templates",
+  route(async (r) => listTemplates(await requireActor(r))),
+);
+api.post(
+  "/voucher-templates",
+  route(async (r) => saveTemplate(await requireActor(r), input(r, v.voucherTemplateSchema))),
 );
 api.patch(
-  "/settings",
-  route(async (request) =>
-    saveSettings(await requireActor(request), input(request, settingsSchema)),
+  "/voucher-templates/:id",
+  route(async (r) =>
+    saveTemplate(await requireActor(r), input(r, v.voucherTemplateSchema), resourceId(r)),
   ),
 );
-api.patch(
-  "/hours",
-  route(async (request) => saveHours(await requireActor(request), input(request, hoursSchema))),
-);
-api.patch(
-  "/tiers/:id",
-  route(async (request) =>
-    saveTier(
-      await requireActor(request),
-      resourceId(request),
-      input(request, tierSchema).discountBps,
-    ),
-  ),
+api.post(
+  "/vouchers",
+  route(async (r) => issueVoucher(await requireActor(r), input(r, v.issueVoucherSchema))),
 );
 api.get(
   "/audit",
-  route(async (request) => listAuditLog(await requireActor(request))),
+  route(async (r) => listAuditLog(await requireActor(r))),
 );
 api.get(
   "/reports",
-  route(async (request) => report(await requireActor(request))),
+  route(async (r) => report(await requireActor(r), v.periodSchema.parse(r.query))),
 );
 api.get(
   "/export",
-  route(async (request, response) => {
-    const sales = await exportTransactions(await requireActor(request));
+  route(async (r, s) => {
+    const sales = await exportTransactions(await requireActor(r), v.periodSchema.parse(r.query));
     const rows = [
       [
-        "Invoice",
-        "Waktu UTC",
-        "Status",
-        "Subtotal",
-        "Diskon",
-        "Pajak",
-        "Total",
-        "Waktu refund UTC",
+        "ID",
+        "Waktu WIB",
+        "Pelanggan ID",
+        "Staf ID",
+        "Metode bayar",
+        "Total dibayar",
+        "Diskon voucher",
+        "Catatan",
       ],
-      ...sales.map((sale) => [
-        sale.invoice,
-        sale.createdAt.toISOString(),
-        sale.status,
-        sale.subtotal,
-        sale.discount,
-        sale.tax,
-        sale.total,
-        sale.refundedAt?.toISOString() ?? "",
+      ...sales.map((v) => [
+        v.id,
+        v.date.toISOString().replace(/Z$/, "+07:00"),
+        v.customerId,
+        v.employeeId,
+        v.paymentMethod,
+        v.actualPrice,
+        v.voucherDiscountAmount,
+        v.notes,
       ]),
     ];
-    response
-      .type("text/csv")
+    s.type("text/csv")
       .attachment("transaksi-shafwah.csv")
       .send("\uFEFF" + rows.map((row) => row.map(csvCell).join(",")).join("\r\n"));
   }),

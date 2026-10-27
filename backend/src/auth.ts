@@ -7,89 +7,77 @@ import { rateLimit } from "./rate-limit.js";
 import type { z } from "zod";
 import type { loginSchema } from "./lib/validation.js";
 
-const cookieName = "shafwah.session";
+const cookieName = "shafwah.pos-session";
 const sessionSeconds = 8 * 3600;
-
+const dummyHash = "$2b$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW";
 function tokenHash(request: Request) {
   const cookie = request.headers.cookie
     ?.split(";")
-    .map((part) => part.trim())
-    .find((part) => part.startsWith(`${cookieName}=`));
+    .map((v) => v.trim())
+    .find((v) => v.startsWith(`${cookieName}=`));
   const token = cookie?.slice(cookieName.length + 1);
-  if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
-  return createHash("sha256").update(token).digest("hex");
+  return token && /^[A-Za-z0-9_-]{43}$/.test(token)
+    ? createHash("sha256").update(token).digest("hex")
+    : null;
 }
-
 const cookieOptions = () => ({
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
   sameSite: "lax" as const,
   path: "/",
 });
-
+export const adminSelect = { id: true, name: true, username: true, phoneNumber: true } as const;
 export async function actor(request: Request) {
   const hash = tokenHash(request);
   if (!hash) return null;
-  const session = await db.authSession.findUnique({
+  const session = await db.posSession.findUnique({
     where: { tokenHash: hash },
-    include: { user: { include: { customer: true, staff: true } } },
+    include: { admin: true },
   });
-  if (
-    !session ||
-    session.expiresAt <= new Date() ||
-    !session.user.active ||
-    session.user.customer?.active === false
-  )
-    return null;
-  const user = session.user;
-  return { id: user.id, role: user.role, customerId: user.customer?.id, staffId: user.staff?.id };
+  if (!session || session.expiresAt <= new Date()) return null;
+  return { id: session.adminId, role: "OWNER" as const };
 }
-
 export async function requireActor(request: Request) {
   const user = await actor(request);
   if (!user) throw new DomainError("Silakan masuk terlebih dahulu.", 401);
   return user;
 }
-
 export async function login(
   request: Request,
   response: Response,
   data: z.infer<typeof loginSchema>,
 ) {
-  await rateLimit(`login:${data.email}`, 10);
-  const user = await db.user.findUnique({
-    where: { email: data.email },
-    include: { customer: { select: { active: true } } },
-  });
-  const valid = await verifyPassword(
-    data.password,
-    user?.passwordHash ?? `scrypt:${"0".repeat(32)}:${"0".repeat(128)}`,
-  );
-  if (!user?.active || user.customer?.active === false || !valid)
-    throw new DomainError("Email atau kata sandi tidak sesuai.", 401);
+  await rateLimit("pos-login", 10);
+  const matches = await db.admin.findMany({ where: { username: data.username }, take: 2 });
+  const user = matches.length === 1 ? matches[0] : null;
+  const valid = await verifyPassword(data.password, user?.password ?? dummyHash);
+  if (!user || !valid) throw new DomainError("Username atau kata sandi tidak sesuai.", 401);
   const token = randomBytes(32).toString("base64url");
   const oldHash = tokenHash(request);
   await db.$transaction(async (tx) => {
-    await tx.authSession.deleteMany({
+    await tx.$queryRaw`SELECT id FROM admin WHERE id = ${user.id} FOR SHARE`;
+    const current = await tx.admin.findUnique({ where: { id: user.id } });
+    if (current?.password !== user.password)
+      throw new DomainError("Username atau kata sandi tidak sesuai.", 401);
+    await tx.posSession.deleteMany({
       where: {
         OR: [{ expiresAt: { lte: new Date() } }, ...(oldHash ? [{ tokenHash: oldHash }] : [])],
       },
     });
-    await tx.authSession.create({
+    await tx.posSession.create({
       data: {
         tokenHash: createHash("sha256").update(token).digest("hex"),
-        userId: user.id,
+        adminId: user.id,
         expiresAt: new Date(Date.now() + sessionSeconds * 1000),
       },
     });
   });
   response.cookie(cookieName, token, { ...cookieOptions(), maxAge: sessionSeconds * 1000 });
-  return { id: user.id, name: user.name, role: user.role };
+  return { id: user.id, name: user.name, username: user.username, role: "OWNER" };
 }
-
 export async function logout(request: Request, response: Response) {
   const hash = tokenHash(request);
-  if (hash) await db.authSession.deleteMany({ where: { tokenHash: hash } });
+  if (hash) await db.posSession.deleteMany({ where: { tokenHash: hash } });
   response.clearCookie(cookieName, cookieOptions());
   return { message: "Anda sudah keluar." };
 }
