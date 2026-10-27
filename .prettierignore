@@ -1,6 +1,7 @@
 node_modules
-.next
+**/dist
 package-lock.json
 .playwright-mcp/
-prisma/migrations
+**/prisma/migrations
+backend/docs/openapi.json
 agent.md

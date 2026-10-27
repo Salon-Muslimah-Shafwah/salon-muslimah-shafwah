@@ -47,6 +47,18 @@ Audiens: perempuan yang ingin memilih perawatan, mengetahui biaya, dan menjadwal
 - Form memiliki label, error yang terhubung ke input, fokus keyboard, tombol tampilkan password, serta status loading/success/error.
 - Menu ponsel dapat ditutup dengan Escape atau klik di luar; Escape mengembalikan fokus ke tombol.
 
+## Halaman masuk
+
+- Halaman `/masuk` berdiri sendiri tanpa header dan footer publik. `SiteChrome` merespons perpindahan route, sehingga keduanya kembali ketika pengguna membuka halaman publik.
+- ENERGY 3 / RHYTHM 3 / MOTION 2. Form menjadi fokus; foto perawatan yang sudah ada ditempatkan dalam bingkai lengkung pink di atas bidang hijau. Ponsel menampilkan form satu kolom agar foto tidak memperpanjang alur login.
+- Georgia dan warna hijau mengikuti identitas beranda. Dasar terang membantu keterbacaan input; aksen pink dibatasi pada panel ilustrasi.
+- Form memakai validasi, tombol sandi, fokus keyboard, dan penguncian selama request dari komponen bersama. Pesan pemrosesan dan sukses disesuaikan untuk login.
+- Animasi masuk singkat memperkenalkan form tanpa menunda interaksi. Reduced motion menonaktifkannya.
+- Diperiksa pada lebar 320, 390, 600, 768, 1024, 1440, dan 2000 px; tanpa overflow. Zoom teks 200% dan urutan Tab diperiksa. Login owner sungguhan mencapai `/admin` setelah password akun demo lokal disinkronkan.
+- Klik wordmark dan kembali ke beranda menuju `/`; daftar membawa pilihan reservasi; kebijakan membuka `/privasi` dan `/ketentuan`. Pengujian respons penolakan yang disimulasikan memeriksa loading, error, dan kemampuan mencoba ulang.
+
+Rancangan dan pengujian dashboard admin dicatat di [dashboard.md](dashboard.md).
+
 ## Aset hero
 
 `public/images/shafwah-treatment.png`, dibuat dengan Imagegen bawaan. Tokoh fiktif, bukan dokumentasi pelanggan atau terapis sebenarnya. `next/image` menyediakan ukuran responsif dan optimasi runtime.

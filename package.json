@@ -1,57 +1,34 @@
 {
   "name": "salon-muslimah-shafwah",
-  "version": "0.1.0",
   "private": true,
   "type": "module",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
   "engines": {
     "node": ">=22.18.0"
   },
   "scripts": {
-    "dev": "next dev --hostname 127.0.0.1",
-    "build": "prisma generate && next build",
-    "start": "next start --hostname 127.0.0.1",
-    "lint": "eslint .",
+    "dev": "npm run dev -w backend",
+    "dev:frontend": "npm run dev -w frontend",
+    "build": "npm run build --workspaces",
+    "start": "npm run start -w backend",
+    "typecheck": "npm run typecheck --workspaces",
+    "lint": "eslint backend frontend",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "prisma generate && tsc --noEmit",
-    "test": "node --import tsx --test --experimental-test-isolation=none tests/*.test.ts",
-    "test:integration": "node --import tsx --test --experimental-test-isolation=none tests/integration/*.test.ts",
-    "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate deploy",
-    "db:seed": "tsx prisma/seed.ts",
-    "db:validate": "prisma validate"
-  },
-  "dependencies": {
-    "@hookform/resolvers": "^5.2.2",
-    "@prisma/client": "6.19.3",
-    "@radix-ui/react-slot": "^1.2.3",
-    "axios": "^1.12.2",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "date-fns": "^4.1.0",
-    "dotenv": "^16.6.1",
-    "lucide-react": "^0.544.0",
-    "next": "16.4.0",
-    "next-auth": "5.0.0-beta.30",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
-    "react-hook-form": "^7.62.0",
-    "recharts": "^3.2.1",
-    "server-only": "^0.0.1",
-    "tailwind-merge": "^3.3.1",
-    "zod": "^4.6.7"
+    "test": "npm test -w backend",
+    "test:integration": "npm run test:integration -w backend",
+    "db:generate": "npm run db:generate -w backend",
+    "db:migrate": "npm run db:migrate -w backend",
+    "db:seed": "npm run db:seed -w backend",
+    "db:validate": "npm run db:validate -w backend",
+    "docs:export": "npm run docs:export -w backend"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "4.3.3",
-    "@types/node": "^22.20.1",
-    "@types/react": "^19.2.18",
-    "@types/react-dom": "^19.2.7",
     "eslint": "^9.39.5",
-    "eslint-config-next": "16.4.0",
-    "prisma": "6.19.3",
-    "prettier": "^3.9.9",
-    "tailwindcss": "4.3.3",
-    "tsx": "^4.23.15",
-    "typescript": "5.9.3"
+    "typescript-eslint": "8.71.1",
+    "prettier": "^3.9.9"
   }
 }

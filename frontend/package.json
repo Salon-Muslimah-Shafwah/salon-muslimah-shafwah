@@ -1,0 +1,23 @@
+{
+  "name": "@shafwah/frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host localhost",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview --host localhost"
+  },
+  "dependencies": {
+    "axios": "^1.12.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.7",
+    "typescript": "5.9.3",
+    "vite": "7.3.7"
+  }
+}

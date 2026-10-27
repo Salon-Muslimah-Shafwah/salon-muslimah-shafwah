@@ -1,0 +1,16 @@
+import { createHash } from "node:crypto";
+import { db } from "./db.js";
+import { DomainError } from "./lib/rules.js";
+
+export async function rateLimit(identity: string, limit: number, windowSeconds = 900) {
+  const key = createHash("sha256").update(identity).digest("hex");
+  const rows = await db.$queryRaw<{ count: number }[]>`
+    INSERT INTO "RateLimit" ("key", "count", "expiresAt")
+    VALUES (${key}, 1, NOW() + ${windowSeconds} * INTERVAL '1 second')
+    ON CONFLICT ("key") DO UPDATE SET
+      "count" = CASE WHEN "RateLimit"."expiresAt" <= NOW() THEN 1 ELSE "RateLimit"."count" + 1 END,
+      "expiresAt" = CASE WHEN "RateLimit"."expiresAt" <= NOW() THEN EXCLUDED."expiresAt" ELSE "RateLimit"."expiresAt" END
+    RETURNING "count"`;
+  if (rows[0].count > limit)
+    throw new DomainError("Terlalu banyak percobaan. Silakan coba lagi dalam 15 menit.", 429);
+}
