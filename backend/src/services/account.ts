@@ -4,6 +4,8 @@ import { DomainError, type Actor } from "../lib/rules.js";
 import { profileSchema, registerSchema } from "../lib/validation.js";
 import { hashPassword } from "../lib/password.js";
 import { rateLimit } from "../rate-limit.js";
+import { birthDateValue, customerDto } from "../lib/customer-dates.js";
+import { customerLock } from "./customers.js";
 
 export async function registerAccount(data: z.infer<typeof registerSchema>) {
   await rateLimit("registration", 30);
@@ -20,6 +22,7 @@ export async function registerAccount(data: z.infer<typeof registerSchema>) {
             name: data.name,
             email: data.email,
             phone: data.phone,
+            dateOfBirth: birthDateValue(data.dateOfBirth),
             membership: { create: { tierId: tier.id } },
           },
         },
@@ -41,6 +44,7 @@ export async function getAccount(actor: Actor) {
           id: true,
           name: true,
           phone: true,
+          dateOfBirth: true,
           membership: { include: { tier: true } },
           points: { orderBy: { createdAt: "desc" }, take: 100 },
         },
@@ -54,14 +58,20 @@ export async function getAccount(actor: Actor) {
         })
       )._sum.amount ?? 0)
     : 0;
-  return { ...account, customer, balance };
+  return { ...account, customer: customer ? customerDto(customer) : null, balance };
 }
 
 export async function updateProfile(actor: Actor, data: z.infer<typeof profileSchema>) {
   if (!actor.customerId) throw new DomainError("Profil pelanggan tidak ditemukan.", 404);
   const customerId = actor.customerId;
   return db.$transaction(async (tx) => {
+    const customer = await customerLock(tx, customerId);
+    if (!customer.active) throw new DomainError("Profil pelanggan tidak aktif.", 409);
     await tx.user.update({ where: { id: actor.id }, data: { name: data.name } });
-    return tx.customerProfile.update({ where: { id: customerId }, data, select: { id: true } });
+    return tx.customerProfile.update({
+      where: { id: customerId },
+      data: { ...data, dateOfBirth: birthDateValue(data.dateOfBirth) },
+      select: { id: true },
+    });
   });
 }

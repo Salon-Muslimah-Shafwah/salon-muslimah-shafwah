@@ -27,7 +27,7 @@ test("OpenAPI export matches the live spec and every schema reference resolves",
     }
   }
   const routes = await readFile(new URL("../src/routes.ts", import.meta.url), "utf8");
-  const resources = [...routes.matchAll(/api\.(get|post|patch)\(\s*"([^"]+)"/g)];
+  const resources = [...routes.matchAll(/api\.(get|post|patch|delete)\(\s*"([^"]+)"/g)];
   const documented = openapi.paths as Record<string, Record<string, unknown>>;
   for (const [, method, resource] of resources) {
     const path = `/api/v1${resource.replace(/:([a-z]+)/g, "{$1}")}`;

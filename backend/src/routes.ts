@@ -11,6 +11,9 @@ import {
   reservationUpdateSchema,
   saleSchema,
   customerSchema,
+  customerFiltersSchema,
+  customerStatusSchema,
+  treatmentHistorySchema,
   membershipSchema,
   serviceSchema,
   productSchema,
@@ -33,11 +36,14 @@ import {
 } from "./services/catalog.js";
 import {
   listCustomers,
+  getCustomer,
+  changeCustomerStatus,
   createCustomer,
   updateCustomer,
   updateMembership,
 } from "./services/customers.js";
 import { availability } from "./services/availability.js";
+import { treatmentHistory } from "./services/treatment-history.js";
 import { listReservations, createReservation, updateReservation } from "./services/reservations.js";
 import { listSales, getSale, createSale, refundSale } from "./services/sales.js";
 import { listStaff, createStaff, updateStaff } from "./services/staff.js";
@@ -124,7 +130,9 @@ api.patch(
 
 api.get(
   "/customers",
-  route(async (request) => listCustomers(await requireActor(request), query(request, "q") ?? "")),
+  route(async (request) =>
+    listCustomers(await requireActor(request), customerFiltersSchema.parse(request.query)),
+  ),
 );
 api.post(
   "/customers",
@@ -139,6 +147,36 @@ api.patch(
       await requireActor(request),
       resourceId(request),
       input(request, customerSchema),
+    ),
+  ),
+);
+api.get(
+  "/customers/:id",
+  route(async (request) => getCustomer(await requireActor(request), resourceId(request))),
+);
+api.get(
+  "/customers/:id/treatments",
+  route(async (request) =>
+    treatmentHistory(
+      await requireActor(request),
+      resourceId(request),
+      treatmentHistorySchema.parse(request.query),
+    ),
+  ),
+);
+api.delete(
+  "/customers/:id",
+  route(async (request) =>
+    changeCustomerStatus(await requireActor(request), resourceId(request), false),
+  ),
+);
+api.patch(
+  "/customers/:id/status",
+  route(async (request) =>
+    changeCustomerStatus(
+      await requireActor(request),
+      resourceId(request),
+      input(request, customerStatusSchema).active,
     ),
   ),
 );

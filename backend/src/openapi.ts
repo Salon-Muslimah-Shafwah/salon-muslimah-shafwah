@@ -41,10 +41,12 @@ const customer = z.object({
   name: z.string(),
   phone: z.string(),
   email: z.string().nullable(),
+  dateOfBirth: z.iso.date().nullable(),
+  active: z.boolean(),
   notes: z.string(),
   createdAt: date,
   membership: membership.nullable().optional(),
-  _count: z.object({ reservations: integer }).optional(),
+  _count: z.object({ reservations: integer, sales: integer.optional() }).optional(),
 });
 const point = z.object({
   id,
@@ -165,6 +167,7 @@ const inputs = {
   ReservationUpdateInput: v.reservationUpdateSchema,
   SaleInput: v.saleSchema,
   CustomerInput: v.customerSchema,
+  CustomerStatusInput: v.customerStatusSchema,
   MembershipInput: v.membershipSchema,
   ServiceInput: v.serviceSchema,
   ServicePatchInput: v.serviceSchema.partial(),
@@ -188,6 +191,40 @@ const outputs = {
   Service: service,
   Product: product,
   Customer: customer,
+  CustomerDetail: customer.extend({ balance: integer }),
+  CustomerPage: z.object({
+    data: z.array(customer),
+    total: integer,
+    page: integer,
+    limit: integer,
+  }),
+  TreatmentHistory: z.object({
+    customer: z.object({ id, name: z.string() }),
+    data: z.array(
+      z.object({
+        id,
+        kind: z.enum(["RESERVATION", "WALK_IN"]),
+        performedAt: date,
+        endsAt: date.nullable(),
+        staffName: z.string().nullable(),
+        services: z.array(
+          z.object({
+            serviceId: id,
+            name: z.string(),
+            unitPrice: integer,
+            duration: integer.nullable(),
+            quantity: integer,
+          }),
+        ),
+        sale: z
+          .object({ id, invoice: z.string(), status: z.enum(["PAID", "REFUNDED"]) })
+          .nullable(),
+      }),
+    ),
+    total: integer,
+    page: integer,
+    limit: integer,
+  }),
   Reservation: reservation,
   Sale: sale,
   Staff: staff,
@@ -206,6 +243,7 @@ const outputs = {
         id,
         name: z.string(),
         phone: z.string(),
+        dateOfBirth: z.iso.date().nullable(),
         membership: membership.nullable(),
         points: z.array(point),
       })
@@ -526,20 +564,61 @@ export const openapi = {
       }),
     },
     "/api/v1/customers": {
-      get: op("Cari pelanggan", "Pelanggan", array("Customer"), {
-        description: `${ops} Maksimal 100 hasil terbaru.`,
-        parameters: [parameter("q")],
+      get: op("Cari dan filter member/pelanggan", "Pelanggan", ref("CustomerPage"), {
+        description: `${ops} Respons {data,total,page,limit}. Default hanya pelanggan aktif, 20 per halaman (maksimal 100). birthdayDay wajib disertai birthdayMonth; filter 29 Februari cocok dengan tanggal lahir 29 Februari. Pelanggan tanpa tanggal lahir tidak masuk filter ulang tahun. tierId mencocokkan tier yang ditetapkan, termasuk membership yang sudah kedaluwarsa.`,
+        parameters: [
+          parameter("q"),
+          parameter("tierId"),
+          parameter("active", { type: "string", enum: ["true", "false"], default: "true" }),
+          parameter("birthdayMonth", { type: "integer", minimum: 1, maximum: 12 }),
+          parameter("birthdayDay", { type: "integer", minimum: 1, maximum: 31 }),
+          parameter("page", { type: "integer", minimum: 1, maximum: 10000, default: 1 }),
+          parameter("limit", { type: "integer", minimum: 1, maximum: 100, default: 20 }),
+        ],
       }),
       post: op("Buat pelanggan walk-in", "Pelanggan", ref("Customer"), {
         input: "CustomerInput",
-        description: ops,
+        description: `${ops} dateOfBirth opsional, null atau tanggal YYYY-MM-DD yang tidak melewati hari ini di WIB. Nomor pelanggan arsip tetap unik; pulihkan profil lama untuk menggunakan nomor yang sama.`,
       }),
     },
     "/api/v1/customers/{id}": {
+      get: op(
+        "Detail member, tier, saldo poin dan jumlah kunjungan",
+        "Pelanggan",
+        ref("CustomerDetail"),
+        {
+          parameters: [idParameter],
+          description: `${ops} Termasuk catatan internal; CUSTOMER menggunakan /me dan endpoint riwayat miliknya.`,
+        },
+      ),
       patch: op("Ubah pelanggan", "Pelanggan", ref("Customer"), {
         input: "CustomerInput",
         parameters: [idParameter],
         description: ops,
+      }),
+      delete: op("Arsipkan member/pelanggan", "Pelanggan", ref("Customer"), {
+        input: "EmptyInput",
+        parameters: [idParameter],
+        description: `${owner} Soft delete; histori finansial tetap tersimpan. Ditolak bila masih ada reservasi aktif atau perawatan selesai yang belum dibayar. Akun pelanggan dinonaktifkan dan seluruh sesinya dicabut.`,
+      }),
+    },
+    "/api/v1/customers/{id}/status": {
+      patch: op("Aktifkan atau arsipkan member", "Pelanggan", ref("Customer"), {
+        input: "CustomerStatusInput",
+        parameters: [idParameter],
+        description: `${owner} active:true memulihkan profil dan akun pelanggan; sesi lama tetap dicabut. active:false mengikuti aturan arsip yang sama dengan DELETE.`,
+      }),
+    },
+    "/api/v1/customers/{id}/treatments": {
+      get: op("Riwayat treatment per member", "Pelanggan", ref("TreatmentHistory"), {
+        description: `${own} STAFF/THERAPIST tidak diizinkan. Mencakup reservasi COMPLETED dan penjualan layanan walk-in, tanpa menghitung ulang reservasi yang sudah dikonversi ke transaksi. Transaksi refund tetap tercatat dengan status REFUNDED. Filter from/to inklusif berdasarkan tanggal WIB; hasil diurutkan terbaru dan dipaginasi. Durasi, terapis, dan waktu selesai walk-in null karena POS tidak menyimpan snapshot tersebut. Tidak menyertakan catatan internal atau data pelanggan lain.`,
+        parameters: [
+          idParameter,
+          parameter("from", { type: "string", format: "date" }),
+          parameter("to", { type: "string", format: "date" }),
+          parameter("page", { type: "integer", minimum: 1, maximum: 10000, default: 1 }),
+          parameter("limit", { type: "integer", minimum: 1, maximum: 100, default: 20 }),
+        ],
       }),
     },
     "/api/v1/membership/{id}": {

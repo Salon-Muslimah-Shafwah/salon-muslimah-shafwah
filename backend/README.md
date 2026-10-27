@@ -40,3 +40,34 @@ Konfigurasi:
 Login dibatasi 10 percobaan per email per 15 menit, pendaftaran 30 permintaan global per 15 menit, dan booking 30 permintaan per akun per 15 menit. Counter disimpan di PostgreSQL. Sesi menyimpan hash token acak dan dibaca ulang bersama status akun setiap request.
 
 Layanan eksternal Gen AI dan Data Science belum dikerjakan sesuai arahan tim.
+
+## Member dan riwayat treatment
+
+| Method dan path (setelah `/api/v1`) | Akses dan fungsi                                                                      |
+| ----------------------------------- | ------------------------------------------------------------------------------------- |
+| `POST /customers`                   | OWNER/ADMIN/CASHIER membuat pelanggan walk-in dengan membership REGULAR               |
+| `GET /customers`                    | OWNER/ADMIN/CASHIER mencari dan memfilter member, dengan paginasi                     |
+| `GET /customers/{id}`               | OWNER/ADMIN/CASHIER membaca profil, tier, saldo poin dan jumlah kunjungan/transaksi   |
+| `PATCH /customers/{id}`             | OWNER/ADMIN/CASHIER mengubah data kontak dan tanggal lahir                            |
+| `PATCH /membership/{id}`            | OWNER menetapkan tier dan masa berlaku membership pelanggan                           |
+| `DELETE /customers/{id}`            | OWNER mengarsipkan pelanggan; kirim JSON `{}`                                         |
+| `PATCH /customers/{id}/status`      | OWNER memulihkan dengan `{"active":true}` atau mengarsipkan dengan `{"active":false}` |
+| `GET /customers/{id}/treatments`    | OWNER/ADMIN/CASHIER dan pelanggan pemilik profil membaca riwayat treatment            |
+
+Tanggal lahir `dateOfBirth` opsional saat pendaftaran, pembuatan/edit pelanggan, atau edit `/me`. Formatnya `YYYY-MM-DD`; `null` menghapus tanggal lahir, sedangkan field yang tidak dikirim mempertahankan nilai lama. Tanggal tidak valid atau di masa depan ditolak. Nilai tanggal kalender disimpan sebagai PostgreSQL DATE dan dikirim kembali tanpa perubahan zona waktu.
+
+Contoh filter:
+
+```text
+GET /api/v1/customers?q=nama&birthdayMonth=2&birthdayDay=29&page=1&limit=20
+GET /api/v1/customers?tierId=id-tier&active=false
+GET /api/v1/customers/id-pelanggan/treatments?from=2026-03-01&to=2026-03-31&page=1&limit=20
+```
+
+Daftar member dan riwayat treatment mengembalikan `{data,total,page,limit}`; riwayat juga menyertakan identitas pelanggan `{customer:{id,name}}`. Default hanya member aktif, 20 hasil per halaman, maksimal 100. `birthdayDay` harus disertai `birthdayMonth`; filter 29 Februari mengikuti tanggal lahir asli, tanpa memindahkannya otomatis ke 28 Februari. Member tanpa tanggal lahir tidak masuk filter ulang tahun. `tierId` mencocokkan tier yang ditetapkan, termasuk membership kedaluwarsa; kelayakan diskon tetap diperiksa saat pembayaran.
+
+Riwayat mencakup reservasi COMPLETED dan penjualan layanan walk-in. Reservasi yang sudah dibayar dihitung sekali. Produk, reservasi batal, dan data pelanggan lain tidak ikut. Refund tetap muncul dengan status REFUNDED. Filter `from`/`to` inklusif berdasarkan tanggal WIB. `performedAt` menggunakan waktu mulai reservasi atau waktu transaksi untuk walk-in. Nama, harga dan durasi reservasi berasal dari snapshot saat transaksi/pemesanan; durasi, nama terapis dan waktu selesai walk-in `null` karena POS belum merekam data tersebut.
+
+Arsip mempertahankan invoice, ledger, membership, dan audit. Reservasi aktif harus diselesaikan/dibatalkan dan perawatan selesai harus dibayar sebelum profil dapat diarsipkan. Arsip menonaktifkan akun pelanggan, mencabut seluruh sesi dan menolak booking/penjualan baru. Refund serta retry pembayaran yang sudah berhasil tetap dapat diproses. Pemulihan mengharuskan login ulang. Nomor telepon profil arsip tetap unik untuk mencegah pengambilalihan akun lewat pendaftaran baru.
+
+Perubahan ini memerlukan migrasi `202610270002_customer_profiles`. Database lama dipertahankan; seluruh profil lama diberi status aktif dan tanggal lahir kosong. Tidak ada seed ulang atau penghapusan data yang diperlukan.

@@ -23,9 +23,10 @@ export async function report(actor: Actor) {
         where: { createdAt: { gte: today } },
         _sum: { amount: true },
       }),
-      db.customerProfile.count(),
+      db.customerProfile.count({ where: { active: true } }),
       db.customerMembership.count({
         where: {
+          customer: { active: true },
           tier: { name: { not: "REGULAR" } },
           OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
         },

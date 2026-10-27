@@ -53,13 +53,14 @@ export async function createSale(actor: Actor, data: z.infer<typeof saleSchema>)
       if (reservation && data.customerId && data.customerId !== reservation.customerId)
         throw new DomainError("Pelanggan tidak sesuai reservasi.");
       const customerId = reservation?.customerId ?? data.customerId;
-      if (customerId) await customerLock(tx, customerId);
+      const customer = customerId ? await customerLock(tx, customerId) : null;
       const existing = await tx.sale.findUnique({ where: { requestKey: data.requestKey } });
       if (existing) {
         if (existing.createdBy !== actor.id)
           throw new DomainError("Kunci permintaan sudah digunakan.", 409);
         return existing;
       }
+      if (customer && !customer.active) throw new DomainError("Pelanggan sudah diarsipkan.", 409);
       if (reservation) {
         await tx.$queryRaw`SELECT id FROM "Reservation" WHERE id = ${reservation.id} FOR UPDATE`;
         const fresh = await tx.reservation.findUniqueOrThrow({

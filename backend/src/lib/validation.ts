@@ -1,7 +1,16 @@
 import { z } from "zod";
+import { jakartaParts } from "./rules.js";
 z.config(z.locales.id());
 const id = z.string().min(1, "Pilih data terlebih dahulu.").max(100);
 const money = z.number().int().min(0).max(2_000_000_000);
+const dateOfBirth = z.iso
+  .date()
+  .refine(
+    (value) => value >= "0001-01-01" && value <= jakartaParts(new Date()).day,
+    "Tanggal lahir harus valid dan tidak boleh di masa depan.",
+  )
+  .nullable()
+  .optional();
 export const phone = z
   .string()
   .regex(/^\+?[0-9]{9,15}$/, "Nomor telepon harus berisi 9 sampai 15 digit.")
@@ -13,6 +22,7 @@ export const loginSchema = z.object({
 export const registerSchema = loginSchema.extend({
   name: z.string().trim().min(2, "Nama minimal 2 karakter.").max(100),
   phone,
+  dateOfBirth,
   password: z.string().min(12, "Kata sandi minimal 12 karakter.").max(128),
 });
 export const bookingSchema = z.object({
@@ -49,9 +59,44 @@ export const customerSchema = z.object({
   name: z.string().trim().min(2).max(100),
   phone,
   email: z.union([z.email(), z.literal("")]).optional(),
+  dateOfBirth,
   notes: z.string().trim().max(1000).default(""),
 });
-export const profileSchema = customerSchema.pick({ name: true, phone: true });
+export const profileSchema = customerSchema.pick({ name: true, phone: true, dateOfBirth: true });
+export const customerStatusSchema = z.object({ active: z.boolean() });
+const pagination = {
+  page: z.coerce.number().int().min(1).max(10000).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+};
+export const customerFiltersSchema = z
+  .object({
+    q: z.string().trim().max(100).default(""),
+    tierId: id.optional(),
+    active: z
+      .enum(["true", "false"])
+      .default("true")
+      .transform((value) => value === "true"),
+    birthdayMonth: z.coerce.number().int().min(1).max(12).optional(),
+    birthdayDay: z.coerce.number().int().min(1).max(31).optional(),
+    ...pagination,
+  })
+  .refine(
+    (value) =>
+      value.birthdayDay === undefined ||
+      (value.birthdayMonth !== undefined &&
+        value.birthdayDay <= new Date(Date.UTC(2000, value.birthdayMonth, 0)).getUTCDate()),
+    "Filter tanggal ulang tahun harus disertai bulan dan tanggal yang valid.",
+  );
+export const treatmentHistorySchema = z
+  .object({
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
+    ...pagination,
+  })
+  .refine(
+    (value) => !value.from || !value.to || value.from <= value.to,
+    "Tanggal akhir harus sama atau setelah tanggal awal.",
+  );
 export const serviceSchema = z.object({
   name: z.string().trim().min(2).max(100),
   description: z.string().trim().min(5).max(1000),
@@ -108,7 +153,7 @@ export const hoursSchema = z
   .length(7)
   .refine((v) => new Set(v.map((h) => h.weekday)).size === 7, "Hari tidak boleh berulang.");
 export const staffCreateSchema = registerSchema
-  .omit({ phone: true })
+  .omit({ phone: true, dateOfBirth: true })
   .extend({ role: z.enum(["ADMIN", "CASHIER", "STAFF", "THERAPIST"]) });
 export const staffUpdateSchema = z.object({
   active: z.boolean(),

@@ -68,6 +68,8 @@ model CustomerProfile {
   name         String
   phone        String                    @unique
   email        String?
+  dateOfBirth  DateTime?                 @db.Date
+  active       Boolean                   @default(true)
   notes        String                    @default("")
   createdAt    DateTime                  @default(now()) @db.Timestamptz(3)
   membership   CustomerMembership?
@@ -258,6 +260,8 @@ model SaleItem {
   discount  Int
   tax       Int
   total     Int
+
+  @@index([saleId, serviceId])
 }
 
 model Payment {

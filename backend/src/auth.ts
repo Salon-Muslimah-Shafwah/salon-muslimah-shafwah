@@ -34,7 +34,13 @@ export async function actor(request: Request) {
     where: { tokenHash: hash },
     include: { user: { include: { customer: true, staff: true } } },
   });
-  if (!session || session.expiresAt <= new Date() || !session.user.active) return null;
+  if (
+    !session ||
+    session.expiresAt <= new Date() ||
+    !session.user.active ||
+    session.user.customer?.active === false
+  )
+    return null;
   const user = session.user;
   return { id: user.id, role: user.role, customerId: user.customer?.id, staffId: user.staff?.id };
 }
@@ -51,12 +57,16 @@ export async function login(
   data: z.infer<typeof loginSchema>,
 ) {
   await rateLimit(`login:${data.email}`, 10);
-  const user = await db.user.findUnique({ where: { email: data.email } });
+  const user = await db.user.findUnique({
+    where: { email: data.email },
+    include: { customer: { select: { active: true } } },
+  });
   const valid = await verifyPassword(
     data.password,
     user?.passwordHash ?? `scrypt:${"0".repeat(32)}:${"0".repeat(128)}`,
   );
-  if (!user?.active || !valid) throw new DomainError("Email atau kata sandi tidak sesuai.", 401);
+  if (!user?.active || user.customer?.active === false || !valid)
+    throw new DomainError("Email atau kata sandi tidak sesuai.", 401);
   const token = randomBytes(32).toString("base64url");
   const oldHash = tokenHash(request);
   await db.$transaction(async (tx) => {

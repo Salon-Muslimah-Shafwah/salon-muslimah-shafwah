@@ -71,6 +71,7 @@ Dokumentasi request/response, izin role, query, contoh payload, serta kode error
 ## Fitur backend
 
 - Pendaftaran, login/logout, sesi, profil pelanggan, membership, saldo dan ledger poin.
+- CRUD member, arsip/pemulihan akun, tanggal lahir, filter ulang tahun/tier, dan riwayat treatment per member dengan paginasi.
 - Layanan publik, kategori, informasi salon, katalog operasional, pelanggan walk-in dan pencarian.
 - Ketersediaan terapis, reservasi, penjadwalan ulang, pembatalan dan progres perawatan.
 - POS layanan/produk, pembayaran tunai atau transfer/QRIS manual, invoice, riwayat transaksi dan refund penuh.
@@ -82,6 +83,10 @@ Hak akses diperiksa di backend: OWNER mengelola seluruh salon; ADMIN/CASHIER men
 Pembayaran, stok, poin, dan audit dijalankan dalam transaksi. Advisory lock dan kunci request UUID menjaga idempotensi; constraint PostgreSQL mencegah interval terapis bentrok. Ledger tidak dapat diubah/dihapus. Refund ditolak jika pembalikan poin membuat saldo negatif.
 
 Gen AI dan integrasi Data Science **ditunda** sesuai pembagian kerja. Belum ada endpoint yang mengklaim fitur tersebut. Frontend, reset password, verifikasi email, penggabungan profil walk-in, refund sebagian, serta UI cuti/libur belum dibuat.
+
+Pencocokan mutasi bank dan setup/deployment server ditunda sesuai arahan terbaru. Pembayaran transfer/QRIS tetap diverifikasi manual; belum ada integrasi rekening bank atau deployment publik.
+
+API member menggunakan `/api/v1/customers`. Respons daftar sekarang berupa `{data,total,page,limit}`. Tanggal lahir menggunakan `YYYY-MM-DD` atau `null`; tanggal lahir lama yang belum diisi tetap `null`. Lihat [panduan API member](backend/README.md#member-dan-riwayat-treatment) dan OpenAPI untuk query serta hak aksesnya. Jalankan `npm run db:generate` dan `npm run db:migrate` sebelum menggunakan kolom profil baru.
 
 ## Data demo
 

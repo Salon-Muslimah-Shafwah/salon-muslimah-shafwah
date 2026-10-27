@@ -120,7 +120,7 @@ export async function createReservation(actor: Actor, data: z.infer<typeof booki
   return db.$transaction(
     async (tx) => {
       await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${"booking:" + data.requestKey}, 0))`;
-      await customerLock(tx, customerId);
+      const customer = await customerLock(tx, customerId);
       const existing = await tx.reservation.findUnique({ where: { requestKey: data.requestKey } });
       if (existing) {
         owns(actor, existing.customerId);
@@ -128,6 +128,7 @@ export async function createReservation(actor: Actor, data: z.infer<typeof booki
           throw new DomainError("Kunci permintaan sudah digunakan.", 409);
         return existing;
       }
+      if (!customer.active) throw new DomainError("Pelanggan sudah diarsipkan.", 409);
       const services = await tx.service.findMany({
         where: { id: { in: data.serviceIds }, active: true },
       });
