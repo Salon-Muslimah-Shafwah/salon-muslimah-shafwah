@@ -3,7 +3,7 @@ import { Check, ChevronDown, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatRupiah } from "@/lib/format";
 import type { Sale } from "@/types/api";
-import { GENERAL_CUSTOMER_NAME } from "./api";
+import { isGeneralCustomer } from "./api";
 import { saleCommissions } from "./commission";
 import { paymentLabel } from "./payment";
 import { buildReceiptLines, receiptNumber, saleDateParts } from "./receipt";
@@ -27,7 +27,7 @@ export function PaymentSuccess({
   const commissions = useMemo(() => saleCommissions(sale), [sale]);
   const { time } = saleDateParts(sale.date);
   const change = received === null ? null : Math.max(0, received - sale.actualPrice);
-  const member = !sale.customer.name.toLowerCase().startsWith(GENERAL_CUSTOMER_NAME.toLowerCase());
+  const member = !isGeneralCustomer(sale.customer);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -51,6 +51,14 @@ export function PaymentSuccess({
                 <dt className="text-xs text-muted-foreground">Total dibayar</dt>
                 <dd className="text-xl font-bold tabular">{formatRupiah(sale.actualPrice)}</dd>
               </div>
+              {sale.voucherDiscountAmount > 0 && (
+                <div className="rounded-xl bg-brand-pink-soft px-4 py-3 text-brand-pink-hover">
+                  <dt className="text-xs">{sale.usedVouchers[0]?.snapshotName ?? "Voucher"}</dt>
+                  <dd className="text-xl font-bold tabular">
+                    − {formatRupiah(sale.voucherDiscountAmount)}
+                  </dd>
+                </div>
+              )}
               {change !== null && (
                 <div className="rounded-xl bg-primary-soft px-4 py-3 text-primary">
                   <dt className="text-xs">Kembalian</dt>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ChevronsUpDown, LoaderCircle, Search } from "lucide-react";
+import { ChevronsUpDown, LoaderCircle, Search, UserPlus } from "lucide-react";
 import {
   Command,
   CommandEmpty,
@@ -14,11 +14,7 @@ import { errorMessage } from "@/lib/errors";
 import { formatDate, maskPhone } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Customer } from "@/types/api";
-import { GENERAL_CUSTOMER_NAME, searchCustomers } from "./api";
-
-function isGeneral(customer: Customer) {
-  return customer.name.toLowerCase().startsWith(GENERAL_CUSTOMER_NAME.toLowerCase());
-}
+import { isGeneralCustomer as isGeneral, searchCustomers } from "./api";
 
 function customerMeta(customer: Customer) {
   if (isGeneral(customer)) return "Tanpa data member";
@@ -36,11 +32,14 @@ type SearchState =
 export function CustomerPicker({
   value,
   onChange,
+  onCreateNew,
   invalid,
   className,
 }: {
   value: Customer | null;
   onChange: (customer: Customer) => void;
+  /** Buka form tambah member (nama/no. HP dari pencarian tidak dibawa). */
+  onCreateNew?: () => void;
   invalid?: boolean;
   className?: string;
 }) {
@@ -156,6 +155,21 @@ export function CustomerPicker({
               </>
             )}
           </CommandList>
+          {onCreateNew && (
+            <div className="border-t p-1">
+              <button
+                type="button"
+                className="flex h-10 w-full items-center gap-2 rounded-md px-2 text-sm font-medium text-primary hover:bg-muted"
+                onClick={() => {
+                  setOpen(false);
+                  onCreateNew();
+                }}
+              >
+                <UserPlus className="size-4" aria-hidden />
+                Tambah member baru
+              </button>
+            </div>
+          )}
         </Command>
       </PopoverContent>
     </Popover>

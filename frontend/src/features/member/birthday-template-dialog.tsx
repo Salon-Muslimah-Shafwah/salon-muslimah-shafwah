@@ -1,0 +1,213 @@
+import { useState, type FormEvent } from "react";
+import { CircleAlert, LoaderCircle } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { MoneyInput } from "@/features/kasir/money-input";
+import { BIRTHDAY_TEMPLATE_NAME } from "@/features/kasir/voucher";
+import { useRequest } from "@/hooks/use-request";
+import { errorMessage } from "@/lib/errors";
+import { cn } from "@/lib/utils";
+import type { DiscountType, VoucherTemplate } from "@/types/api";
+import { birthdayTemplate, saveBirthdayTemplate } from "./api";
+
+/**
+ * Atur nilai voucher ulang tahun (template "Voucher Ulang Tahun"). Besar diskon
+ * masih menunggu konfirmasi Owner, jadi nilainya bisa diubah di sini kapan saja.
+ * Perubahan tidak memengaruhi voucher yang sudah terbit (server menyimpan snapshot).
+ */
+export function BirthdayTemplateDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Voucher Ulang Tahun</DialogTitle>
+          <DialogDescription>
+            Diterbitkan dari Kasir saat member berulang tahun dalam 7 hari.
+          </DialogDescription>
+        </DialogHeader>
+        {open && <TemplateLoader onDone={() => onOpenChange(false)} />}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function TemplateLoader({ onDone }: { onDone: () => void }) {
+  const { state, retry } = useRequest("birthday-template", birthdayTemplate);
+  if (state.status === "loading")
+    return (
+      <div className="space-y-3" role="status" aria-label="Memuat pengaturan">
+        <Skeleton className="h-11" />
+        <Skeleton className="h-11" />
+        <Skeleton className="h-11" />
+      </div>
+    );
+  if (state.status === "error")
+    return (
+      <div className="space-y-3 text-center">
+        <p className="text-sm text-muted-foreground">{state.message}</p>
+        <Button onClick={retry}>Coba lagi</Button>
+      </div>
+    );
+  return <TemplateForm template={state.data} onDone={onDone} />;
+}
+
+function TemplateForm({
+  template,
+  onDone,
+}: {
+  template: VoucherTemplate | null;
+  onDone: () => void;
+}) {
+  const [type, setType] = useState<DiscountType>(template?.discountType ?? "PERCENTAGE");
+  const [value, setValue] = useState<number | null>(template?.discountValue ?? 10);
+  const [minimum, setMinimum] = useState<number | null>(template?.minimumTransaction ?? 50000);
+  const [days, setDays] = useState(String(template?.validityDays ?? 7));
+  const [active, setActive] = useState(template?.active ?? true);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const validity = Number(days);
+    if (value === null || value <= 0) return setError("Isi besar diskon.");
+    if (type === "PERCENTAGE" && value > 100) return setError("Diskon persen maksimal 100%.");
+    if (!Number.isInteger(validity) || validity < 1 || validity > 365)
+      return setError("Masa berlaku 1–365 hari.");
+    setError(null);
+    setSaving(true);
+    try {
+      await saveBirthdayTemplate(
+        {
+          name: BIRTHDAY_TEMPLATE_NAME,
+          active,
+          description: template?.description ?? "Voucher untuk member yang berulang tahun.",
+          discountType: type,
+          discountValue: value,
+          minimumTransaction: minimum ?? 0,
+          validityDays: validity,
+          appliesToAll: true,
+          treatmentIds: [],
+          packageIds: [],
+        },
+        template?.id,
+      );
+      toast.success("Pengaturan voucher ulang tahun disimpan");
+      onDone();
+    } catch (caught) {
+      setError(errorMessage(caught, "Pengaturan gagal disimpan."));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="space-y-4">
+      <p className="rounded-lg bg-warning/15 px-3 py-2 text-sm">
+        Nilai sementara. Besar diskon masih menunggu konfirmasi Owner.
+      </p>
+      <div className="space-y-2">
+        <p className="text-sm font-medium">Jenis diskon</p>
+        <div role="radiogroup" aria-label="Jenis diskon" className="grid grid-cols-2 gap-2">
+          {(
+            [
+              ["PERCENTAGE", "Persen (%)"],
+              ["FIXED_AMOUNT", "Nominal (Rp)"],
+            ] as const
+          ).map(([option, label]) => (
+            <button
+              key={option}
+              type="button"
+              role="radio"
+              aria-checked={type === option}
+              onClick={() => setType(option)}
+              className={cn(
+                "h-11 rounded-lg border text-sm font-medium transition-colors",
+                type === option
+                  ? "border-primary bg-primary-soft text-primary"
+                  : "bg-card hover:border-primary/40",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor="tpl-value">Besar diskon</Label>
+          {type === "PERCENTAGE" ? (
+            <div className="relative">
+              <Input
+                id="tpl-value"
+                inputMode="numeric"
+                className="pr-9 tabular"
+                value={value ?? ""}
+                onChange={(event) => {
+                  const digits = event.target.value.replace(/\D/g, "").slice(0, 3);
+                  setValue(digits ? Number(digits) : null);
+                }}
+              />
+              <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted-foreground">
+                %
+              </span>
+            </div>
+          ) : (
+            <MoneyInput id="tpl-value" value={value} onValueChange={setValue} />
+          )}
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="tpl-min">Minimal transaksi</Label>
+          <MoneyInput id="tpl-min" value={minimum} onValueChange={setMinimum} />
+        </div>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="tpl-days">Masa berlaku (hari sejak diterbitkan)</Label>
+        <Input
+          id="tpl-days"
+          inputMode="numeric"
+          className="tabular"
+          value={days}
+          onChange={(event) => setDays(event.target.value.replace(/\D/g, "").slice(0, 3))}
+        />
+      </div>
+      <label className="flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3">
+        <input
+          type="checkbox"
+          className="size-5 accent-primary"
+          checked={active}
+          onChange={(event) => setActive(event.target.checked)}
+        />
+        <span className="text-sm font-medium">Aktif, tawarkan di Kasir</span>
+      </label>
+      {error && (
+        <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
+          <CircleAlert className="size-4" aria-hidden />
+          {error}
+        </p>
+      )}
+      <DialogFooter>
+        <Button type="submit" className="w-full sm:w-auto" disabled={saving}>
+          {saving && <LoaderCircle className="animate-spin" aria-hidden />}
+          {saving ? "Menyimpan…" : "Simpan Pengaturan"}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}

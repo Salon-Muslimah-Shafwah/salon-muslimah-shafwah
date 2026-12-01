@@ -28,7 +28,8 @@ src/
 │   └── layout/        # AppShell, Sidebar (rail md / sidebar lg+), BottomNav (HP), nav.ts
 ├── features/
 │   ├── auth/          # SessionProvider (GET /me), LoginPage (/masuk), RequireAuth
-│   └── kasir/         # KasirPage (/kasir): katalog, keranjang, pembayaran, komisi, struk 58mm
+│   ├── kasir/         # KasirPage (/kasir): katalog, keranjang, voucher, pembayaran, komisi, struk 58mm
+│   └── member/        # /member (daftar, form), /member/:id (detail, riwayat), voucher ulang tahun
 ├── hooks/             # useRequest, useMediaQuery, useStoredBoolean
 ├── lib/               # api (Axios), format (Rupiah/tanggal), errors
 └── types/api.ts       # tipe respons backend (ID bigint = string)
@@ -64,13 +65,35 @@ src/
   - Pilih printer thermal 58mm yang terpasang di OS. Di Android bisa lewat print service seperti RawBT.
   - Uang diterima dan kembalian tidak disimpan backend, jadi hanya muncul di struk yang dicetak saat transaksi.
 
+## Member dan voucher ulang tahun
+
+- **Daftar `/member`.**
+  - Cari nama atau no. HP, dengan filter "Ulang tahun 7 hari".
+  - Tabel di tablet/laptop, kartu + tombol "+" di HP.
+  - Pelanggan Umum tidak ditampilkan.
+- **Form member (`member-form.tsx`).**
+  - Wadah: drawer di tablet/laptop, layar penuh di HP.
+  - Alamat wajib, tanggal lahir opsional. Checkbox persetujuan hanya jadi syarat di form, tidak disimpan backend.
+  - No. HP dicek ke `GET /customers?q=` sebelum simpan, karena backend belum punya constraint unik.
+  - Dipakai juga dari pemilih pelanggan di Kasir ("Tambah member baru").
+- **Detail `/member/:id`.**
+  - Riwayat per kunjungan dari `GET /customers/:id/treatments`, dikelompokkan per transaksi (`history.ts`).
+  - Total belanja, rata-rata, menu favorit, stylist langganan, dan voucher.
+  - "Buat Transaksi" membuka Kasir dengan member terpilih.
+- **Voucher ulang tahun.**
+  - **Template.** Template bernama "Voucher Ulang Tahun" diatur dari tombol "Atur Voucher Ulang Tahun": persen/nominal, minimal transaksi, masa berlaku. Nilainya masih menunggu konfirmasi Owner.
+  - **Kapan ditawarkan.** Saat kasir memilih member yang berulang tahun dalam ±7 hari (`birthday.ts`), modal muncul. Kasir bisa menerbitkan (`POST /vouchers`) lalu memakai voucher. Voucher yang sudah terpakai atau kedaluwarsa dalam 30 hari terakhir ditampilkan apa adanya.
+  - **Estimasi di keranjang.** Diskon di keranjang dihitung `estimateVoucherDiscount` (`voucher.ts`) dengan rumus yang sama seperti backend. Kalau minimal transaksi belum terpenuhi, `voucherId` tidak dikirim, supaya transaksi tidak ditolak.
+  - **Diskon final** dihitung server. Komisi tetap dari harga normal (R-04).
+  - **Kode voucher** dari server berupa UUID, jadi layar menampilkan 8 karakter pertama dan struk memakai nama voucher.
+
 ## Pemeriksaan
 
 ```bash
 npm run typecheck -w frontend
 npm run lint
 npm run format:check
-npm test -w frontend      # tes unit: payload, uang cepat, komisi, struk
+npm test -w frontend      # tes unit: payload, komisi, struk, voucher, ulang tahun, riwayat
 npm run build -w frontend
 ```
 

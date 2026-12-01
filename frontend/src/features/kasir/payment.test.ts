@@ -19,6 +19,7 @@ const menu = (over: Partial<MenuItem>): MenuItem => ({
 const cart: CartState = {
   customer,
   source: "Reservasi WhatsApp",
+  voucher: null,
   lines: [
     {
       key: "a",
@@ -52,6 +53,24 @@ describe("buildSalePayload", () => {
 
   it("QRIS/Transfer membawa status verifikasi", () => {
     assert.equal(buildSalePayload(cart, "QRIS", true, "key").verified, true);
+  });
+
+  it("menyertakan voucherId hanya bila voucher memenuhi syarat", () => {
+    const voucher = {
+      id: "9",
+      name: "Voucher Ulang Tahun",
+      code: "x",
+      discountType: "PERCENTAGE" as const,
+      discountValue: 10,
+      minimumTransaction: 50000,
+      appliesToAll: true,
+      treatmentIds: [],
+      packageIds: [],
+      expiresAt: "2026-12-08T00:00:00.000+07:00",
+    };
+    assert.equal(buildSalePayload({ ...cart, voucher }, "CASH", false, "k").voucherId, "9");
+    const small = { ...cart, voucher, lines: [cart.lines[1]] };
+    assert.equal(buildSalePayload(small, "CASH", false, "k").voucherId, undefined);
   });
 
   it("menolak item tanpa stylist", () => {

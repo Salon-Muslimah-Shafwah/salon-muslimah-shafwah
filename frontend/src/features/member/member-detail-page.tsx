@@ -1,0 +1,362 @@
+import { useMemo, useState, type ReactNode } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import {
+  Cake,
+  ChevronRight,
+  CircleAlert,
+  MapPin,
+  Pencil,
+  Phone,
+  ShoppingBag,
+  Ticket,
+} from "lucide-react";
+import { UserAvatar } from "@/components/layout/user-avatar";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { paymentLabel } from "@/features/kasir/payment";
+import { saleDateParts } from "@/features/kasir/receipt";
+import { shortVoucherCode, toAppliedVoucher, voucherValueLabel } from "@/features/kasir/voucher";
+import { useRequest } from "@/hooks/use-request";
+import { formatDate, formatRupiah } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import type { MemberVoucher } from "@/types/api";
+import { customerHistory, customerVouchers, getCustomer } from "./api";
+import { formatBirthday, todayJakarta } from "./birthday";
+import { groupVisits, memberStats } from "./history";
+import { MemberFormSheet } from "./member-form";
+import { BirthdayBadge, lastVisitLabel } from "./member-list-page";
+
+export function MemberDetailPage() {
+  const { id = "" } = useParams();
+  const [version, setVersion] = useState(0);
+  const { state, retry } = useRequest(`member-${id}-${version}`, async (signal) => {
+    const [customer, history, vouchers] = await Promise.all([
+      getCustomer(id, signal),
+      customerHistory(id, signal),
+      customerVouchers(id, signal),
+    ]);
+    return { customer, history, vouchers };
+  });
+
+  if (state.status === "loading") return <DetailSkeleton />;
+  if (state.status === "error")
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
+        <CircleAlert className="size-8 text-destructive" aria-hidden />
+        <p className="max-w-sm text-muted-foreground">
+          {state.message === "Data tidak ditemukan." ? "Member tidak ditemukan." : state.message}
+        </p>
+        <div className="flex gap-2">
+          <Button variant="outline" asChild>
+            <Link to="/member">Kembali ke Member</Link>
+          </Button>
+          {state.message !== "Data tidak ditemukan." && <Button onClick={retry}>Coba lagi</Button>}
+        </div>
+      </div>
+    );
+  return <MemberDetail {...state.data} onChanged={() => setVersion((value) => value + 1)} />;
+}
+
+function MemberDetail({
+  customer,
+  history,
+  vouchers,
+  onChanged,
+}: {
+  customer: Awaited<ReturnType<typeof getCustomer>>;
+  history: Awaited<ReturnType<typeof customerHistory>>;
+  vouchers: MemberVoucher[];
+  onChanged: () => void;
+}) {
+  const navigate = useNavigate();
+  const [editing, setEditing] = useState(false);
+  const today = todayJakarta();
+  const visits = useMemo(() => groupVisits(history.items), [history.items]);
+  const stats = useMemo(() => memberStats(visits), [visits]);
+  const startTransaction = () => navigate("/kasir", { state: { customerId: customer.id } });
+
+  return (
+    <div className="h-full overflow-y-auto">
+      <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 pb-28 md:px-6 md:pb-8">
+        <nav
+          aria-label="Breadcrumb"
+          className="flex items-center gap-1.5 text-sm text-muted-foreground"
+        >
+          <Link to="/member" className="hover:text-foreground">
+            Member
+          </Link>
+          <ChevronRight className="size-3.5" aria-hidden />
+          <span className="truncate text-foreground">{customer.name}</span>
+        </nav>
+
+        <section className="flex flex-col gap-4 rounded-xl border bg-card p-5 md:flex-row md:items-center">
+          <UserAvatar name={customer.name} className="size-16 text-xl" />
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-xl font-semibold md:text-2xl">{customer.name}</h2>
+              <span className="rounded-full bg-brand-pink-soft px-2 py-0.5 text-xs font-medium text-brand-pink-hover">
+                Member
+              </span>
+              <BirthdayBadge customer={customer} today={today} />
+            </div>
+            <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+              <span className="flex items-center gap-1.5 tabular">
+                <Phone className="size-3.5" aria-hidden />
+                {customer.phoneNumber}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <MapPin className="size-3.5" aria-hidden />
+                {customer.address || "—"}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Cake className="size-3.5" aria-hidden />
+                {customer.birthDate
+                  ? formatBirthday(customer.birthDate, true)
+                  : "Tanggal lahir belum diisi"}
+              </span>
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => setEditing(true)}>
+              <Pencil />
+              Edit Data
+            </Button>
+            <Button className="hidden md:flex" onClick={startTransaction}>
+              <ShoppingBag />
+              Buat Transaksi
+            </Button>
+          </div>
+        </section>
+
+        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Stat label="Total Kunjungan" value={String(customer.totalVisitCount)} />
+          <Stat label="Total Belanja" value={formatRupiah(stats.totalSpent)} />
+          <Stat label="Rata-rata per Kunjungan" value={formatRupiah(stats.average)} />
+          <Stat label="Kunjungan Terakhir" value={lastVisitLabel(customer)} />
+        </dl>
+        {!history.complete && (
+          <p className="text-xs text-muted-foreground">
+            Statistik dihitung dari {history.items.length} item terbaru dari {history.total}.
+          </p>
+        )}
+
+        <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
+          <section aria-labelledby="history-title" className="rounded-xl border bg-card">
+            <h3 id="history-title" className="border-b px-5 py-4 font-semibold">
+              Riwayat Kunjungan
+            </h3>
+            {visits.length ? (
+              <ol className="divide-y">
+                {visits.map((visit) => {
+                  const { date, time } = saleDateParts(visit.date);
+                  return (
+                    <li key={visit.transactionId} className="space-y-2 px-5 py-4">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <p className="font-medium">
+                          {formatDate(visit.date)}
+                          <span className="ml-2 text-xs font-normal text-muted-foreground tabular">
+                            {visit.number} · {time}
+                          </span>
+                        </p>
+                        <p className="font-semibold tabular">{formatRupiah(visit.total)}</p>
+                      </div>
+                      <ul className="space-y-0.5 text-sm text-muted-foreground">
+                        {visit.items.map((item) => (
+                          <li key={item.id}>
+                            {item.title} – <span className="text-foreground">{item.staffName}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="flex flex-wrap gap-2 text-xs">
+                        <Chip>{paymentLabel(visit.method)}</Chip>
+                        {visit.source && <Chip>{visit.source}</Chip>}
+                        {visit.discount > 0 && (
+                          <Chip pink>Voucher − {formatRupiah(visit.discount)}</Chip>
+                        )}
+                        <span className="sr-only">Tanggal {date}</span>
+                      </p>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <p className="px-5 py-10 text-center text-muted-foreground">
+                Belum ada riwayat kunjungan.
+              </p>
+            )}
+          </section>
+
+          <div className="space-y-5">
+            <SideCard title="Menu Favorit">
+              <RankList items={stats.favoriteMenus} unit="x" empty="Belum ada data." />
+            </SideCard>
+            <SideCard title="Stylist Langganan">
+              <RankList items={stats.favoriteStylists} unit=" kunjungan" empty="Belum ada data." />
+            </SideCard>
+            <SideCard title="Voucher" pink>
+              {vouchers.length ? (
+                <ul className="space-y-3">
+                  {vouchers.map((voucher) => (
+                    <VoucherRow key={voucher.id} voucher={voucher} />
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">Belum ada voucher.</p>
+              )}
+            </SideCard>
+          </div>
+        </div>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-20 border-t bg-card/95 px-4 py-3 backdrop-blur md:hidden">
+        <Button size="pos" className="w-full" onClick={startTransaction}>
+          <ShoppingBag />
+          Buat Transaksi
+        </Button>
+      </div>
+
+      <MemberFormSheet
+        open={editing}
+        onOpenChange={setEditing}
+        customer={customer}
+        onSaved={onChanged}
+      />
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl border bg-card px-4 py-3">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-1 text-lg font-bold tabular md:text-2xl">{value}</dd>
+    </div>
+  );
+}
+
+function Chip({ children, pink }: { children: ReactNode; pink?: boolean }) {
+  return (
+    <span
+      className={cn(
+        "rounded-full px-2 py-0.5 font-medium",
+        pink ? "bg-brand-pink-soft text-brand-pink-hover" : "bg-muted text-muted-foreground",
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+function SideCard({
+  title,
+  pink,
+  children,
+}: {
+  title: string;
+  pink?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      className={cn(
+        "rounded-xl border bg-card p-5",
+        pink && "border-brand-pink/30 bg-brand-pink-soft/50",
+      )}
+    >
+      <h3 className="mb-3 font-semibold">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+function RankList({
+  items,
+  unit,
+  empty,
+}: {
+  items: { name: string; count: number }[];
+  unit: string;
+  empty: string;
+}) {
+  if (!items.length) return <p className="text-sm text-muted-foreground">{empty}</p>;
+  const max = items[0].count;
+  return (
+    <ul className="space-y-3">
+      {items.map((item) => (
+        <li key={item.name} className="space-y-1">
+          <p className="flex justify-between gap-2 text-sm">
+            <span className="truncate">{item.name}</span>
+            <span className="shrink-0 text-muted-foreground tabular">
+              {item.count}
+              {unit}
+            </span>
+          </p>
+          <span className="block h-1.5 rounded-full bg-muted">
+            <span
+              className="block h-full rounded-full bg-primary"
+              style={{ width: `${(item.count / max) * 100}%` }}
+            />
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const statusLabel = { ACTIVE: "Aktif", USED: "Terpakai", EXPIRED: "Kedaluwarsa" } as const;
+
+function VoucherRow({ voucher }: { voucher: MemberVoucher }) {
+  const applied = toAppliedVoucher(voucher);
+  const active = voucher.status === "ACTIVE";
+  return (
+    <li className={cn("flex items-start gap-3 text-sm", !active && "opacity-70")}>
+      <Ticket
+        className={cn(
+          "mt-0.5 size-4 shrink-0",
+          active ? "text-brand-pink-hover" : "text-muted-foreground",
+        )}
+        aria-hidden
+      />
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium">
+          {voucher.snapshotName ?? "Voucher"}
+          {applied && ` · ${voucherValueLabel(applied)}`}
+        </span>
+        <span className="block text-xs text-muted-foreground tabular">
+          #{shortVoucherCode(voucher.code)} ·{" "}
+          {active ? `berlaku s/d ${formatDate(voucher.expiresAt)}` : statusLabel[voucher.status]}
+        </span>
+      </span>
+      <span
+        className={cn(
+          "shrink-0 rounded-full px-2 py-0.5 text-xs font-medium",
+          active ? "bg-card text-brand-pink-hover" : "bg-muted text-muted-foreground",
+        )}
+      >
+        {statusLabel[voucher.status]}
+      </span>
+    </li>
+  );
+}
+
+function DetailSkeleton() {
+  return (
+    <div
+      role="status"
+      aria-label="Memuat member"
+      className="mx-auto max-w-6xl space-y-5 px-4 py-5 md:px-6"
+    >
+      <Skeleton className="h-4 w-40" />
+      <Skeleton className="h-28 w-full" />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {Array.from({ length: 4 }, (_, index) => (
+          <Skeleton key={index} className="h-20" />
+        ))}
+      </div>
+      <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
+        <Skeleton className="h-80" />
+        <Skeleton className="h-80" />
+      </div>
+    </div>
+  );
+}
