@@ -391,7 +391,16 @@ test("API operasional menggunakan tabel PDF dan satu admin", async (t) => {
     const result = await (await request("/reports?from=2026-04-01&to=2026-04-01")).json();
     assert.ok(result.daily[0].totalOmzet >= 12345);
     assert.ok(!result.treatments.some((v: { id: string }) => v.id === book.id.toString()));
-    assert.equal(result.caveats.length, 4);
+    assert.equal(result.caveats.length, 6);
+    assert.ok(result.summary.omzet >= 12345 && result.summary.transaksi >= 1);
+    assert.equal(result.previousFrom, "2026-03-31");
+    assert.ok(result.payments.some((v: { metode: string }) => v.metode === "CASH"));
+    assert.ok(!result.categories.some((v: { kategori: string }) => v.kategori === technical.title));
+    const worker = result.staff.find((v: { id: string }) => v.id === staff.id);
+    assert.ok(worker.perluReview >= 1, "menu tanpa tarif komisi ditandai perlu review");
+    const insight = await request("/reports/insights?to=2026-04-01");
+    assert.equal(insight.status, 200);
+    assert.equal((await insight.json()).insufficientData, true);
     const csv = await request("/export?from=2026-04-01&to=2026-04-01");
     assert.match(csv.headers.get("content-type")!, /text\/csv/);
     assert.match(await csv.text(), /Waktu WIB/);

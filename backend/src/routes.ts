@@ -40,6 +40,7 @@ import {
 import { listTemplates, saveTemplate, issueVoucher, listVouchers } from "./services/vouchers.js";
 import { listAuditLog } from "./services/audit.js";
 import { report, exportTransactions } from "./services/reports.js";
+import { insights } from "./services/insights.js";
 
 export const api = Router();
 api.get(
@@ -276,6 +277,10 @@ api.get(
 api.get(
   "/reports",
   route(async (r) => report(await requireActor(r), v.periodSchema.parse(r.query))),
+);
+api.get(
+  "/reports/insights",
+  route(async (r) => insights(await requireActor(r), v.periodSchema.parse(r.query))),
 );
 api.get(
   "/export",
