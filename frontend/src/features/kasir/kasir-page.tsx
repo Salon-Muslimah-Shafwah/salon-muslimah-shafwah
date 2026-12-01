@@ -4,15 +4,18 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAdmin } from "@/features/auth/session";
 import { breakpoints, useMediaQuery } from "@/hooks/use-media-query";
 import { useRequest } from "@/hooks/use-request";
-import type { Catalog, Id, Staff } from "@/types/api";
+import type { Catalog, Customer, Id, Staff } from "@/types/api";
 import { findGeneralCustomer, loadKasirData } from "./api";
 import { CartBar } from "./cart-bar";
 import { CartPanel } from "./cart-panel";
 import { cartReducer, cartSubtotal, emptyCart } from "./cart";
 import { CatalogPanel } from "./catalog-panel";
 import { CustomerPicker } from "./customer-picker";
+import { newRequestKey } from "./payment";
+import { PaymentDialog } from "./payment-dialog";
 import { PriceDialog } from "./price-dialog";
 import { defaultPrice, priceError, toMenuItems, type MenuItem } from "./pricing";
 import { SourceChips } from "./source-chips";
@@ -37,6 +40,11 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
   const [pricing, setPricing] = useState<MenuItem | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
+  const [paying, setPaying] = useState(false);
+  // Satu kunci idempotensi per transaksi; dipakai ulang saat retry, diganti saat Transaksi Baru.
+  const [requestKey, setRequestKey] = useState(newRequestKey);
+  const [generalCustomer, setGeneralCustomer] = useState<Customer | null>(null);
+  const admin = useAdmin();
   const tablet = useMediaQuery(breakpoints.md);
 
   const menu = useMemo(() => toMenuItems(catalog), [catalog]);
@@ -51,7 +59,11 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
   useEffect(() => {
     const controller = new AbortController();
     findGeneralCustomer(controller.signal).then(
-      (customer) => customer && dispatch({ type: "setCustomer", customer }),
+      (customer) => {
+        if (!customer) return;
+        setGeneralCustomer(customer);
+        dispatch({ type: "setCustomer", customer });
+      },
       () => undefined,
     );
     return () => controller.abort();
@@ -75,10 +87,15 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
     if (!cart.customer) return void toast.error("Pilih pelanggan terlebih dahulu.");
     if (badPrice) return void toast.error(`Periksa harga ${badPrice} item.`);
     if (noStaff) return void toast.error(`Pilih stylist untuk ${noStaff} item.`);
-    // Langkah pembayaran (metode bayar, POST /sales, struk 58mm) dikerjakan di SCRUM-14.
-    toast.success("Pesanan lengkap dan siap dibayar.", {
-      description: "Form pembayaran dan struk menyusul di SCRUM-14.",
-    });
+    setCartOpen(false);
+    setPaying(true);
+  }
+
+  function startNewTransaction() {
+    setPaying(false);
+    setShowErrors(false);
+    setRequestKey(newRequestKey());
+    dispatch({ type: "reset", customer: generalCustomer });
   }
 
   const cartProps = { cart, dispatch, staff, showErrors, onPay: pay };
@@ -129,6 +146,16 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
           <CartPanel {...cartProps} variant="sheet" />
         </SheetContent>
       </Sheet>
+
+      <PaymentDialog
+        open={paying}
+        cart={cart}
+        total={total}
+        requestKey={requestKey}
+        cashier={admin.name}
+        onClose={() => setPaying(false)}
+        onFinish={startNewTransaction}
+      />
 
       <PriceDialog
         item={pricing}

@@ -68,3 +68,56 @@ export interface Page<T> {
   page: number;
   limit: number;
 }
+
+export type PaymentMethod = "CASH" | "QRIS" | "TRANSFER";
+
+export interface SaleItem {
+  id: Id;
+  transactionId: Id;
+  /** Harga normal item sebelum diskon voucher. */
+  price: number;
+  treatmentType: "SINGLE" | "PACKAGE" | null;
+  treatmentId: Id | null;
+  treatmentPackageId: Id | null;
+  /** Stylist pelaksana (staff.id). */
+  employeeId: Id;
+  treatment: Treatment | null;
+  package: Omit<TreatmentPackage, "items"> | null;
+  staff: Staff;
+}
+
+export interface SaleVoucher {
+  id: Id;
+  code: string;
+  snapshotName: string | null;
+}
+
+/** Respons POST /sales dan GET /sales/{id}. `date` = jam dinding WIB dengan offset +07:00. */
+export interface Sale {
+  id: Id;
+  actualPrice: number;
+  date: string;
+  notes: string | null;
+  paymentMethod: PaymentMethod;
+  customerId: Id;
+  employeeId: Id;
+  voucherDiscountAmount: number;
+  items: SaleItem[];
+  customer: Customer;
+  staff: Staff;
+  usedVouchers: SaleVoucher[];
+}
+
+export interface SaleInput {
+  requestKey: string;
+  customerId: Id;
+  employeeId: Id;
+  paymentMethod: PaymentMethod;
+  verified: boolean;
+  notes?: string | null;
+  voucherId?: Id;
+  items: (
+    | { treatmentType: "SINGLE"; treatmentId: Id; employeeId: Id; price?: number }
+    | { treatmentType: "PACKAGE"; treatmentPackageId: Id; employeeId: Id; price?: number }
+  )[];
+}

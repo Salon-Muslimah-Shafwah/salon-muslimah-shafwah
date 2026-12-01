@@ -18,7 +18,7 @@
     "lint": "eslint backend frontend",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "npm test -w backend",
+    "test": "npm test --workspaces",
     "test:integration": "npm run test:integration -w backend",
     "db:generate": "npm run db:generate -w backend",
     "db:migrate": "npm run db:migrate -w backend",

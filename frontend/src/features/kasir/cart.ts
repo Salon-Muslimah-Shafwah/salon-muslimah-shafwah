@@ -31,7 +31,8 @@ export type CartAction =
   | { type: "setStaff"; key: string; staffId: Id }
   | { type: "setCustomer"; customer: Customer | null }
   | { type: "setSource"; source: VisitSource }
-  | { type: "clear" };
+  | { type: "clear" }
+  | { type: "reset"; customer: Customer | null };
 
 export const emptyCart: CartState = { lines: [], customer: null, source: "Walk-in" };
 
@@ -75,6 +76,8 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
       return { ...state, source: action.source };
     case "clear":
       return { ...state, lines: [] };
+    case "reset":
+      return { ...emptyCart, customer: action.customer };
   }
 }
 

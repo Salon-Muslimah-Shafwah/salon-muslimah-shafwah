@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource/jetbrains-mono/400.css";
 
 /*
  * Token warna mengikuti design/DESIGN.md (paket desain SCRUM-6).
@@ -12,6 +13,7 @@
 @theme inline {
   --font-sans: "Plus Jakarta Sans Variable", "Inter", system-ui, sans-serif;
   --font-heading: var(--font-sans);
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -128,4 +130,45 @@
 
 @utility pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Struk thermal 58mm: area cetak ±48mm = 32 karakter monospace. Ukuran @page diatur PrintReceipt. */
+.receipt-paper {
+  mask-image:
+    linear-gradient(#000 0 0) top / 100% calc(100% - 8px) no-repeat,
+    conic-gradient(from 135deg at top, #000 90deg, #0000 0) bottom / 12px 8px repeat-x;
+}
+
+.print-receipt {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 0;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  body > *:not(.print-receipt) {
+    display: none !important;
+  }
+  .print-receipt {
+    display: block;
+    /* 58mm - 2 × 5mm = 48mm area cetak. Padding (bukan margin auto) supaya posisi
+       tidak bergantung pada lebar layout saat dialog/scroll-lock aktif. */
+    width: auto;
+    margin: 0;
+    padding: 3mm 5mm 6mm;
+    color: #000;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 7pt;
+    line-height: 1.3;
+  }
+  .print-receipt pre {
+    margin: 0;
+    font: inherit;
+    white-space: pre;
+  }
 }

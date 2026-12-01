@@ -28,7 +28,7 @@ src/
 │   └── layout/        # AppShell, Sidebar (rail md / sidebar lg+), BottomNav (HP), nav.ts
 ├── features/
 │   ├── auth/          # SessionProvider (GET /me), LoginPage (/masuk), RequireAuth
-│   └── kasir/         # KasirPage (/kasir): katalog, keranjang multi-stylist, dialog harga
+│   └── kasir/         # KasirPage (/kasir): katalog, keranjang, pembayaran, komisi, struk 58mm
 ├── hooks/             # useRequest, useMediaQuery, useStoredBoolean
 ├── lib/               # api (Axios), format (Rupiah/tanggal), errors
 └── types/api.ts       # tipe respons backend (ID bigint = string)
@@ -47,12 +47,30 @@ src/
 
   Total di layar hanya estimasi. Server menghitung ulang total, voucher, dan diskon saat transaksi dibuat.
 
+## Pembayaran dan struk
+
+- **Alur.** Bayar → dialog Pembayaran (`payment-form.tsx`) → `POST /sales` → layar sukses (`payment-success.tsx`).
+  - Tunai: uang diterima + tombol uang cepat + kembalian.
+  - QRIS/Transfer: kasir wajib mencentang "Saya sudah cek mutasi masuk" (`verified: true`).
+  - Payload disusun `buildSalePayload` (`payment.ts`). Header `employeeId` = stylist item pertama, `notes` = sumber kunjungan.
+- **Idempotensi.** `requestKey` dibuat sekali per transaksi dan dipakai ulang saat retry. Server mengembalikan transaksi yang sama, sehingga klik ganda atau koneksi putus tidak mencatat dua kali. Kunci baru dibuat saat "Transaksi Baru".
+- **Komisi** di layar sukses dihitung frontend (`commission.ts`), karena backend belum menyimpan komisi. Aturannya mengikuti SCRUM-19:
+  - R-01: tarif per menu.
+  - R-02: paket 10% (sementara).
+  - R-04: dihitung dari harga sebelum diskon.
+  - R-05: menu tidak dikenal = Rp 0 + "Perlu review".
+- **Struk 58mm** disusun `buildReceiptLines` (`receipt.ts`): 32 karakter per baris, nomor `TRX-YYYYMMDD-<id>`.
+  - Cetak memakai dialog print browser (`window.print`). Hanya `.print-receipt` yang tercetak, dengan area 48mm dan tinggi kertas mengikuti panjang struk.
+  - Pilih printer thermal 58mm yang terpasang di OS. Di Android bisa lewat print service seperti RawBT.
+  - Uang diterima dan kembalian tidak disimpan backend, jadi hanya muncul di struk yang dicetak saat transaksi.
+
 ## Pemeriksaan
 
 ```bash
 npm run typecheck -w frontend
 npm run lint
 npm run format:check
+npm test -w frontend      # tes unit: payload, uang cepat, komisi, struk
 npm run build -w frontend
 ```
 
