@@ -1,0 +1,123 @@
+/** Tipe respons backend (lihat backend/docs/openapi.json). ID bigint dikirim sebagai string. */
+export type Id = string;
+
+export type PriceType = "Fixed" | "Option" | "Range";
+
+export interface Admin {
+  id: Id;
+  name: string;
+  username: string;
+  phoneNumber: string | null;
+}
+
+export interface Category {
+  id: Id;
+  title: string;
+  subTitle: string | null;
+  notes: string | null;
+}
+
+export interface Treatment {
+  id: Id;
+  title: string;
+  active: boolean;
+  categoryId: Id | null;
+  priceType: PriceType | null;
+  prices: number[] | null;
+  staffCommissionType: string | null;
+  staffCommissionValue: number | null;
+}
+
+export interface TreatmentPackage {
+  id: Id;
+  title: string;
+  active: boolean;
+  price: number;
+  categoryId: Id | null;
+  items: { packageId: Id; treatmentId: Id; treatment: Treatment }[];
+}
+
+export interface Catalog {
+  treatments: Treatment[];
+  categories: Category[];
+  packages: TreatmentPackage[];
+}
+
+export interface Staff {
+  id: Id;
+  name: string;
+  active: boolean | null;
+  phoneNumber: string | null;
+  role: string | null;
+}
+
+export interface Customer {
+  id: Id;
+  name: string;
+  address: string;
+  phoneNumber: string;
+  birthDate: string | null;
+  lastVisitDate: string;
+  visitCount: number;
+  totalVisitCount: number;
+}
+
+export interface Page<T> {
+  data: T[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export type PaymentMethod = "CASH" | "QRIS" | "TRANSFER";
+
+export interface SaleItem {
+  id: Id;
+  transactionId: Id;
+  /** Harga normal item sebelum diskon voucher. */
+  price: number;
+  treatmentType: "SINGLE" | "PACKAGE" | null;
+  treatmentId: Id | null;
+  treatmentPackageId: Id | null;
+  /** Stylist pelaksana (staff.id). */
+  employeeId: Id;
+  treatment: Treatment | null;
+  package: Omit<TreatmentPackage, "items"> | null;
+  staff: Staff;
+}
+
+export interface SaleVoucher {
+  id: Id;
+  code: string;
+  snapshotName: string | null;
+}
+
+/** Respons POST /sales dan GET /sales/{id}. `date` = jam dinding WIB dengan offset +07:00. */
+export interface Sale {
+  id: Id;
+  actualPrice: number;
+  date: string;
+  notes: string | null;
+  paymentMethod: PaymentMethod;
+  customerId: Id;
+  employeeId: Id;
+  voucherDiscountAmount: number;
+  items: SaleItem[];
+  customer: Customer;
+  staff: Staff;
+  usedVouchers: SaleVoucher[];
+}
+
+export interface SaleInput {
+  requestKey: string;
+  customerId: Id;
+  employeeId: Id;
+  paymentMethod: PaymentMethod;
+  verified: boolean;
+  notes?: string | null;
+  voucherId?: Id;
+  items: (
+    | { treatmentType: "SINGLE"; treatmentId: Id; employeeId: Id; price?: number }
+    | { treatmentType: "PACKAGE"; treatmentPackageId: Id; employeeId: Id; price?: number }
+  )[];
+}
