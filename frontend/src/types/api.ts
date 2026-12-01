@@ -189,3 +189,62 @@ export interface VoucherTemplateInput {
   treatmentIds: Id[];
   packageIds: Id[];
 }
+
+/** GET /reports — agregasi dashboard owner. Field lama memakai bigint (dikirim sebagai string). */
+export interface ReportSummary {
+  omzet: number;
+  transaksi: number;
+  rataRataTiket: number;
+  komisi: number;
+}
+
+export interface Report {
+  from: string;
+  to: string;
+  previousFrom: string;
+  previousTo: string;
+  lastTransactionDate: string | null;
+  summary: ReportSummary;
+  previousSummary: ReportSummary;
+  daily: {
+    tanggal: string;
+    totalTransaksi: number | string;
+    jumlahStylist: number | string;
+    totalOmzet: number;
+    rataRataTiket: number;
+  }[];
+  previousDaily: { tanggal: string; totalOmzet: number; totalTransaksi: number }[];
+  treatments: { id: Id; title: string; totalPekerjaan: number | string; totalHarga: number }[];
+  payments: { metode: PaymentMethod | string; transaksi: number; omzet: number }[];
+  categories: { kategori: string; item: number; omzet: number }[];
+  staff: {
+    id: Id;
+    nama: string;
+    item: number;
+    omzet: number;
+    komisi: number;
+    perluReview: number;
+  }[];
+  caveats: string[];
+}
+
+export type InsightLevel = "peringatan" | "peluang" | "info";
+
+/** GET /reports/insights — wawasan berbasis aturan SCRUM-21. */
+export interface InsightResult {
+  generatedAt: string;
+  from: string;
+  to: string;
+  label: string;
+  minDays: number;
+  insufficientData: boolean;
+  activeDays: number;
+  items: {
+    id: string;
+    level: InsightLevel;
+    topic: string;
+    headline: string;
+    message: string;
+    action: string;
+  }[];
+}

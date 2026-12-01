@@ -1,4 +1,4 @@
-import { ShoppingBag, Users, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, ShoppingBag, Users, type LucideIcon } from "lucide-react";
 
 export interface NavItem {
   to: string;
@@ -14,6 +14,7 @@ export interface NavItem {
 export const navItems: NavItem[] = [
   { to: "/kasir", label: "Kasir", icon: ShoppingBag },
   { to: "/member", label: "Member", icon: Users },
+  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
 ];
 
 /** Bottom nav HP memuat maksimal 4 item; sisanya masuk ke "Lainnya". */

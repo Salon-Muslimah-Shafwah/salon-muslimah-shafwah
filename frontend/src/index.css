@@ -144,14 +144,15 @@
 }
 
 @media print {
-  @page {
-    margin: 0;
-  }
   html,
   body {
     background: #fff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
-  body > *:not(.print-receipt) {
+  /* Saat struk dipasang (halaman Kasir), hanya struk yang dicetak. Halaman lain
+     (mis. laporan Dashboard) dicetak apa adanya dengan kelas print:* Tailwind. */
+  body:has(> .print-receipt) > *:not(.print-receipt) {
     display: none !important;
   }
   .print-receipt {
@@ -171,4 +172,11 @@
     font: inherit;
     white-space: pre;
   }
+}
+
+/* Dashboard dicetak sebagai A4 lanskap. Lebar dikunci sebelum window.print() supaya
+   grafik Recharts sempat mengukur ulang ke lebar kertas (±1047px). */
+html.printing-dashboard .dashboard-print-root {
+  width: 1000px;
+  max-width: none;
 }

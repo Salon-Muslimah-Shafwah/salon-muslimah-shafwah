@@ -1,10 +1,17 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router";
+import { FullPageLoader } from "@/components/full-page-loader";
 import { AppShell } from "@/components/layout/app-shell";
 import { LoginPage } from "@/features/auth/login-page";
 import { RequireAuth } from "@/features/auth/require-auth";
 import { KasirPage } from "@/features/kasir/kasir-page";
 import { MemberDetailPage } from "@/features/member/member-detail-page";
 import { MemberListPage } from "@/features/member/member-list-page";
+
+// Recharts cukup besar; dimuat hanya saat Dashboard dibuka supaya Kasir tetap ringan.
+const DashboardPage = lazy(() =>
+  import("@/features/dashboard/dashboard-page").then((m) => ({ default: m.DashboardPage })),
+);
 
 export function App() {
   return (
@@ -15,6 +22,14 @@ export function App() {
           <Route path="/kasir" element={<KasirPage />} />
           <Route path="/member" element={<MemberListPage />} />
           <Route path="/member/:id" element={<MemberDetailPage />} />
+          <Route
+            path="/dashboard"
+            element={
+              <Suspense fallback={<FullPageLoader label="Memuat dashboard…" />}>
+                <DashboardPage />
+              </Suspense>
+            }
+          />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/kasir" replace />} />
