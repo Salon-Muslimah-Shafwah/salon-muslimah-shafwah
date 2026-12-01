@@ -4,7 +4,7 @@ import { db } from "../db.js";
 import { allow, wallTime, type Actor } from "../lib/rules.js";
 import type { periodSchema } from "../lib/validation.js";
 import rulesFile from "../insights/aturan_insight.json" with { type: "json" };
-import { period } from "./reports.js";
+import { period, wall } from "./reports.js";
 
 /**
  * Smart Business Insight sementara (SCRUM-30) berbasis aturan SCRUM-21
@@ -337,45 +337,45 @@ export async function insights(actor: Actor, filters: z.infer<typeof periodSchem
     await Promise.all([
       db.$queryRaw<{ date: string; omzet: number }[]>`
         SELECT date::date::text AS date, SUM(actual_price)::float8 AS omzet
-        FROM customer_transaction WHERE date >= ${dailyStart} AND date < ${end}
+        FROM customer_transaction WHERE date >= ${wall(dailyStart)} AND date < ${wall(end)}
         GROUP BY date::date ORDER BY date::date`,
       db.$queryRaw<{ title: string; count: number }[]>(Prisma.sql`
         SELECT t.title, COUNT(*)::int AS count
         FROM customer_transaction_item i JOIN treatment t ON t.id = i.treatment_id JOIN customer_transaction c ON c.id = i.transaction_id
-        WHERE c.date >= ${windowStart} AND c.date < ${end} AND (t.category_id IS NULL OR t.category_id NOT IN ${LEGACY_CATEGORIES})
+        WHERE c.date >= ${wall(windowStart)} AND c.date < ${wall(end)} AND (t.category_id IS NULL OR t.category_id NOT IN ${LEGACY_CATEGORIES})
         GROUP BY t.title ORDER BY COUNT(*) DESC, t.title LIMIT 5`),
       db.$queryRaw<
         { name: string; omzet: number; previousOmzet: number; previousItems: number }[]
       >(Prisma.sql`
         SELECT CASE WHEN i.treatment_type = 'PACKAGE' THEN 'Paket' ELSE COALESCE(tc.title, 'Tanpa kategori') END AS name,
-          COALESCE(SUM(i.price) FILTER (WHERE c.date >= ${windowStart}), 0)::float8 AS omzet,
-          COALESCE(SUM(i.price) FILTER (WHERE c.date < ${windowStart}), 0)::float8 AS "previousOmzet",
-          COUNT(*) FILTER (WHERE c.date < ${windowStart})::int AS "previousItems"
+          COALESCE(SUM(i.price) FILTER (WHERE c.date >= ${wall(windowStart)}), 0)::float8 AS omzet,
+          COALESCE(SUM(i.price) FILTER (WHERE c.date < ${wall(windowStart)}), 0)::float8 AS "previousOmzet",
+          COUNT(*) FILTER (WHERE c.date < ${wall(windowStart)})::int AS "previousItems"
         FROM customer_transaction_item i
         JOIN customer_transaction c ON c.id = i.transaction_id
         LEFT JOIN treatment t ON t.id = i.treatment_id
         LEFT JOIN treatment_category tc ON tc.id = t.category_id
-        WHERE c.date >= ${previousStart} AND c.date < ${end} AND (t.category_id IS NULL OR t.category_id NOT IN ${LEGACY_CATEGORIES})
+        WHERE c.date >= ${wall(previousStart)} AND c.date < ${wall(end)} AND (t.category_id IS NULL OR t.category_id NOT IN ${LEGACY_CATEGORIES})
         GROUP BY 1`),
       db.$queryRaw<{ name: string; omzet: number }[]>`
         SELECT s.name, SUM(i.price)::float8 AS omzet
         FROM customer_transaction_item i JOIN customer_transaction c ON c.id = i.transaction_id JOIN staff s ON s.id = i.employee_id
-        WHERE c.date >= ${windowStart} AND c.date < ${end}
+        WHERE c.date >= ${wall(windowStart)} AND c.date < ${wall(end)}
         GROUP BY s.id, s.name`,
       db.$queryRaw<{ total: number; packages: number }[]>`
         SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE i.treatment_type = 'PACKAGE')::int AS packages
         FROM customer_transaction_item i JOIN customer_transaction c ON c.id = i.transaction_id
-        WHERE c.date >= ${windowStart} AND c.date < ${end}`,
+        WHERE c.date >= ${wall(windowStart)} AND c.date < ${wall(end)}`,
       db.$queryRaw<{ title: string }[]>`
         SELECT p.title FROM customer_transaction_item i
         JOIN treatment_package p ON p.id = i.treatment_package_id
         JOIN customer_transaction c ON c.id = i.transaction_id
-        WHERE c.date < ${end}
+        WHERE c.date < ${wall(end)}
         GROUP BY p.id, p.title
-        ORDER BY COUNT(*) FILTER (WHERE c.date >= ${windowStart}) DESC, COUNT(*) DESC, p.title LIMIT 1`,
+        ORDER BY COUNT(*) FILTER (WHERE c.date >= ${wall(windowStart)}) DESC, COUNT(*) DESC, p.title LIMIT 1`,
       db.$queryRaw<{ total: number; cash: number }[]>`
         SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE payment_method = 'CASH')::int AS cash
-        FROM customer_transaction WHERE date >= ${windowStart} AND date < ${end}`,
+        FROM customer_transaction WHERE date >= ${wall(windowStart)} AND date < ${wall(end)}`,
       db.$queryRaw<{ count: number }[]>`
         SELECT COUNT(*)::int AS count FROM customer
         WHERE birth_date IS NOT NULL AND to_char(birth_date, 'MM-DD') = ANY(${upcomingMonthDays(today, birthdayDays)})`,

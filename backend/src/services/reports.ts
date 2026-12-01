@@ -12,6 +12,15 @@ const LEGACY_CATEGORIES = Prisma.sql`(14, 15, 16, 17, 18, 19)`;
 
 export type Range = { start: Date; end: Date };
 
+/**
+ * Kolom `date` menyimpan jam dinding WIB tanpa zona waktu. Prisma mengirim `Date` di raw query
+ * sebagai timestamptz, yang lalu dibandingkan memakai TimeZone sesi database (Asia/Jakarta)
+ * sehingga batas hari bergeser 7 jam. Kirim batas periode sebagai timestamp polos.
+ */
+export function wall(date: Date) {
+  return Prisma.sql`${date.toISOString().slice(0, 23)}::timestamp`;
+}
+
 export function period(filters: z.infer<typeof periodSchema>): Range {
   const end = filters.to
     ? new Date(dateValue(filters.to)!.getTime() + DAY)
@@ -37,13 +46,13 @@ async function summary({ start, end }: Range) {
   const [sales, commission] = await Promise.all([
     db.$queryRaw<{ omzet: number; transaksi: number }[]>`
       SELECT COALESCE(SUM(actual_price), 0)::float8 AS omzet, COUNT(*)::int AS transaksi
-      FROM customer_transaction WHERE date >= ${start} AND date < ${end}`,
+      FROM customer_transaction WHERE date >= ${wall(start)} AND date < ${wall(end)}`,
     db.$queryRaw<{ komisi: number }[]>`
       SELECT COALESCE(SUM(${commissionAmount}), 0)::float8 AS komisi
       FROM customer_transaction_item i
       JOIN customer_transaction c ON c.id = i.transaction_id
       LEFT JOIN treatment t ON t.id = i.treatment_id
-      WHERE c.date >= ${start} AND c.date < ${end}`,
+      WHERE c.date >= ${wall(start)} AND c.date < ${wall(end)}`,
   ]);
   const { omzet, transaksi } = sales[0];
   return {
@@ -71,24 +80,24 @@ export async function report(actor: Actor, filters: z.infer<typeof periodSchema>
         }[]
       >`
       SELECT date::date::text AS tanggal, COUNT(*) AS "totalTransaksi", COUNT(DISTINCT employee_id) AS "jumlahStylist", SUM(actual_price) AS "totalOmzet", AVG(actual_price) AS "rataRataTiket"
-      FROM customer_transaction WHERE date >= ${start} AND date < ${end}
+      FROM customer_transaction WHERE date >= ${wall(start)} AND date < ${wall(end)}
       GROUP BY date::date ORDER BY date::date`,
       db.$queryRaw<
         { id: bigint; title: string; totalPekerjaan: bigint; totalHarga: number }[]
       >(Prisma.sql`
       SELECT t.id, t.title, COUNT(*) AS "totalPekerjaan", SUM(i.price) AS "totalHarga"
       FROM customer_transaction_item i JOIN treatment t ON t.id = i.treatment_id JOIN customer_transaction c ON c.id = i.transaction_id
-      WHERE c.date >= ${start} AND c.date < ${end} AND (t.category_id IS NULL OR t.category_id NOT IN ${LEGACY_CATEGORIES})
+      WHERE c.date >= ${wall(start)} AND c.date < ${wall(end)} AND (t.category_id IS NULL OR t.category_id NOT IN ${LEGACY_CATEGORIES})
       GROUP BY t.id, t.title ORDER BY SUM(i.price) DESC`),
       summary(range),
       summary(previous),
       db.$queryRaw<{ tanggal: string; totalOmzet: number; totalTransaksi: number }[]>`
       SELECT date::date::text AS tanggal, SUM(actual_price)::float8 AS "totalOmzet", COUNT(*)::int AS "totalTransaksi"
-      FROM customer_transaction WHERE date >= ${previous.start} AND date < ${previous.end}
+      FROM customer_transaction WHERE date >= ${wall(previous.start)} AND date < ${wall(previous.end)}
       GROUP BY date::date ORDER BY date::date`,
       db.$queryRaw<{ metode: string; transaksi: number; omzet: number }[]>`
       SELECT payment_method AS metode, COUNT(*)::int AS transaksi, SUM(actual_price)::float8 AS omzet
-      FROM customer_transaction WHERE date >= ${start} AND date < ${end}
+      FROM customer_transaction WHERE date >= ${wall(start)} AND date < ${wall(end)}
       GROUP BY payment_method ORDER BY COUNT(*) DESC`,
       db.$queryRaw<{ kategori: string; item: number; omzet: number }[]>(Prisma.sql`
       SELECT CASE WHEN i.treatment_type = 'PACKAGE' THEN 'Paket' ELSE COALESCE(tc.title, 'Tanpa kategori') END AS kategori,
@@ -97,7 +106,7 @@ export async function report(actor: Actor, filters: z.infer<typeof periodSchema>
       JOIN customer_transaction c ON c.id = i.transaction_id
       LEFT JOIN treatment t ON t.id = i.treatment_id
       LEFT JOIN treatment_category tc ON tc.id = t.category_id
-      WHERE c.date >= ${start} AND c.date < ${end} AND (t.category_id IS NULL OR t.category_id NOT IN ${LEGACY_CATEGORIES})
+      WHERE c.date >= ${wall(start)} AND c.date < ${wall(end)} AND (t.category_id IS NULL OR t.category_id NOT IN ${LEGACY_CATEGORIES})
       GROUP BY 1 ORDER BY SUM(i.price) DESC`),
       db.$queryRaw<
         {
@@ -116,7 +125,7 @@ export async function report(actor: Actor, filters: z.infer<typeof periodSchema>
       JOIN customer_transaction c ON c.id = i.transaction_id
       JOIN staff s ON s.id = i.employee_id
       LEFT JOIN treatment t ON t.id = i.treatment_id
-      WHERE c.date >= ${start} AND c.date < ${end}
+      WHERE c.date >= ${wall(start)} AND c.date < ${wall(end)}
       GROUP BY s.id, s.name ORDER BY SUM(i.price) DESC`,
       db.$queryRaw<{ tanggal: string | null }[]>`
       SELECT MAX(date)::date::text AS tanggal FROM customer_transaction`,

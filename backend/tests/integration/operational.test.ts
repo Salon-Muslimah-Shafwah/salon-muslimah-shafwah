@@ -398,6 +398,19 @@ test("API operasional menggunakan tabel PDF dan satu admin", async (t) => {
     assert.ok(!result.categories.some((v: { kategori: string }) => v.kategori === technical.title));
     const worker = result.staff.find((v: { id: string }) => v.id === staff.id);
     assert.ok(worker.perluReview >= 1, "menu tanpa tarif komisi ditandai perlu review");
+    // Kolom date berisi jam dinding WIB: transaksi 01.00 WIB tetap masuk hari itu.
+    await db.customerTransaction.create({
+      data: {
+        customerId: BigInt(customer.id),
+        employeeId: BigInt(staff.id),
+        actualPrice: 777,
+        paymentMethod: "CASH",
+        date: new Date("2026-04-02T01:00:00Z"),
+      },
+    });
+    const early = await (await request("/reports?from=2026-04-02&to=2026-04-02")).json();
+    assert.ok(early.summary.transaksi >= 1, "transaksi dini hari tidak boleh bergeser ke kemarin");
+    assert.equal(early.daily[0]?.tanggal, "2026-04-02");
     const insight = await request("/reports/insights?to=2026-04-01");
     assert.equal(insight.status, 200);
     assert.equal((await insight.json()).insufficientData, true);
