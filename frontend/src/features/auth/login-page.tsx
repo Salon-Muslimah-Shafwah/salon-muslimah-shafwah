@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
-import { CircleAlert, Eye, EyeOff, LoaderCircle, ReceiptText, Scissors, Users } from "lucide-react";
+import { CircleAlert, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { Wordmark } from "@/components/brand";
 import { FullPageLoader } from "@/components/full-page-loader";
 import { Button } from "@/components/ui/button";
@@ -8,12 +8,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { errorMessage } from "@/lib/errors";
 import { useSession } from "./session";
-
-const highlights = [
-  { icon: ReceiptText, text: "Transaksi kasir di bawah 1 menit" },
-  { icon: Scissors, text: "Stylist dicatat per layanan" },
-  { icon: Users, text: "Riwayat kunjungan member tersimpan" },
-];
 
 export function LoginPage() {
   const { state, login } = useSession();
@@ -33,7 +27,7 @@ export function LoginPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!username.trim() || !password) {
-      setError("Isi username dan kata sandi.");
+      setError("Isi nama pengguna dan kata sandi.");
       return;
     }
     setPending(true);
@@ -48,116 +42,94 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background md:flex-row">
-      {/* Panel brand: header kecil di HP, setengah layar di desktop. */}
-      <aside className="relative overflow-hidden bg-linear-to-br from-primary-soft to-brand-pink-soft px-6 py-6 md:flex md:w-1/2 md:flex-col md:justify-center md:px-12 lg:px-20">
-        <div
-          aria-hidden
-          className="absolute -top-16 -right-16 size-56 rounded-full border-[28px] border-brand-pink/15"
-        />
-        <div
-          aria-hidden
-          className="absolute -bottom-20 -left-10 hidden size-72 rounded-full border-[36px] border-primary/10 md:block"
-        />
-        <div className="relative">
-          <Wordmark />
-          <p className="mt-3 text-sm text-muted-foreground md:mt-4">
-            Salon Muslimah · Bojonggede · sejak 2009
+    <div className="flex min-h-dvh flex-col bg-background md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      {/* Pita hijau polos: strip atas di HP, kolom kiri di desktop. */}
+      <aside className="bg-primary px-5 py-5 text-primary-foreground md:flex md:flex-col md:justify-between md:px-12 md:py-12 lg:px-16">
+        <Wordmark inverse className="md:hidden" />
+        <Wordmark inverse size="lg" className="hidden md:flex" />
+        <div className="hidden md:block">
+          <p className="max-w-sm font-heading text-3xl leading-snug lg:text-4xl">
+            Kasir dan laporan Salon Muslimah Shafwah, Bojonggede.
           </p>
-          <h1 className="mt-6 hidden max-w-md text-3xl leading-tight font-bold text-foreground md:block">
-            Kasir cepat, stylist tercatat, bisnis terpantau.
-          </h1>
-          <ul className="mt-8 hidden space-y-4 md:block">
-            {highlights.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-center gap-3 text-foreground">
-                <span className="flex size-9 items-center justify-center rounded-lg bg-card text-primary shadow-xs">
-                  <Icon className="size-4.5" aria-hidden />
-                </span>
-                {text}
-              </li>
-            ))}
-          </ul>
+          <p className="mt-4 text-sm text-primary-foreground/85">Khusus wanita, sejak 2009.</p>
         </div>
       </aside>
 
-      <main className="flex flex-1 flex-col justify-between px-4 py-8 md:items-center md:justify-center md:px-8">
-        <div className="w-full md:max-w-100">
-          <div className="rounded-xl border bg-card p-6 shadow-xs md:p-8">
-            <h2 className="text-xl font-semibold md:text-2xl">Masuk ke Shafwah POS</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Gunakan akun admin salon untuk membuka kasir.
-            </p>
+      <main className="flex flex-1 flex-col justify-between px-5 py-8 md:px-12 md:py-12">
+        <div className="w-full max-w-sm md:mx-auto md:my-auto">
+          <h2 className="font-heading text-3xl font-medium">Masuk</h2>
+          <p className="mt-2 text-muted-foreground">Pakai akun admin salon untuk membuka kasir.</p>
 
-            <form className="mt-6 space-y-4" onSubmit={submit} noValidate>
-              <div className="space-y-2">
-                <Label htmlFor="username">Username</Label>
+          <form className="mt-8 space-y-5" onSubmit={submit} noValidate>
+            <div className="space-y-2">
+              <Label htmlFor="username">Nama pengguna</Label>
+              <Input
+                id="username"
+                name="username"
+                autoComplete="username"
+                autoCapitalize="none"
+                autoFocus
+                className="h-12 md:h-12"
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                aria-invalid={error ? true : undefined}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">Kata sandi</Label>
+              <div className="relative">
                 <Input
-                  id="username"
-                  name="username"
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  autoFocus
-                  value={username}
-                  onChange={(event) => setUsername(event.target.value)}
+                  id="password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  className="h-12 pr-12 md:h-12"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
                   aria-invalid={error ? true : undefined}
+                  aria-describedby={error ? "login-error" : undefined}
                 />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="password">Kata sandi</Label>
-                <div className="relative">
-                  <Input
-                    id="password"
-                    name="password"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
-                    className="pr-12"
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    aria-invalid={error ? true : undefined}
-                    aria-describedby={error ? "login-error" : undefined}
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="absolute top-0 right-0 text-muted-foreground"
-                    onClick={() => setShowPassword((value) => !value)}
-                    aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-                    aria-pressed={showPassword}
-                  >
-                    {showPassword ? <EyeOff /> : <Eye />}
-                  </Button>
-                </div>
-              </div>
-
-              {error && (
-                <p
-                  id="login-error"
-                  role="alert"
-                  className="flex items-start gap-2 rounded-lg bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="absolute top-0.5 right-0.5 text-muted-foreground"
+                  onClick={() => setShowPassword((value) => !value)}
+                  aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+                  aria-pressed={showPassword}
                 >
-                  <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-                  {error}
-                </p>
-              )}
+                  {showPassword ? <EyeOff /> : <Eye />}
+                </Button>
+              </div>
+            </div>
 
-              <Button type="submit" className="h-12 w-full text-base md:h-12" disabled={pending}>
-                {pending ? (
-                  <>
-                    <LoaderCircle className="animate-spin" aria-hidden />
-                    Memproses…
-                  </>
-                ) : (
-                  "Masuk"
-                )}
-              </Button>
-            </form>
-            <p className="mt-5 text-center text-sm text-muted-foreground">
-              Lupa kata sandi? Hubungi Owner salon.
-            </p>
-          </div>
+            {error && (
+              <p
+                id="login-error"
+                role="alert"
+                className="flex items-start gap-2 rounded-md bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+              >
+                <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                {error}
+              </p>
+            )}
+
+            <Button type="submit" className="h-12 w-full text-base md:h-12" disabled={pending}>
+              {pending ? (
+                <>
+                  <LoaderCircle className="animate-spin" aria-hidden />
+                  Memproses…
+                </>
+              ) : (
+                "Masuk"
+              )}
+            </Button>
+          </form>
+          <p className="mt-5 text-sm text-muted-foreground">
+            Lupa kata sandi? Hubungi Owner salon.
+          </p>
         </div>
-        <p className="mt-8 text-center text-xs text-muted-foreground">
+        <p className="mt-10 w-full max-w-sm text-xs text-muted-foreground md:mx-auto">
           © 2026 Salon Muslimah Shafwah · Prototipe Capstone Asah
         </p>
       </main>

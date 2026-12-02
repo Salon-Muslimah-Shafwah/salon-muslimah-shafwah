@@ -1,15 +1,14 @@
 import { NavLink } from "react-router";
-import { LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { BrandMark } from "@/components/brand";
+import { CircleUserRound, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { BrandMark, Wordmark } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { useAdmin, useSession } from "@/features/auth/session";
 import { useStoredBoolean } from "@/hooks/use-stored-state";
 import { cn } from "@/lib/utils";
 import { navItems } from "./nav";
-import { UserAvatar } from "./user-avatar";
 
 /**
- * md: rail ikon 72px. lg+: sidebar 240px yang bisa diciutkan ke rail
+ * md: rail ikon 88px (label 13px). lg+: sidebar 240px yang bisa diciutkan ke rail
  * (default diciutkan supaya layar Kasir lega, sesuai RESPONSIVE.md).
  */
 export function Sidebar() {
@@ -21,33 +20,31 @@ export function Sidebar() {
   return (
     <aside
       className={cn(
-        "hidden w-[72px] shrink-0 flex-col border-r bg-card md:flex print:hidden",
+        "hidden w-[88px] shrink-0 flex-col border-r bg-card md:flex print:hidden",
         expanded && "lg:w-60",
       )}
     >
       <div
         className={cn(
-          "flex h-16 items-center justify-center border-b",
-          expanded && "lg:justify-start lg:px-4",
+          "flex h-14 shrink-0 items-center justify-center border-b",
+          expanded && "lg:justify-start lg:px-5",
         )}
       >
-        <BrandMark />
-        <span className={cn("ml-2.5 hidden leading-tight", expanded && "lg:block")}>
-          <span className="block font-bold text-primary">Shafwah</span>
-          <span className="block text-xs text-muted-foreground">Salon Muslimah</span>
-        </span>
+        <BrandMark className={cn(expanded && "lg:hidden")} />
+        <Wordmark className={cn("hidden", expanded && "lg:flex")} />
       </div>
 
-      <nav aria-label="Menu utama" className="flex-1 space-y-1 overflow-y-auto p-2.5">
+      <nav aria-label="Menu utama" className="flex-1 space-y-1 overflow-y-auto py-3">
         {navItems.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
             className={({ isActive }) =>
               cn(
-                "flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg px-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
-                expanded && "lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-sm",
-                isActive && "bg-primary-soft text-primary hover:bg-primary-soft hover:text-primary",
+                "relative flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-xs font-medium text-muted-foreground transition-colors duration-150 hover:bg-muted/60 hover:text-foreground",
+                "before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-r before:bg-primary before:opacity-0 before:transition-opacity",
+                expanded && "lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:px-5 lg:text-sm",
+                isActive && "text-primary before:opacity-100 hover:text-primary",
               )
             }
           >
@@ -60,15 +57,17 @@ export function Sidebar() {
       <div className="space-y-1 border-t p-2.5">
         <div
           className={cn(
-            "flex justify-center py-1.5",
-            expanded && "lg:justify-start lg:gap-2.5 lg:px-1.5",
+            "flex justify-center py-1.5 text-muted-foreground",
+            expanded && "lg:justify-start lg:px-2.5",
           )}
+          title={admin.name}
         >
-          <UserAvatar name={admin.name} />
+          <CircleUserRound className={cn("size-5", expanded && "lg:hidden")} aria-hidden />
           <span className={cn("hidden min-w-0 leading-tight", expanded && "lg:block")}>
-            <span className="block truncate text-sm font-medium">{admin.name}</span>
-            <span className="block text-xs text-muted-foreground">Admin</span>
+            <span className="block truncate text-sm font-medium text-foreground">{admin.name}</span>
+            <span className="block text-xs">Admin</span>
           </span>
+          <span className="sr-only">Masuk sebagai {admin.name}</span>
         </div>
         <Button
           variant="ghost"

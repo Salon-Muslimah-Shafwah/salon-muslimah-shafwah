@@ -5,6 +5,10 @@
 @import "@fontsource-variable/fraunces/opsz.css";
 @import "@fontsource/jetbrains-mono/400.css";
 
+/* Aplikasi tidak punya mode gelap: kelas dark: hanya aktif di bawah .dark (tidak pernah dipasang),
+   bukan mengikuti prefers-color-scheme sistem. */
+@custom-variant dark (&:is(.dark *));
+
 /*
  * Token mengikuti design/DESIGN.md (v2, redesign Des 2026).
  * Tampilan 90–95% netral: kertas hangat, tinta hampir hitam, garis tipis.
