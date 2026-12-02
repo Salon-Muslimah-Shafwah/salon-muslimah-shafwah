@@ -411,6 +411,35 @@ export const openapi = {
           "3–5 insight Bahasa Indonesia dari aturan SCRUM-21 untuk 30 hari yang berakhir di `to` (default hari ini), dibanding 30 hari sebelumnya. `insufficientData` bernilai true bila hari bertransaksi kurang dari ambang.",
       }),
     },
+    "/api/v1/reports/commissions": {
+      get: op("Rekap komisi stylist", object, {
+        parameters: [
+          ...period,
+          {
+            name: "staffId",
+            in: "query",
+            schema: { type: "string" },
+            description: "Isi untuk menyertakan detail item stylist ini",
+          },
+        ],
+        description:
+          'Baca-saja (SCRUM-8). Default 30 hari. Ringkasan per stylist (item, omzet sebelum diskon, komisi, jumlah item perlu review), rincian per stylist × kategori (item tanpa tarif digabung jadi kategori "Perlu review"), dan `items` per item bila `staffId` diisi. Aturan SCRUM-19: tarif per menu, paket 10%, menu tanpa tarif Rp 0. Status bayar dan penyesuaian belum disimpan (SCRUM-20).',
+      }),
+    },
+    "/api/v1/reports/commissions/export": {
+      get: {
+        ...op("Ekspor item komisi CSV", object, {
+          parameters: [...period, { name: "staffId", in: "query", schema: { type: "string" } }],
+        }),
+        responses: {
+          "200": {
+            description: "CSV UTF-8 per item komisi, waktu WIB, urut waktu naik",
+            content: { "text/csv": { schema: { type: "string" } } },
+          },
+          "401": { description: "Sesi admin diperlukan", content: json(ref("Error")) },
+        },
+      },
+    },
     "/api/v1/export": {
       get: {
         ...op("Ekspor transaksi CSV", object, { parameters: period }),

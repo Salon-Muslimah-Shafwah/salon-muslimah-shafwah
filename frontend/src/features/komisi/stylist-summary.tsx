@@ -1,0 +1,162 @@
+import { ChevronRight, Printer } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { UserAvatar } from "@/components/user-avatar";
+import { formatRupiah } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import type { CommissionStylist, Id } from "@/types/api";
+import type { CommissionTotals } from "./commission";
+
+function ReviewBadge({ count }: { count: number }) {
+  if (!count) return <span className="text-muted-foreground">—</span>;
+  return <Badge variant="warning">Perlu review ({count})</Badge>;
+}
+
+/** Kartu tabel ringkasan komisi semua stylist; baris dipilih untuk membuka rincian. */
+export function StylistSummary({
+  stylists,
+  totals,
+  selectedId,
+  onSelect,
+  onSlip,
+}: {
+  stylists: CommissionStylist[];
+  totals: CommissionTotals;
+  selectedId: Id | null;
+  onSelect: (id: Id) => void;
+  onSlip: (id: Id) => void;
+}) {
+  return (
+    <section
+      aria-labelledby="komisi-summary-title"
+      className="flex min-w-0 flex-col rounded-xl border bg-card shadow-card"
+    >
+      <div className="border-b px-4 py-3.5 md:px-5">
+        <h3 id="komisi-summary-title" className="text-base leading-snug font-semibold">
+          Ringkasan komisi
+        </h3>
+        <p className="text-xs text-muted-foreground">
+          Pilih stylist untuk melihat rincian kategori dan transaksinya
+        </p>
+      </div>
+
+      <div className="hidden md:block">
+        <table className="w-full text-sm">
+          <thead className="border-b bg-muted/60 text-left text-xs text-muted-foreground">
+            <tr>
+              <th className="px-4 py-3 font-medium md:pl-5">Stylist</th>
+              <th className="px-4 py-3 text-right font-medium">Item</th>
+              <th className="px-4 py-3 text-right font-medium">Omzet dikerjakan</th>
+              <th className="px-4 py-3 text-right font-medium">Komisi</th>
+              <th className="px-4 py-3 font-medium">Review</th>
+              <th className="px-4 py-3 text-right font-medium md:pr-5">
+                <span className="sr-only">Aksi</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {stylists.map((stylist) => {
+              const selected = stylist.id === selectedId;
+              return (
+                <tr
+                  key={stylist.id}
+                  className={cn(
+                    "group cursor-pointer transition-colors duration-150",
+                    selected ? "bg-primary-soft/50" : "hover:bg-muted/50",
+                  )}
+                  onClick={() => onSelect(stylist.id)}
+                >
+                  <td className="px-4 py-2.5 md:pl-5">
+                    <button
+                      type="button"
+                      aria-pressed={selected}
+                      className="flex min-h-10 items-center gap-3 rounded-md text-left font-semibold underline-offset-4 decoration-foreground/30 outline-none group-hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onSelect(stylist.id);
+                      }}
+                    >
+                      <UserAvatar name={stylist.nama} size="sm" />
+                      {stylist.nama}
+                    </button>
+                  </td>
+                  <td className="px-4 py-2.5 text-right tabular">{stylist.item}</td>
+                  <td className="px-4 py-2.5 text-right tabular">{formatRupiah(stylist.omzet)}</td>
+                  <td className="px-4 py-2.5 text-right font-semibold tabular">
+                    {formatRupiah(stylist.komisi)}
+                  </td>
+                  <td className="px-4 py-2.5">
+                    <ReviewBadge count={stylist.perluReview} />
+                  </td>
+                  <td className="px-4 py-1.5 text-right md:pr-3">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Cetak slip komisi ${stylist.nama}`}
+                      title="Cetak slip komisi"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onSlip(stylist.id);
+                      }}
+                    >
+                      <Printer />
+                    </Button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+          <tfoot className="border-t bg-muted/40 font-semibold">
+            <tr>
+              <td className="px-4 py-3 md:pl-5">Total {stylists.length} stylist</td>
+              <td className="px-4 py-3 text-right tabular">{totals.item}</td>
+              <td className="px-4 py-3 text-right tabular">{formatRupiah(totals.omzet)}</td>
+              <td className="px-4 py-3 text-right tabular">{formatRupiah(totals.komisi)}</td>
+              <td className="px-4 py-3" colSpan={2}>
+                <ReviewBadge count={totals.perluReview} />
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <ul className="divide-y md:hidden">
+        {stylists.map((stylist) => {
+          const selected = stylist.id === selectedId;
+          return (
+            <li key={stylist.id}>
+              <button
+                type="button"
+                aria-pressed={selected}
+                onClick={() => onSelect(stylist.id)}
+                className={cn(
+                  "flex w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-muted",
+                  selected && "bg-primary-soft/50",
+                )}
+              >
+                <UserAvatar name={stylist.nama} />
+                <span className="min-w-0 flex-1 leading-tight">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="truncate font-semibold">{stylist.nama}</span>
+                    {stylist.perluReview > 0 && <ReviewBadge count={stylist.perluReview} />}
+                  </span>
+                  <span className="mt-1 block text-xs text-muted-foreground tabular">
+                    {stylist.item} item · {formatRupiah(stylist.omzet)}
+                  </span>
+                </span>
+                <span className="shrink-0 font-semibold tabular">
+                  {formatRupiah(stylist.komisi)}
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              </button>
+            </li>
+          );
+        })}
+        <li className="flex items-center justify-between gap-3 bg-muted/40 px-4 py-3 font-semibold">
+          <span>Total {stylists.length} stylist</span>
+          <span className="tabular">{formatRupiah(totals.komisi)}</span>
+        </li>
+      </ul>
+    </section>
+  );
+}

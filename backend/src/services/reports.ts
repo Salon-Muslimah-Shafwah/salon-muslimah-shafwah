@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import { db } from "../db.js";
 import { allow, dateValue, wallTime, type Actor } from "../lib/rules.js";
 import type { z } from "zod";
-import type { periodSchema } from "../lib/validation.js";
+import type { commissionFiltersSchema, periodSchema } from "../lib/validation.js";
 
 const DAY = 86400000;
 /** SCRUM-19 R-02: komisi paket flat 10% (asumsi kerja, sama dengan frontend kasir). */
@@ -41,6 +41,66 @@ export function previousPeriod({ start, end }: Range): Range {
  */
 const commissionPercent = Prisma.sql`CASE WHEN i.treatment_type = 'PACKAGE' AND i.treatment_package_id IS NOT NULL THEN ${PACKAGE_COMMISSION_PERCENT}::float8 ELSE t.staff_commission_value END`;
 const commissionAmount = Prisma.sql`COALESCE(ROUND((i.price * (${commissionPercent}) / 100)::numeric), 0)`;
+
+/** Kategori item untuk rekap komisi; paket dihitung sebagai satu kategori (tarif paket R-02). */
+const itemCategory = Prisma.sql`CASE WHEN i.treatment_type = 'PACKAGE' AND i.treatment_package_id IS NOT NULL THEN 'Paket' ELSE COALESCE(tc.title, 'Tanpa kategori') END`;
+
+async function lastTransactionDate() {
+  const rows = await db.$queryRaw<{ tanggal: string | null }[]>`
+    SELECT MAX(date)::date::text AS tanggal FROM customer_transaction`;
+  return rows[0]?.tanggal ?? null;
+}
+
+/** Kinerja dan komisi per stylist (stylist per item, bukan per transaksi). Dipakai dashboard dan rekap komisi. */
+function stylistCommissions({ start, end }: Range) {
+  return db.$queryRaw<
+    { id: bigint; nama: string; item: number; omzet: number; komisi: number; perluReview: number }[]
+  >`
+    SELECT s.id, s.name AS nama, COUNT(*)::int AS item, SUM(i.price)::float8 AS omzet,
+      SUM(${commissionAmount})::float8 AS komisi,
+      COUNT(*) FILTER (WHERE (${commissionPercent}) IS NULL)::int AS "perluReview"
+    FROM customer_transaction_item i
+    JOIN customer_transaction c ON c.id = i.transaction_id
+    JOIN staff s ON s.id = i.employee_id
+    LEFT JOIN treatment t ON t.id = i.treatment_id
+    WHERE c.date >= ${wall(start)} AND c.date < ${wall(end)}
+    GROUP BY s.id, s.name ORDER BY SUM(i.price) DESC`;
+}
+
+export interface CommissionItem {
+  id: bigint;
+  transaksiId: bigint;
+  /** Jam dinding WIB, "YYYY-MM-DDTHH:MI:SS". */
+  tanggal: string;
+  staffId: bigint;
+  stylist: string;
+  menu: string;
+  kategori: string;
+  harga: number;
+  /** NULL = menu tanpa tarif komisi (R-05), ditahan Rp 0 untuk direview. */
+  persen: number | null;
+  komisi: number;
+}
+
+/** Item yang dikerjakan stylist dalam periode, terbaru dulu. */
+export function commissionItems({ start, end }: Range, staffId: bigint | null) {
+  return db.$queryRaw<CommissionItem[]>`
+    SELECT i.id, i.transaction_id AS "transaksiId",
+      to_char(c.date, 'YYYY-MM-DD"T"HH24:MI:SS') AS tanggal,
+      i.employee_id AS "staffId", s.name AS stylist,
+      COALESCE(CASE WHEN i.treatment_type = 'PACKAGE' THEN tp.title END, t.title, tp.title, 'Menu tidak dikenal') AS menu,
+      ${itemCategory} AS kategori, i.price::float8 AS harga,
+      (${commissionPercent})::float8 AS persen, ${commissionAmount}::float8 AS komisi
+    FROM customer_transaction_item i
+    JOIN customer_transaction c ON c.id = i.transaction_id
+    JOIN staff s ON s.id = i.employee_id
+    LEFT JOIN treatment t ON t.id = i.treatment_id
+    LEFT JOIN treatment_category tc ON tc.id = t.category_id
+    LEFT JOIN treatment_package tp ON tp.id = i.treatment_package_id
+    WHERE c.date >= ${wall(start)} AND c.date < ${wall(end)}
+      ${staffId ? Prisma.sql`AND i.employee_id = ${staffId}` : Prisma.empty}
+    ORDER BY c.date DESC, i.id DESC`;
+}
 
 async function summary({ start, end }: Range) {
   const [sales, commission] = await Promise.all([
@@ -108,34 +168,15 @@ export async function report(actor: Actor, filters: z.infer<typeof periodSchema>
       LEFT JOIN treatment_category tc ON tc.id = t.category_id
       WHERE c.date >= ${wall(start)} AND c.date < ${wall(end)} AND (t.category_id IS NULL OR t.category_id NOT IN ${LEGACY_CATEGORIES})
       GROUP BY 1 ORDER BY SUM(i.price) DESC`),
-      db.$queryRaw<
-        {
-          id: bigint;
-          nama: string;
-          item: number;
-          omzet: number;
-          komisi: number;
-          perluReview: number;
-        }[]
-      >`
-      SELECT s.id, s.name AS nama, COUNT(*)::int AS item, SUM(i.price)::float8 AS omzet,
-        SUM(${commissionAmount})::float8 AS komisi,
-        COUNT(*) FILTER (WHERE (${commissionPercent}) IS NULL)::int AS "perluReview"
-      FROM customer_transaction_item i
-      JOIN customer_transaction c ON c.id = i.transaction_id
-      JOIN staff s ON s.id = i.employee_id
-      LEFT JOIN treatment t ON t.id = i.treatment_id
-      WHERE c.date >= ${wall(start)} AND c.date < ${wall(end)}
-      GROUP BY s.id, s.name ORDER BY SUM(i.price) DESC`,
-      db.$queryRaw<{ tanggal: string | null }[]>`
-      SELECT MAX(date)::date::text AS tanggal FROM customer_transaction`,
+      stylistCommissions(range),
+      lastTransactionDate(),
     ]);
   return {
     from: start.toISOString().slice(0, 10),
     to: new Date(end.getTime() - DAY).toISOString().slice(0, 10),
     previousFrom: previous.start.toISOString().slice(0, 10),
     previousTo: new Date(previous.end.getTime() - DAY).toISOString().slice(0, 10),
-    lastTransactionDate: latest[0]?.tanggal ?? null,
+    lastTransactionDate: latest,
     summary: current,
     previousSummary: before,
     daily,
@@ -161,4 +202,63 @@ export async function exportTransactions(actor: Actor, filters: z.infer<typeof p
     where: { date: { gte: start, lt: end } },
     orderBy: [{ date: "asc" }, { id: "asc" }],
   });
+}
+
+/**
+ * Rekap komisi stylist (SCRUM-8, baca-saja): ringkasan per stylist, rincian per kategori untuk
+ * semua stylist, dan detail item bila `staffId` diisi. Item tanpa tarif dikumpulkan sebagai
+ * kategori "Perlu review". Status bayar dan penyesuaian menunggu skema SCRUM-20.
+ */
+export async function commissions(actor: Actor, filters: z.infer<typeof commissionFiltersSchema>) {
+  allow(actor, ["OWNER"]);
+  const range = period(filters);
+  const staffId = filters.staffId ? BigInt(filters.staffId) : null;
+  const [stylists, categories, items, latest] = await Promise.all([
+    stylistCommissions(range),
+    db.$queryRaw<
+      {
+        staffId: bigint;
+        kategori: string;
+        review: boolean;
+        tarifMin: number | null;
+        tarifMax: number | null;
+        item: number;
+        omzet: number;
+        komisi: number;
+      }[]
+    >`
+      SELECT i.employee_id AS "staffId",
+        CASE WHEN (${commissionPercent}) IS NULL THEN 'Perlu review' ELSE ${itemCategory} END AS kategori,
+        (${commissionPercent}) IS NULL AS review,
+        MIN(${commissionPercent})::float8 AS "tarifMin", MAX(${commissionPercent})::float8 AS "tarifMax",
+        COUNT(*)::int AS item, SUM(i.price)::float8 AS omzet, SUM(${commissionAmount})::float8 AS komisi
+      FROM customer_transaction_item i
+      JOIN customer_transaction c ON c.id = i.transaction_id
+      LEFT JOIN treatment t ON t.id = i.treatment_id
+      LEFT JOIN treatment_category tc ON tc.id = t.category_id
+      WHERE c.date >= ${wall(range.start)} AND c.date < ${wall(range.end)}
+      GROUP BY 1, 2, 3 ORDER BY 1, 3, SUM(i.price) DESC`,
+    staffId ? commissionItems(range, staffId) : Promise.resolve(null),
+    lastTransactionDate(),
+  ]);
+  return {
+    from: range.start.toISOString().slice(0, 10),
+    to: new Date(range.end.getTime() - DAY).toISOString().slice(0, 10),
+    lastTransactionDate: latest,
+    paketPersen: PACKAGE_COMMISSION_PERCENT,
+    stylists,
+    categories,
+    items,
+  };
+}
+
+/** Ekspor CSV item komisi (urut waktu naik) untuk dibuka di Excel. */
+export async function exportCommissions(
+  actor: Actor,
+  filters: z.infer<typeof commissionFiltersSchema>,
+) {
+  allow(actor, ["OWNER"]);
+  const range = period(filters);
+  const items = await commissionItems(range, filters.staffId ? BigInt(filters.staffId) : null);
+  return { range, items: items.reverse() };
 }

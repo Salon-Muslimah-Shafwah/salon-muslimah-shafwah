@@ -106,6 +106,9 @@ export const pageSchema = z.strictObject({
 export const periodSchema = z
   .strictObject({ from: day.optional(), to: day.optional() })
   .refine((v) => !v.from || !v.to || v.from <= v.to, "Rentang tanggal tidak valid.");
+export const commissionFiltersSchema = z
+  .strictObject({ from: day.optional(), to: day.optional(), staffId: idSchema.optional() })
+  .refine((v) => !v.from || !v.to || v.from <= v.to, "Rentang tanggal tidak valid.");
 export const customerFiltersSchema = pageSchema
   .extend({
     birthdayMonth: z.coerce.number().int().min(1).max(12).optional(),
