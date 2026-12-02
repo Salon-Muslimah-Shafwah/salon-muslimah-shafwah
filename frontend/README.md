@@ -32,6 +32,7 @@ src/
 ├── features/
 │   ├── auth/          # SessionProvider (GET /me), LoginPage (/masuk), RequireAuth
 │   ├── kasir/         # KasirPage (/kasir): katalog, keranjang, voucher, pembayaran, komisi, struk 58mm
+│   ├── reservasi/     # /reservasi (daftar janji temu kasir) dan /janji-temu (formulir publik)
 │   ├── member/        # /member (daftar, form), /member/:id (detail, riwayat), voucher ulang tahun
 │   ├── dashboard/     # /dashboard: KPI, wawasan 30 hari, tren omzet, metode bayar, stylist, PDF A4
 │   ├── komisi/        # /komisi: rekap komisi stylist, rincian kategori, detail item, slip A5, CSV
@@ -135,6 +136,32 @@ Halaman Owner untuk katalog yang dipakai Kasir (mockup 10). Data dari `GET /cata
 - **Kategori.** Tambah dan ubah nama (belum bisa dihapus). Kategori baru langsung terpilih.
 - **Paket.** Kartu dengan harga, komisi paket 10% (R-02, konstanta yang sama dengan Kasir), dan isi paket. Form paket memilih isi dari menu aktif (menu nonaktif yang sudah ada di paket tetap tampil).
 - Ringkasan "Komisi belum diisi" menghitung menu aktif tanpa tarif, yang di Rekap Komisi tampil sebagai "Perlu review".
+
+## Reservasi (`/reservasi`, `/janji-temu`, SCRUM-51)
+
+Aturan bersama (label status/sumber, nomor WhatsApp, tanggal, pesan WhatsApp, isi keranjang) ada di `features/reservasi/appointment.ts` dan diuji di `appointment.test.ts`.
+
+- **Formulir publik `/janji-temu`.** Di luar login dan AppShell, dimuat sebagai chunk terpisah. Mobile-first, lebar maksimal 640px di desktop.
+  - Isian: nama, No. WhatsApp (prefiks +62, divalidasi saat keluar dari kolom), layanan (`ServicePicker`: cari, chip kategori, Paket, maksimal 10, ringkasan estimasi harga), 14 hari ke depan, slot jam (yang sudah lewat ditandai "Lewat"), stylist "Bebas" atau nama, catatan, dan persetujuan penggunaan data.
+  - Setelah terkirim: kode `RSV-…` dengan badge "Menunggu konfirmasi" dan tombol "Buat reservasi lain".
+  - **Chatbot** cukup menaut ke `/janji-temu?sumber=chatbot`, sehingga sumbernya tercatat "Chatbot".
+- **Daftar kasir `/reservasi`** (mockup 07). Tanggal disimpan di `?tanggal=`.
+  - Navigasi tanggal (‹ ›, pemilih tanggal, "Hari ini") dan banner jumlah reservasi Baru yang menunggu.
+  - Tab status Semua/Baru/Dikonfirmasi/Selesai/Dibatalkan dengan jumlah.
+  - Kartu: jam, kode, status, nama, badge Member/"Pelanggan baru", sumber, layanan (menu nonaktif dicoret), stylist, nomor disamarkan, catatan.
+    - Baru: Konfirmasi / Hubungi via WhatsApp / Tolak.
+    - Dikonfirmasi: Mulai Transaksi / Hubungi via WhatsApp / Batalkan.
+    - Selesai: nominal dan nomor TRX.
+  - Tolak/Batalkan membuka dialog alasan (Jadwal penuh, Stylist berhalangan, Pelanggan membatalkan, Lainnya + catatan).
+  - Setelah konfirmasi atau pembatalan, toast menawarkan pesan WhatsApp (`wa.me/62…`) yang sudah terisi.
+  - Panel kanan (xl): kalender bulan (titik merah muda = ada yang Baru, hijau = terjadwal) dan jumlah per stylist. Di bawah xl, kalender diganti strip minggu.
+  - "Catat Reservasi" (sheet) untuk janji dari WhatsApp, Google Maps atau telepon; langsung Dikonfirmasi.
+- **Mulai Transaksi** membuka `/kasir?reservasi=<id>`.
+  - Kasir mengisi keranjang dari layanan reservasi dengan stylist pilihan, memasang sumber kunjungan (Formulir/Chatbot → Formulir Web, WhatsApp/Telepon → Reservasi WhatsApp, Google Maps → Reservasi Google Maps), dan memilih member yang tertaut (bila tidak ada, Pelanggan Umum).
+  - Harga Pilihan/Rentang tetap dipilih kasir. Menu yang sudah nonaktif dilewati dengan pemberitahuan.
+  - Banner "Dari reservasi RSV-…" tampil selama transaksi; "Lepas" melepas tautannya.
+  - `buildSalePayload` menyertakan `appointmentId`, sehingga server menandai reservasi Selesai bersama transaksinya. Reservasi yang sudah Selesai/Dibatalkan tidak bisa dibuka lagi di Kasir.
+- **Belum ada:** batas kapasitas per stylist/slot (aturannya belum ditentukan Owner), badge jumlah reservasi Baru di navigasi, dan notifikasi otomatis. Konfirmasi ke pelanggan masih lewat WhatsApp manual.
 
 ## Pemeriksaan
 
