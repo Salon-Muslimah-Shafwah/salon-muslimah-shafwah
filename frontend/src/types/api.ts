@@ -248,3 +248,54 @@ export interface InsightResult {
     action: string;
   }[];
 }
+
+/** Baris ringkasan per stylist di GET /reports/commissions. */
+export interface CommissionStylist {
+  id: Id;
+  nama: string;
+  item: number;
+  /** Harga item sebelum diskon voucher. */
+  omzet: number;
+  komisi: number;
+  /** Item dari menu tanpa tarif komisi (ditahan Rp 0). */
+  perluReview: number;
+}
+
+/** Rincian stylist × kategori. Item tanpa tarif digabung menjadi kategori "Perlu review". */
+export interface CommissionCategory {
+  staffId: Id;
+  kategori: string;
+  review: boolean;
+  tarifMin: number | null;
+  tarifMax: number | null;
+  item: number;
+  omzet: number;
+  komisi: number;
+}
+
+export interface CommissionItem {
+  id: Id;
+  transaksiId: Id;
+  /** Jam dinding WIB, "YYYY-MM-DDTHH:MM:SS". */
+  tanggal: string;
+  staffId: Id;
+  stylist: string;
+  menu: string;
+  kategori: string;
+  harga: number;
+  /** null = menu tanpa tarif komisi. */
+  persen: number | null;
+  komisi: number;
+}
+
+/** GET /reports/commissions — rekap komisi stylist (SCRUM-8, aturan SCRUM-19). */
+export interface CommissionReport {
+  from: string;
+  to: string;
+  lastTransactionDate: string | null;
+  paketPersen: number;
+  stylists: CommissionStylist[];
+  categories: CommissionCategory[];
+  /** Hanya terisi bila `staffId` dikirim. */
+  items: CommissionItem[] | null;
+}

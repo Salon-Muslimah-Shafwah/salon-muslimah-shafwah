@@ -13,6 +13,10 @@ const DashboardPage = lazy(() =>
   import("@/features/dashboard/dashboard-page").then((m) => ({ default: m.DashboardPage })),
 );
 
+const KomisiPage = lazy(() =>
+  import("@/features/komisi/komisi-page").then((m) => ({ default: m.KomisiPage })),
+);
+
 export function App() {
   return (
     <Routes>
@@ -22,6 +26,14 @@ export function App() {
           <Route path="/kasir" element={<KasirPage />} />
           <Route path="/member" element={<MemberListPage />} />
           <Route path="/member/:id" element={<MemberDetailPage />} />
+          <Route
+            path="/komisi"
+            element={
+              <Suspense fallback={<FullPageLoader label="Memuat rekap komisi…" />}>
+                <KomisiPage />
+              </Suspense>
+            }
+          />
           <Route
             path="/dashboard"
             element={
