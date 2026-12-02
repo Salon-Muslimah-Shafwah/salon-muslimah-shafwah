@@ -860,78 +860,6 @@
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
-          "baseSalary": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 2000000000
-          },
-          "dailySalary": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 2000000000
-          },
-          "fridayBonusAmount": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 2000000000
-          },
-          "fridayBonusEnabled": {
-            "type": "boolean"
-          },
-          "targetBonusAmount": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 2000000000
-          },
-          "targetRevenue": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 2000000000
-          },
-          "quarterlyRewardStartMonth": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "expenseCategoryId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 255
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "expenseCategoryName": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 255
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "expenseKind": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 255
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "staffId": {
             "type": "string",
             "pattern": "^[1-9]\\d{0,18}$"
@@ -939,11 +867,6 @@
           "month": {
             "type": "string",
             "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
-          },
-          "quarterlyReward": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 2000000000
           },
           "workDays": {
             "type": "integer",
@@ -975,15 +898,8 @@
           }
         },
         "required": [
-          "baseSalary",
-          "dailySalary",
-          "fridayBonusAmount",
-          "fridayBonusEnabled",
-          "targetBonusAmount",
-          "targetRevenue",
           "staffId",
           "month",
-          "quarterlyReward",
           "workDays"
         ],
         "additionalProperties": false
@@ -6796,8 +6712,8 @@
         }
       },
       "post": {
-        "summary": "Catat rekap payroll",
-        "description": "Nilai uang merupakan nominal komponen rekap, bukan tarif. dailySalary sudah berupa akumulasi. Aturan absensi dan komisi tidak disimpulkan dari PDF.",
+        "summary": "Buat rekap gaji bulanan (dihitung server)",
+        "description": "Aturan SCRUM-19. Klien mengirim staf, bulan dan hari kerja (dari absen). Server mengambil pengaturan staf: dailySalary disimpan sebagai tarif harian × hari kerja, bonus target hanya bila omzet dikerjakan bulan itu ≥ targetRevenue (> 0), reward kuartal di bulan ke-3/6/9… sejak quarterlyRewardStartMonth, bonus Jumat flat bila aktif. Komisi bulan itu (aturan rekap komisi) disimpan sebagai bonus \"Komisi bagi hasil\". 409 bila rekap staf-bulan sudah ada, 422 bila bulan belum dimulai atau pengaturan belum ada.",
         "requestBody": {
           "required": true,
           "content": {
@@ -6808,6 +6724,136 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesi admin diperlukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payroll/preview": {
+      "get": {
+        "summary": "Pratinjau gaji satu bulan per stylist",
+        "description": "Untuk staf aktif dan staf yang bekerja/direkap bulan itu: pengaturan terbaru, item, omzet dikerjakan, komisi, item perlu review, hariBertransaksi, draf hitungan (hari kerja = hariBertransaksi) dan rekap yang sudah ada beserta total.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "month",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Berhasil",

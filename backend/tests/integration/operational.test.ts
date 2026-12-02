@@ -304,6 +304,13 @@ test("API operasional menggunakan tabel PDF dan satu admin", async (t) => {
     assert.equal(reconciliation.difference, -100);
     assert.equal(reconciliation.status, "DEFICIT");
     assert.equal(reconciliation.date, "2026-04-01");
+    // Gaji dihitung server (SCRUM-19) untuk bulan berjalan, saat staf ini sudah mengerjakan item.
+    const shift = (value: string, delta: number) => {
+      const [year, month] = value.split("-").map(Number);
+      const index = year * 12 + month - 1 + delta;
+      return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
+    };
+    const month = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 7);
     const values = {
       staffId: staff.id,
       baseSalary: 1000000,
@@ -311,44 +318,101 @@ test("API operasional menggunakan tabel PDF dan satu admin", async (t) => {
       fridayBonusAmount: 20000,
       fridayBonusEnabled: true,
       targetBonusAmount: 50000,
-      targetRevenue: 1000000,
+      targetRevenue: 1,
     };
-    await saved("/payroll/settings", { ...values, quarterlyRewardAmount: 5000 });
-    const payroll = await saved("/payroll", {
+    assert.equal(
+      (await request("/payroll", "POST", { staffId: staff.id, month, workDays: 20 })).status,
+      422,
+      "rekap tanpa pengaturan gaji ditolak",
+    );
+    await saved("/payroll/settings", {
       ...values,
-      month: "2026-04",
-      quarterlyReward: 5000,
-      workDays: 20,
+      quarterlyRewardAmount: 5000,
+      quarterlyRewardStartMonth: shift(month, -2),
     });
+    assert.equal(
+      (await request("/payroll/settings", "POST", { ...values, quarterlyRewardAmount: 0 })).status,
+      409,
+    );
+    assert.equal(
+      (
+        await request("/payroll", "POST", {
+          staffId: staff.id,
+          month: shift(month, 1),
+          workDays: 1,
+        })
+      ).status,
+      422,
+      "bulan yang belum dimulai ditolak",
+    );
+    const preview = await (await request(`/payroll/preview?month=${month}`)).json();
+    const row = preview.rows.find((v: { staffId: string }) => v.staffId === staff.id);
+    const recap = await (
+      await request(`/reports/commissions?from=${preview.from}&to=${preview.to}`)
+    ).json();
+    const earned = recap.stylists.find((v: { id: string }) => v.id === staff.id);
+    assert.ok(earned && earned.komisi > 0, "staf punya komisi bulan ini");
+    assert.equal(row.komisi, earned.komisi);
+    assert.ok(row.hariBertransaksi >= 1);
+    assert.equal(row.draft.workDays, row.hariBertransaksi);
+    assert.equal(row.payroll, null);
+    const payroll = await saved("/payroll", { staffId: staff.id, month, workDays: 20 });
+    assert.equal(payroll.dailySalary, 2000000, "uang harian = tarif × hari kerja");
+    assert.equal(payroll.quarterlyReward, 5000, "bulan ke-3 sejak bulan mulai");
+    assert.equal(payroll.targetBonusAmount, 50000, "omzet mencapai target");
+    const commission = payroll.bonuses.find(
+      (v: { title: string }) => v.title === "Komisi bagi hasil",
+    );
+    assert.equal(commission.amount, earned.komisi);
+    assert.equal(
+      (await request("/payroll", "POST", { staffId: staff.id, month, workDays: 20 })).status,
+      409,
+      "satu rekap per staf per bulan",
+    );
+    assert.equal(
+      (
+        await request(`/payroll/${payroll.id}/bonuses`, "POST", {
+          title: "Komisi bagi hasil",
+          amount: 1,
+          date: preview.to,
+        })
+      ).status,
+      422,
+    );
     await saved(`/payroll/${payroll.id}/bonuses`, {
       title: "Bonus",
       amount: 10000,
-      date: "2026-04-30",
+      date: preview.to,
     });
     await saved(`/payroll/${payroll.id}/deductions`, {
       title: "Kasbon",
       amount: 25000,
-      date: "2026-04-30",
+      date: preview.to,
     });
     const paid = await Promise.all([
       saved(`/payroll/${payroll.id}/pay`, { paymentMethod: "CASH" }),
       saved(`/payroll/${payroll.id}/pay`, { paymentMethod: "CASH" }),
     ]);
     assert.equal(paid[0].financeExpenseId, paid[1].financeExpenseId);
+    const expected = 1000000 + 2000000 + 20000 + 5000 + 50000 + earned.komisi + 10000 - 25000;
     assert.equal(
       (
         await db.financeExpense.findUniqueOrThrow({
           where: { id: BigInt(paid[0].financeExpenseId) },
         })
       ).amount,
-      1160000,
+      expected,
     );
+    const after = await (await request(`/payroll/preview?month=${month}`)).json();
+    const settled = after.rows.find((v: { staffId: string }) => v.staffId === staff.id).payroll;
+    assert.ok(settled.paidAt);
+    assert.equal(settled.total, expected);
     assert.equal(
       (
         await request(`/payroll/${payroll.id}/bonuses`, "POST", {
           title: "Sau",
           amount: 1,
-          date: "2026-04-30",
+          date: preview.to,
         })
       ).status,
       409,

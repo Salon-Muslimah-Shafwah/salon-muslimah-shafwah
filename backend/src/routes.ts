@@ -36,6 +36,7 @@ import {
   createPayroll,
   addPayrollAdjustment,
   payPayroll,
+  payrollPreview,
 } from "./services/payroll.js";
 import { listTemplates, saveTemplate, issueVoucher, listVouchers } from "./services/vouchers.js";
 import { listAuditLog } from "./services/audit.js";
@@ -209,6 +210,10 @@ api.get(
 api.post(
   "/payroll",
   route(async (r) => createPayroll(await requireActor(r), input(r, v.payrollSchema))),
+);
+api.get(
+  "/payroll/preview",
+  route(async (r) => payrollPreview(await requireActor(r), v.payrollPreviewSchema.parse(r.query))),
 );
 api.post(
   "/payroll/settings",

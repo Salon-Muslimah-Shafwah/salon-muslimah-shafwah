@@ -342,10 +342,24 @@ export const openapi = {
     },
     "/api/v1/payroll": {
       get: op("100 rekap payroll terbaru dan pengaturannya"),
-      post: op("Catat rekap payroll", object, {
+      post: op("Buat rekap gaji bulanan (dihitung server)", object, {
         input: "PayrollInput",
         description:
-          "Nilai uang merupakan nominal komponen rekap, bukan tarif. dailySalary sudah berupa akumulasi. Aturan absensi dan komisi tidak disimpulkan dari PDF.",
+          'Aturan SCRUM-19. Klien mengirim staf, bulan dan hari kerja (dari absen). Server mengambil pengaturan staf: dailySalary disimpan sebagai tarif harian × hari kerja, bonus target hanya bila omzet dikerjakan bulan itu ≥ targetRevenue (> 0), reward kuartal di bulan ke-3/6/9… sejak quarterlyRewardStartMonth, bonus Jumat flat bila aktif. Komisi bulan itu (aturan rekap komisi) disimpan sebagai bonus "Komisi bagi hasil". 409 bila rekap staf-bulan sudah ada, 422 bila bulan belum dimulai atau pengaturan belum ada.',
+      }),
+    },
+    "/api/v1/payroll/preview": {
+      get: op("Pratinjau gaji satu bulan per stylist", object, {
+        parameters: [
+          {
+            in: "query",
+            name: "month",
+            required: true,
+            schema: { type: "string", pattern: "^\\d{4}-(0[1-9]|1[0-2])$" },
+          },
+        ],
+        description:
+          "Untuk staf aktif dan staf yang bekerja/direkap bulan itu: pengaturan terbaru, item, omzet dikerjakan, komisi, item perlu review, hariBertransaksi, draf hitungan (hari kerja = hariBertransaksi) dan rekap yang sudah ada beserta total.",
       }),
     },
     "/api/v1/payroll/settings": {
