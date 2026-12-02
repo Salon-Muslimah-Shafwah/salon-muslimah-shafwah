@@ -32,3 +32,16 @@ export async function findGeneralCustomer(signal?: AbortSignal) {
   const results = await searchCustomers(GENERAL_CUSTOMER_NAME, signal);
   return results.find(isGeneralCustomer) ?? null;
 }
+
+/**
+ * Buat baris Pelanggan Umum bila data belum punya (mis. database baru), dengan bentuk yang sama
+ * seperti di data sumber: tanpa no. HP dan alamat ("-").
+ */
+export async function createGeneralCustomer() {
+  const { data } = await api.post<Customer>("/customers", {
+    name: GENERAL_CUSTOMER_NAME,
+    phoneNumber: "-",
+    address: "-",
+  });
+  return data;
+}
