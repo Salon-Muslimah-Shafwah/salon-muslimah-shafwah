@@ -1,5 +1,4 @@
-import { Badge } from "@/components/ui/badge";
-import { UserAvatar } from "@/components/layout/user-avatar";
+import { CircleAlert } from "lucide-react";
 import { formatRupiah } from "@/lib/format";
 import type { Report } from "@/types/api";
 import { DashboardCard, EmptyNote } from "./dashboard-card";
@@ -50,16 +49,16 @@ export function StylistLeaderboard({
                 <tr key={s.id} className="border-b last:border-0">
                   <td className="py-2.5 pl-4 text-muted-foreground tabular md:pl-0">{index + 1}</td>
                   <td className="py-2.5">
-                    <span className="flex min-w-0 items-center gap-2.5">
-                      <UserAvatar name={s.nama} className="size-8 text-xs" />
+                    <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
                       <span className="truncate font-medium">{s.nama}</span>
                       {s.perluReview > 0 && (
-                        <Badge
-                          variant="destructive"
+                        <span
+                          className="inline-flex items-center gap-1 rounded-[4px] bg-warning/10 px-1.5 py-0.5 text-xs font-medium text-warning"
                           title="Ada menu tanpa tarif komisi (dihitung Rp 0)"
                         >
+                          <CircleAlert className="size-3.5" aria-hidden />
                           {s.perluReview} perlu review
-                        </Badge>
+                        </span>
                       )}
                     </span>
                   </td>

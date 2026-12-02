@@ -1,8 +1,7 @@
-import { Line, LineChart } from "recharts";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ReportSummary } from "@/types/api";
-import { formatPercent, type TrendPoint } from "./aggregate";
+import { formatPercent } from "./aggregate";
 import { percentChange } from "./period";
 
 function Trend({ current, previous, label }: { current: number; previous: number; label: string }) {
@@ -28,56 +27,39 @@ function Trend({ current, previous, label }: { current: number; previous: number
   );
 }
 
-function Sparkline({ values }: { values: number[] }) {
-  if (values.length < 2) return null;
-  const data = values.map((value, index) => ({ index, value }));
-  return (
-    <div className="hidden h-8 w-20 shrink-0 sm:block print:block" aria-hidden>
-      {/* Ukuran tetap (bukan ResponsiveContainer) karena di HP elemen ini disembunyikan. */}
-      <LineChart
-        width={80}
-        height={32}
-        data={data}
-        margin={{ top: 2, right: 2, bottom: 2, left: 2 }}
-      >
-        <Line
-          type="monotone"
-          dataKey="value"
-          stroke="var(--chart-1)"
-          strokeWidth={1.5}
-          dot={false}
-          isAnimationActive={false}
-        />
-      </LineChart>
-    </div>
-  );
-}
-
-function Tile({
+/** Satu angka di baris metrik: label, nilai (Fraunces), lalu perubahan. */
+function Figure({
   label,
   value,
   footer,
-  spark,
+  lead = false,
+  className,
 }: {
   label: string;
   value: string;
   footer: React.ReactNode;
-  spark?: number[];
+  lead?: boolean;
+  className?: string;
 }) {
   return (
-    <article className="flex min-w-0 flex-col gap-1.5 rounded-xl border bg-card p-4">
+    <div
+      className={cn(
+        "flex min-w-0 flex-col gap-1 pr-4 lg:px-6 lg:first:pl-0 print:px-6 print:first:pl-0",
+        className,
+      )}
+    >
       <span className="text-sm text-muted-foreground">{label}</span>
       <span
-        className="truncate text-base font-semibold tabular sm:text-xl md:text-2xl print:text-2xl"
+        className={cn(
+          "truncate font-heading leading-tight font-semibold tabular",
+          lead ? "text-3xl md:text-4xl print:text-4xl" : "text-2xl",
+        )}
         title={value}
       >
         {value}
       </span>
-      <div className="flex min-h-8 items-end justify-between gap-2">
-        <span className="min-w-0">{footer}</span>
-        {spark && <Sparkline values={spark} />}
-      </div>
-    </article>
+      <span className="min-w-0">{footer}</span>
+    </div>
   );
 }
 
@@ -85,35 +67,33 @@ export function KpiTiles({
   summary,
   previous,
   previousLabel,
-  points,
 }: {
   summary: ReportSummary;
   previous: ReportSummary;
   previousLabel: string;
-  points: TrendPoint[];
 }) {
   const commissionShare = summary.omzet ? (summary.komisi / summary.omzet) * 100 : 0;
   return (
     <section
       aria-label="Metrik utama"
-      className="grid grid-cols-2 gap-3 xl:grid-cols-4 print:grid-cols-4"
+      className="grid grid-cols-2 gap-y-5 border-y py-5 lg:grid-cols-[1.35fr_1fr_1fr_1fr] lg:divide-x print:grid-cols-[1.35fr_1fr_1fr_1fr] print:divide-x"
     >
-      <Tile
+      <Figure
+        lead
+        className="col-span-2 lg:col-span-1 print:col-span-1"
         label="Omzet"
         value={formatRupiah(summary.omzet)}
         footer={<Trend current={summary.omzet} previous={previous.omzet} label={previousLabel} />}
-        spark={points.map((p) => p.omzet)}
       />
-      <Tile
+      <Figure
         label="Transaksi"
         value={summary.transaksi.toLocaleString("id-ID")}
         footer={
           <Trend current={summary.transaksi} previous={previous.transaksi} label={previousLabel} />
         }
-        spark={points.map((p) => p.transaksi)}
       />
-      <Tile
-        label="Rata-rata / Transaksi"
+      <Figure
+        label="Rata-rata per transaksi"
         value={formatRupiah(summary.rataRataTiket)}
         footer={
           <Trend
@@ -122,10 +102,10 @@ export function KpiTiles({
             label={previousLabel}
           />
         }
-        spark={points.filter((p) => p.transaksi).map((p) => p.omzet / p.transaksi)}
       />
-      <Tile
-        label="Komisi Stylist"
+      <Figure
+        className="col-span-2 lg:col-span-1 print:col-span-1"
+        label="Komisi stylist"
         value={formatRupiah(summary.komisi)}
         footer={
           <span className="text-xs text-muted-foreground tabular">

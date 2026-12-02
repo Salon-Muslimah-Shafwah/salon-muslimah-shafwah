@@ -19,14 +19,14 @@ export function DashboardCard({
     <section
       aria-label={title}
       className={cn(
-        "flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4 md:p-5 print:break-inside-avoid",
+        "flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 md:p-5 print:break-inside-avoid",
         className,
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="font-semibold">{title}</h3>
-          {description && <p className="text-xs text-muted-foreground">{description}</p>}
+          <h3 className="font-heading text-lg leading-snug font-medium">{title}</h3>
+          {description && <p className="text-sm text-muted-foreground">{description}</p>}
         </div>
         {action}
       </div>
@@ -62,9 +62,9 @@ export function BarList({
               )}
             </span>
           </div>
-          <div className="h-2 rounded-full bg-muted" aria-hidden>
+          <div className="h-1.5 rounded-sm bg-muted" aria-hidden>
             <div
-              className="h-full rounded-full bg-chart-1"
+              className="h-full rounded-sm bg-chart-1"
               style={{ width: `${max ? Math.max((row.value / max) * 100, 2) : 0}%` }}
             />
           </div>
@@ -76,7 +76,7 @@ export function BarList({
 
 export function EmptyNote({ children }: { children: ReactNode }) {
   return (
-    <p className="flex min-h-32 items-center justify-center rounded-lg bg-surface-muted px-4 text-center text-sm text-muted-foreground">
+    <p className="flex min-h-32 items-center justify-center rounded-md bg-muted px-4 text-center text-sm text-muted-foreground">
       {children}
     </p>
   );

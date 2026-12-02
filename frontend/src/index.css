@@ -104,11 +104,13 @@
   --danger: #b4372f;
   --info: #2b6ca3;
 
-  /* Grafik: hijau, sage, abu hangat (periode lalu), pasir. */
+  /* Grafik (divalidasi dataviz: CVD dan normal-vision lulus; chroma hijau brand rendah,
+     jadi metode bayar selalu ditemani label dan tabel): hijau, sage, abu hangat
+     (periode lalu), emas. */
   --chart-1: #2f6b57;
-  --chart-2: #8fb9a8;
+  --chart-2: #72c3a4;
   --chart-3: #a39c90;
-  --chart-4: #c9b27c;
+  --chart-4: #dda343;
 }
 
 @layer base {
