@@ -55,6 +55,12 @@ BEGIN
     RAISE EXCEPTION 'Duplicate invoice was accepted';
   EXCEPTION WHEN unique_violation THEN NULL;
   END;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgname = 'immutable_customer_transaction_items' AND tgenabled = 'O'
+  ) THEN
+    RAISE EXCEPTION 'Transaction item ledger trigger is not enabled';
+  END IF;
 END;
 $$;
 ROLLBACK;

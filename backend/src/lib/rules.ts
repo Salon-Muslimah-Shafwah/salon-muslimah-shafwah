@@ -7,6 +7,8 @@ export class DomainError extends Error {
   }
 }
 export type Actor = { id: bigint; role: "OWNER" };
+/** SCRUM-19 R-02: komisi paket flat 10% (asumsi kerja, sama dengan frontend kasir). */
+export const PACKAGE_COMMISSION_PERCENT = 10;
 export const operations = ["OWNER"];
 export function allow(actor: Actor | null, roles: readonly string[]) {
   if (!actor) throw new DomainError("Silakan masuk terlebih dahulu.", 401);

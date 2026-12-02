@@ -1475,6 +1475,12 @@
                 "employeeId": {
                   "type": "string",
                   "pattern": "^[1-9]\\d{0,18}$"
+                },
+                "commissionPercent": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
                 }
               },
               "required": [
@@ -1484,7 +1490,8 @@
                 "treatmentType",
                 "treatmentId",
                 "treatmentPackageId",
-                "employeeId"
+                "employeeId",
+                "commissionPercent"
               ]
             }
           }
@@ -1679,6 +1686,12 @@
                       "employeeId": {
                         "type": "string",
                         "pattern": "^[1-9]\\d{0,18}$"
+                      },
+                      "commissionPercent": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
                       }
                     },
                     "required": [
@@ -1688,7 +1701,8 @@
                       "treatmentType",
                       "treatmentId",
                       "treatmentPackageId",
-                      "employeeId"
+                      "employeeId",
+                      "commissionPercent"
                     ]
                   }
                 }

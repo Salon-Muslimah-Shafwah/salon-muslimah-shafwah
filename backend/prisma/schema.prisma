@@ -464,6 +464,8 @@ model CustomerTransactionItem {
   transaction        CustomerTransaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
   employeeId         BigInt              @map("employee_id")
   staff              Staff               @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  /// Persen komisi stylist yang berlaku saat transaksi; NULL = menu belum bertarif (perlu review).
+  commissionPercent  Float?              @map("commission_percent") @db.DoublePrecision
 
   @@index([transactionId], map: "customer_transaction_item_transaction_idx")
   @@map("customer_transaction_item")
