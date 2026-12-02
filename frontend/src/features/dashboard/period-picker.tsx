@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { PRESETS, type Preset, type Range } from "./period";
 
 const segment =
-  "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-[4px] px-3 md:h-10 text-sm font-medium whitespace-nowrap transition-colors duration-150";
+  "inline-flex h-11 flex-1 shrink-0 items-center justify-center gap-1.5 rounded-[4px] px-2 sm:flex-none sm:px-3 md:h-10 text-sm font-medium whitespace-nowrap transition-colors duration-150";
 const segmentState = (selected: boolean) =>
   selected
     ? "bg-primary-soft text-primary"
