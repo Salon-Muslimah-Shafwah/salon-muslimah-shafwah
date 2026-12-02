@@ -15,6 +15,7 @@ import {
   type Actor,
 } from "../lib/rules.js";
 import type { saleSchema, historySchema } from "../lib/validation.js";
+import { lockOpenAppointment } from "./appointments.js";
 
 export const saleInclude = {
   items: { include: { treatment: true, package: true, staff: true } },
@@ -66,6 +67,8 @@ export async function createSale(actor: Actor, data: z.infer<typeof saleSchema>)
         employeeId = BigInt(data.employeeId);
       await tx.$queryRaw`SELECT id FROM customer WHERE id = ${customerId} FOR UPDATE`;
       await tx.customer.findUniqueOrThrow({ where: { id: customerId } });
+      const appointmentId = data.appointmentId ? BigInt(data.appointmentId) : null;
+      if (appointmentId) await lockOpenAppointment(tx, appointmentId);
       const staffIds = [...new Set([employeeId, ...data.items.map((v) => BigInt(v.employeeId))])];
       const staff = await tx.staff.findMany({ where: { id: { in: staffIds }, active: true } });
       if (staff.length !== staffIds.length)
@@ -156,6 +159,11 @@ export async function createSale(actor: Actor, data: z.infer<typeof saleSchema>)
           items: { create: items },
         },
       });
+      if (appointmentId)
+        await tx.appointment.update({
+          where: { id: appointmentId },
+          data: { status: "DONE", transactionId: sale.id, updatedAt: now },
+        });
       if (voucherId)
         await tx.memberVoucher.update({
           where: { id: voucherId },

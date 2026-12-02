@@ -10,6 +10,38 @@ export type Actor = { id: bigint; role: "OWNER" };
 /** SCRUM-19 R-02: komisi paket flat 10% (asumsi kerja, sama dengan frontend kasir). */
 export const PACKAGE_COMMISSION_PERCENT = 10;
 export const operations = ["OWNER"];
+/**
+ * Slot jam formulir reservasi publik (SCRUM-51). Asumsi kerja: jam buka belum dikonfirmasi Owner.
+ * Kasir boleh mencatat jam lain (kelipatan 15 menit) untuk reservasi dari WhatsApp/telepon.
+ */
+export const APPOINTMENT_SLOTS = [
+  "09:00",
+  "10:00",
+  "11:00",
+  "12:00",
+  "13:00",
+  "14:00",
+  "15:00",
+  "16:00",
+] as const;
+/** Formulir publik menerima tanggal hari ini sampai +30 hari (WIB). */
+export const APPOINTMENT_MAX_DAYS = 30;
+/** Batas reservasi aktif (Baru/Dikonfirmasi, hari ini ke depan) per nomor WhatsApp. */
+export const APPOINTMENT_ACTIVE_LIMIT = 3;
+/** "+62 812-3456-789", "62812…", "812…" → "0812…". */
+export function normalizePhone(value: string) {
+  const digits = value.replace(/\D/g, "");
+  if (digits.startsWith("62")) return `0${digits.slice(2)}`;
+  if (digits.startsWith("8")) return `0${digits}`;
+  return digits;
+}
+/** Tambah hari ke tanggal kalender YYYY-MM-DD. */
+export function addDays(day: string, days: number) {
+  return new Date(new Date(`${day}T00:00:00Z`).getTime() + days * 86400000)
+    .toISOString()
+    .slice(0, 10);
+}
+
 export function allow(actor: Actor | null, roles: readonly string[]) {
   if (!actor) throw new DomainError("Silakan masuk terlebih dahulu.", 401);
   if (!roles.includes(actor.role)) throw new DomainError("Anda tidak memiliki akses.", 403);

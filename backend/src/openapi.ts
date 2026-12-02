@@ -55,6 +55,35 @@ const sale = z.object({
     }),
   ),
 });
+const appointment = z.object({
+  id,
+  code: z.string().describe("RSV-0001, dibentuk dari id"),
+  customerName: z.string(),
+  phoneNumber: z.string().describe("Format 08…"),
+  customerId: id.nullable().describe("Member dengan nomor yang sama, bila tepat satu"),
+  customer: z.object({ id, name: z.string() }).nullable(),
+  date: z.iso.date(),
+  time: z.string().describe("HH:MM jam dinding WIB"),
+  staffId: id.nullable().describe("null = stylist bebas"),
+  staff: z.object({ id, name: z.string() }).nullable(),
+  notes: nullableText,
+  source: z.enum(["FORM", "CHATBOT", "WHATSAPP", "GOOGLE_MAPS", "PHONE"]),
+  status: z.enum(["NEW", "CONFIRMED", "DONE", "CANCELLED"]),
+  cancelReason: nullableText,
+  transactionId: id.nullable(),
+  transaction: z.object({ id, date, actualPrice: z.number() }).nullable(),
+  createdAt: date,
+  items: z.array(
+    z.object({
+      treatmentType: z.enum(["SINGLE", "PACKAGE"]),
+      refId: id,
+      title: z.string(),
+      priceType: nullableText,
+      prices: z.array(z.number()).nullable(),
+      active: z.boolean(),
+    }),
+  ),
+});
 const paged = (row: z.ZodType) =>
   z.object({
     data: z.array(row),
@@ -83,6 +112,9 @@ const inputs = {
   PayrollPaymentInput: v.payrollPaymentSchema,
   VoucherTemplateInput: v.voucherTemplateSchema,
   IssueVoucherInput: v.issueVoucherSchema,
+  PublicAppointmentInput: v.publicAppointmentSchema,
+  StaffAppointmentInput: v.staffAppointmentSchema,
+  AppointmentStatusInput: v.appointmentStatusSchema,
 };
 const outputs = {
   Error: z.object({ message: z.string() }),
@@ -94,6 +126,7 @@ const outputs = {
   Sale: sale,
   CustomerPage: paged(customer),
   SalePage: paged(sale),
+  Appointment: appointment,
 };
 const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
 const array = (name: string) => ({ type: "array", items: ref(name) });
@@ -157,7 +190,7 @@ export const openapi = {
     title: "Shafwah POS API",
     version: "2.0.0",
     description:
-      "Skema shafwah_be sesuai kamus data PDF, dengan employee diganti admin tunggal. Login username/password bcrypt; tidak ada registrasi akun. Staf dan pelanggan tidak dapat login. ID bigint dikirim sebagai string; uang berupa angka Rupiah hingga dua desimal. Timestamp operasional disimpan sebagai waktu lokal WIB tanpa zona di PostgreSQL, dikirim dengan +07:00; tanggal kalender YYYY-MM-DD. Mutasi wajib JSON maksimal 20.000 byte dan Origin yang diizinkan. API reservasi, produk, poin, tier dan refund lama sudah dilepas karena tidak ada pada skema PDF. Laporan historis hanya mendukung agregasi tanggal, bukan jam/retensi/keranjang.",
+      "Skema shafwah_be sesuai kamus data PDF, dengan employee diganti admin tunggal. Login username/password bcrypt; tidak ada registrasi akun. Staf dan pelanggan tidak dapat login. ID bigint dikirim sebagai string; uang berupa angka Rupiah hingga dua desimal. Timestamp operasional disimpan sebagai waktu lokal WIB tanpa zona di PostgreSQL, dikirim dengan +07:00; tanggal kalender YYYY-MM-DD. Mutasi wajib JSON maksimal 20.000 byte dan Origin yang diizinkan. API reservasi lama (Reservation), produk, poin, tier dan refund sudah dilepas karena tidak ada pada skema PDF; reservasi janji temu v2 memakai tabel appointment (/appointments dan /public/appointments). Laporan historis hanya mendukung agregasi tanggal, bukan jam/retensi/keranjang.",
   },
   servers: [{ url: "/" }],
   security: [{ cookieAuth: [] }],
@@ -278,10 +311,63 @@ export const openapi = {
       post: op("Catat transaksi secara atomik", ref("Sale"), {
         input: "SaleInput",
         description:
-          "employeeId header/item merujuk staff.id, bukan admin. Harga divalidasi dari katalog. Satu item = satu pekerjaan, tanpa quantity. requestKey UUID wajib untuk retry; payload berbeda dengan key sama ditolak. Voucher dikunci dan dipakai sekali. TRANSFER/QRIS memerlukan verified:true. visitCount dan totalVisitCount bertambah sekali per transaksi.",
+          "employeeId header/item merujuk staff.id, bukan admin. Harga divalidasi dari katalog. Satu item = satu pekerjaan, tanpa quantity. requestKey UUID wajib untuk retry; payload berbeda dengan key sama ditolak. Voucher dikunci dan dipakai sekali. TRANSFER/QRIS memerlukan verified:true. visitCount dan totalVisitCount bertambah sekali per transaksi. appointmentId opsional: reservasi NEW/CONFIRMED dikunci lalu ditandai DONE dengan transactionId; reservasi yang sudah selesai/dibatalkan ditolak 409.",
       }),
     },
     "/api/v1/sales/{id}": { get: op("Detail transaksi", ref("Sale"), { parameters: [pathId] }) },
+    "/api/v1/public/appointment-options": {
+      get: op("Pilihan formulir reservasi publik", object, {
+        public: true,
+        description:
+          "Kategori yang punya menu aktif, menu aktif (tanpa tarif komisi), paket aktif beserta isi, stylist aktif (id dan nama saja), slot jam, `today`/`now` (WIB) dan `lastDate` (hari ini + 30).",
+      }),
+    },
+    "/api/v1/public/appointments": {
+      post: op("Kirim reservasi dari formulir publik/chatbot", object, {
+        input: "PublicAppointmentInput",
+        public: true,
+        description:
+          "Tanpa login; tetap wajib JSON dan Origin yang diizinkan. Status NEW sampai kasir mengonfirmasi. Rate limit 10 kiriman per IP per 15 menit (429). Tanggal hari ini sampai +30 hari, jam salah satu slot dan belum lewat. Maksimal 3 reservasi aktif per nomor; tanggal+jam yang sama dari nomor yang sama ditolak (409). Respons hanya ringkasan: kode RSV, nama, tanggal, jam, status, nama stylist, judul layanan.",
+      }),
+    },
+    "/api/v1/appointments": {
+      get: op("Reservasi satu tanggal", object, {
+        parameters: [{ in: "query", name: "date", schema: { type: "string", format: "date" } }],
+        description:
+          "Default hari ini (WIB). `appointments` (Appointment[], urut jam), `counts` per status, `perStaff` (tanpa yang dibatalkan; staffId null = bebas) dan `pendingNew` (jumlah reservasi NEW hari ini ke depan + tanggal terdekat).",
+      }),
+      post: op("Catat reservasi dari WhatsApp/Google Maps/telepon", ref("Appointment"), {
+        input: "StaffAppointmentInput",
+        description:
+          "Langsung CONFIRMED. Tanggal hari ini sampai +90 hari, jam kelipatan 15 menit.",
+      }),
+    },
+    "/api/v1/appointments/calendar": {
+      get: op("Jumlah reservasi per hari dalam sebulan", object, {
+        parameters: [
+          {
+            in: "query",
+            name: "month",
+            required: true,
+            schema: { type: "string", pattern: "^\\d{4}-(0[1-9]|1[0-2])$" },
+          },
+        ],
+        description: "`days`: { date, total (tanpa dibatalkan), newCount }.",
+      }),
+    },
+    "/api/v1/appointments/{id}": {
+      get: op("Detail reservasi (isian otomatis Kasir)", ref("Appointment"), {
+        parameters: [pathId],
+      }),
+    },
+    "/api/v1/appointments/{id}/status": {
+      patch: op("Konfirmasi atau batalkan reservasi", ref("Appointment"), {
+        input: "AppointmentStatusInput",
+        parameters: [pathId],
+        description:
+          "NEW → CONFIRMED, NEW/CONFIRMED → CANCELLED (alasan wajib). Mengirim status yang sama tidak mengubah apa pun. DONE hanya lewat POST /sales dengan appointmentId.",
+      }),
+    },
     "/api/v1/staff": {
       get: op("Staf tanpa akun login", array("Staff")),
       post: op("Tambah staf", ref("Staff"), { input: "StaffInput" }),

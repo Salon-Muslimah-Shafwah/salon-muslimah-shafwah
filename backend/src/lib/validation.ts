@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { jakartaParts } from "./rules.js";
+import { APPOINTMENT_SLOTS, jakartaParts, normalizePhone } from "./rules.js";
 z.config(z.locales.id());
 export const idSchema = z
   .string()
@@ -80,6 +80,8 @@ export const saleSchema = z
     verified: z.boolean().default(false),
     notes,
     voucherId: idSchema.optional(),
+    /** Reservasi yang dilayani transaksi ini; ditandai Selesai saat transaksi tersimpan. */
+    appointmentId: idSchema.optional(),
     items: z
       .array(
         z.discriminatedUnion("treatmentType", [
@@ -98,6 +100,59 @@ export const saleSchema = z
     (v) => v.paymentMethod === "CASH" || v.verified,
     "Pembayaran transfer/QRIS harus diverifikasi.",
   );
+const whatsapp = z
+  .string()
+  .trim()
+  .max(32)
+  .transform(normalizePhone)
+  .refine((v) => /^08\d{8,12}$/.test(v), "Nomor WhatsApp belum valid.");
+const appointmentItems = z
+  .array(
+    z.union([
+      z.strictObject({ treatmentId: idSchema }),
+      z.strictObject({ treatmentPackageId: idSchema }),
+    ]),
+  )
+  .min(1, "Pilih minimal 1 layanan.")
+  .max(10, "Maksimal 10 layanan per reservasi.")
+  .refine(
+    (v) =>
+      new Set(v.map((i) => ("treatmentId" in i ? `t${i.treatmentId}` : `p${i.treatmentPackageId}`)))
+        .size === v.length,
+    "Layanan tidak boleh berulang.",
+  );
+const appointment = {
+  customerName: z.string().trim().min(1, "Isi nama lengkap.").max(100),
+  phoneNumber: whatsapp,
+  date: day,
+  staffId: idSchema.nullable().optional(),
+  notes: z.string().trim().max(500).nullable().optional(),
+  items: appointmentItems,
+};
+/** Formulir publik /janji-temu dan chatbot: jam harus salah satu slot. */
+export const publicAppointmentSchema = z.strictObject({
+  ...appointment,
+  time: z.enum(APPOINTMENT_SLOTS, "Pilih jam yang tersedia."),
+  source: z.enum(["FORM", "CHATBOT"]).default("FORM"),
+  consent: z.literal(true, "Setujui penggunaan data untuk keperluan reservasi."),
+});
+/** Dicatat kasir dari WhatsApp, Google Maps atau telepon: jam bebas kelipatan 15 menit. */
+export const staffAppointmentSchema = z.strictObject({
+  ...appointment,
+  time: z
+    .string()
+    .regex(/^(0[7-9]|1\d|20):(00|15|30|45)$/, "Jam antara 07.00–20.45, kelipatan 15 menit."),
+  source: z.enum(["WHATSAPP", "GOOGLE_MAPS", "PHONE"]),
+});
+export const appointmentStatusSchema = z.discriminatedUnion("status", [
+  z.strictObject({ status: z.literal("CONFIRMED") }),
+  z.strictObject({
+    status: z.literal("CANCELLED"),
+    reason: z.string().trim().min(1, "Isi alasan pembatalan.").max(500),
+  }),
+]);
+export const appointmentDaySchema = z.strictObject({ date: day.optional() });
+export const appointmentMonthSchema = z.strictObject({ month });
 export const pageSchema = z.strictObject({
   page: z.coerce.number().int().min(1).max(100000).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),

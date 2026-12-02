@@ -42,6 +42,16 @@ import { listTemplates, saveTemplate, issueVoucher, listVouchers } from "./servi
 import { listAuditLog } from "./services/audit.js";
 import { commissions, exportCommissions, exportTransactions, report } from "./services/reports.js";
 import { insights } from "./services/insights.js";
+import {
+  appointmentCalendar,
+  createPublicAppointment,
+  createStaffAppointment,
+  getAppointment,
+  listAppointments,
+  publicAppointmentOptions,
+  setAppointmentStatus,
+} from "./services/appointments.js";
+import { rateLimit } from "./rate-limit.js";
 
 export const api = Router();
 api.get(
@@ -150,6 +160,47 @@ api.get(
 api.post(
   "/sales",
   route(async (r) => createSale(await requireActor(r), input(r, v.saleSchema))),
+);
+// Reservasi janji temu (SCRUM-51). Dua endpoint publik untuk formulir /janji-temu dan chatbot.
+api.get(
+  "/public/appointment-options",
+  route(() => publicAppointmentOptions()),
+);
+api.post(
+  "/public/appointments",
+  route(async (r) => {
+    // Dihitung sebelum validasi supaya kiriman tidak valid pun ikut dibatasi.
+    await rateLimit(`appointment:${r.ip ?? "unknown"}`, 10);
+    return createPublicAppointment(input(r, v.publicAppointmentSchema));
+  }),
+);
+api.get(
+  "/appointments",
+  route(async (r) =>
+    listAppointments(await requireActor(r), v.appointmentDaySchema.parse(r.query)),
+  ),
+);
+api.get(
+  "/appointments/calendar",
+  route(async (r) =>
+    appointmentCalendar(await requireActor(r), v.appointmentMonthSchema.parse(r.query)),
+  ),
+);
+api.get(
+  "/appointments/:id",
+  route(async (r) => getAppointment(await requireActor(r), resourceId(r))),
+);
+api.post(
+  "/appointments",
+  route(async (r) =>
+    createStaffAppointment(await requireActor(r), input(r, v.staffAppointmentSchema)),
+  ),
+);
+api.patch(
+  "/appointments/:id/status",
+  route(async (r) =>
+    setAppointmentStatus(await requireActor(r), resourceId(r), input(r, v.appointmentStatusSchema)),
+  ),
 );
 api.get(
   "/staff",
