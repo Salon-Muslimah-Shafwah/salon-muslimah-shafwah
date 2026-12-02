@@ -2,15 +2,22 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
   Cake,
+  CalendarCheck,
+  ChartColumn,
   ChevronRight,
   CircleAlert,
+  Clock,
   MapPin,
   Pencil,
   Phone,
   ShoppingBag,
   Ticket,
+  Wallet,
 } from "lucide-react";
+import { StatCard } from "@/components/stat-card";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { UserAvatar } from "@/components/user-avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { paymentLabel } from "@/features/kasir/payment";
 import { saleDateParts } from "@/features/kasir/receipt";
@@ -91,13 +98,12 @@ function MemberDetail({
           <span className="truncate text-foreground">{customer.name}</span>
         </nav>
 
-        <section className="flex flex-col gap-4 md:flex-row md:items-end">
-          <div className="min-w-0 flex-1 space-y-2">
+        <section className="flex flex-col gap-4 rounded-xl border bg-card p-4 shadow-card md:flex-row md:items-center md:p-5">
+          <UserAvatar name={customer.name} size="lg" className="hidden sm:inline-flex" />
+          <div className="min-w-0 flex-1 space-y-1.5">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h2 className="font-heading text-3xl font-medium md:text-4xl">{customer.name}</h2>
-              <span className="rounded-[4px] bg-muted px-1.5 py-0.5 text-xs font-medium">
-                Member
-              </span>
+              <h2 className="text-2xl font-bold tracking-tight">{customer.name}</h2>
+              <Badge variant="success">Member</Badge>
               <BirthdayBadge customer={customer} today={today} />
             </div>
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
@@ -129,12 +135,34 @@ function MemberDetail({
           </div>
         </section>
 
-        <dl className="grid grid-cols-2 gap-y-4 border-y py-4 lg:grid-cols-4 lg:divide-x">
-          <Stat label="Total Kunjungan" value={String(customer.totalVisitCount)} />
-          <Stat label="Total Belanja" value={formatRupiah(stats.totalSpent)} />
-          <Stat label="Rata-rata per Kunjungan" value={formatRupiah(stats.average)} />
-          <Stat label="Kunjungan Terakhir" value={lastVisitLabel(customer)} />
-        </dl>
+        <section aria-label="Statistik member" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <StatCard
+            label="Total kunjungan"
+            value={customer.totalVisitCount}
+            icon={CalendarCheck}
+            tone="green"
+          />
+          <StatCard
+            label="Total belanja"
+            value={formatRupiah(stats.totalSpent)}
+            title={formatRupiah(stats.totalSpent)}
+            icon={Wallet}
+            tone="blue"
+          />
+          <StatCard
+            label="Rata-rata per kunjungan"
+            value={formatRupiah(stats.average)}
+            title={formatRupiah(stats.average)}
+            icon={ChartColumn}
+            tone="amber"
+          />
+          <StatCard
+            label="Kunjungan terakhir"
+            value={lastVisitLabel(customer)}
+            icon={Clock}
+            tone="violet"
+          />
+        </section>
         {!history.complete && (
           <p className="text-xs text-muted-foreground">
             Statistik dihitung dari {history.items.length} item terbaru dari {history.total}.
@@ -142,8 +170,11 @@ function MemberDetail({
         )}
 
         <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
-          <section aria-labelledby="history-title" className="rounded-lg border bg-card">
-            <h3 id="history-title" className="border-b px-5 py-4 font-heading text-lg font-medium">
+          <section
+            aria-labelledby="history-title"
+            className="rounded-xl border bg-card shadow-card"
+          >
+            <h3 id="history-title" className="border-b px-5 py-3.5 text-base font-semibold">
               Riwayat Kunjungan
             </h3>
             {visits.length ? (
@@ -168,11 +199,11 @@ function MemberDetail({
                           </li>
                         ))}
                       </ul>
-                      <p className="flex flex-wrap gap-2 text-xs">
-                        <Chip>{paymentLabel(visit.method)}</Chip>
-                        {visit.source && <Chip>{visit.source}</Chip>}
+                      <p className="flex flex-wrap gap-2">
+                        <Badge variant="secondary">{paymentLabel(visit.method)}</Badge>
+                        {visit.source && <Badge variant="info">{visit.source}</Badge>}
                         {visit.discount > 0 && (
-                          <Chip pink>Voucher − {formatRupiah(visit.discount)}</Chip>
+                          <Badge variant="birthday">Voucher − {formatRupiah(visit.discount)}</Badge>
                         )}
                         <span className="sr-only">Tanggal {date}</span>
                       </p>
@@ -187,7 +218,7 @@ function MemberDetail({
             )}
           </section>
 
-          <div className="divide-y self-start rounded-lg border bg-card">
+          <div className="space-y-5 self-start">
             <SideCard title="Menu Favorit">
               <RankList items={stats.favoriteMenus} unit="x" empty="Belum ada data." />
             </SideCard>
@@ -226,34 +257,12 @@ function MemberDetail({
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="pr-4 lg:px-6 lg:first:pl-0">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 font-heading text-xl font-semibold tabular md:text-2xl">{value}</dd>
-    </div>
-  );
-}
-
-function Chip({ children, pink }: { children: ReactNode; pink?: boolean }) {
-  return (
-    <span
-      className={cn(
-        "rounded-[4px] px-1.5 py-0.5 font-medium",
-        pink ? "bg-brand-pink-soft text-brand-pink" : "bg-muted text-muted-foreground",
-      )}
-    >
-      {children}
-    </span>
-  );
-}
-
 /** Satu bagian di panel samping (Menu Favorit, Stylist Langganan, Voucher). */
 function SideCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="p-5">
-      <h3 className="mb-3 font-heading text-lg font-medium">{title}</h3>
-      {children}
+    <section className="rounded-xl border bg-card shadow-card">
+      <h3 className="border-b px-5 py-3.5 text-base font-semibold">{title}</h3>
+      <div className="p-5">{children}</div>
     </section>
   );
 }
@@ -283,9 +292,9 @@ function RankList({
             </span>
           </p>
           {bars && (
-            <span className="block h-1.5 rounded-sm bg-muted">
+            <span className="block h-2 rounded-full bg-muted">
               <span
-                className="block h-full rounded-sm bg-primary"
+                className="block h-full rounded-full bg-primary"
                 style={{ width: `${(item.count / max) * 100}%` }}
               />
             </span>
@@ -320,14 +329,9 @@ function VoucherRow({ voucher }: { voucher: MemberVoucher }) {
           {active ? `berlaku s/d ${formatDate(voucher.expiresAt)}` : statusLabel[voucher.status]}
         </span>
       </span>
-      <span
-        className={cn(
-          "shrink-0 rounded-[4px] px-1.5 py-0.5 text-xs font-medium",
-          active ? "bg-brand-pink-soft text-brand-pink" : "bg-muted text-muted-foreground",
-        )}
-      >
+      <Badge variant={active ? "birthday" : "secondary"} className="shrink-0">
         {statusLabel[voucher.status]}
-      </span>
+      </Badge>
     </li>
   );
 }
@@ -340,15 +344,15 @@ function DetailSkeleton() {
       className="mx-auto max-w-6xl space-y-5 px-4 py-5 md:px-6"
     >
       <Skeleton className="h-4 w-40" />
-      <Skeleton className="h-16 w-full" />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Skeleton className="h-24 w-full rounded-xl" />
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {Array.from({ length: 4 }, (_, index) => (
-          <Skeleton key={index} className="h-20" />
+          <Skeleton key={index} className="h-32 rounded-xl" />
         ))}
       </div>
       <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
-        <Skeleton className="h-80" />
-        <Skeleton className="h-80" />
+        <Skeleton className="h-80 rounded-xl" />
+        <Skeleton className="h-80 rounded-xl" />
       </div>
     </div>
   );
