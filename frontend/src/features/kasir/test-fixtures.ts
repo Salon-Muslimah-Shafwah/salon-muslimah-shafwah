@@ -39,6 +39,7 @@ function item(id: string, price: number, t: Treatment, s: Staff): SaleItem {
     treatmentId: t.id,
     treatmentPackageId: null,
     employeeId: s.id,
+    commissionPercent: t.staffCommissionValue,
     treatment: t,
     package: null,
     staff: s,

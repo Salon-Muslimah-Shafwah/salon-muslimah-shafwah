@@ -81,6 +81,8 @@ export interface SaleItem {
   treatmentPackageId: Id | null;
   /** Stylist pelaksana (staff.id). */
   employeeId: Id;
+  /** Persen komisi yang dibekukan saat transaksi; null = menu belum bertarif. */
+  commissionPercent: number | null;
   treatment: Treatment | null;
   package: Omit<TreatmentPackage, "items"> | null;
   staff: Staff;
