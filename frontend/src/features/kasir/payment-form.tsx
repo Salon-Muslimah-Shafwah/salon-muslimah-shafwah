@@ -225,7 +225,7 @@ export function PaymentForm({
                 Menyimpan transaksi…
               </>
             ) : (
-              "Simpan & Cetak Struk"
+              "Simpan Pembayaran"
             )}
           </Button>
         </div>
