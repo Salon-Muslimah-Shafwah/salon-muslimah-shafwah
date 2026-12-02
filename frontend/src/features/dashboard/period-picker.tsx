@@ -4,11 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { cn } from "@/lib/utils";
 import { PRESETS, type Preset, type Range } from "./period";
 
-const chip =
-  "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors";
+/** Di HP tiap pilihan melebar rata supaya kelima pilihan muat. */
+const segment = (selected: boolean) =>
+  segmentedItem(selected, "flex-1 px-1.5 sm:flex-none sm:px-3");
 
 export function PeriodPicker({
   preset,
@@ -28,26 +30,20 @@ export function PeriodPicker({
   const invalid = !draft.from || !draft.to || draft.from > draft.to;
 
   return (
-    <div
-      role="group"
-      aria-label="Periode"
-      className="-mx-4 flex gap-1 overflow-x-auto px-4 scrollbar-none md:mx-0 md:inline-flex md:rounded-lg md:border md:bg-card md:p-1 md:px-1"
-    >
+    <div role="group" aria-label="Periode" className={cn(segmentedGroup, "md:inline-flex")}>
       {PRESETS.filter((p) => p.id !== "custom").map((p) => (
         <button
           key={p.id}
           type="button"
           aria-pressed={preset === p.id}
           onClick={() => onPreset(p.id as Exclude<Preset, "custom">)}
-          className={cn(
-            chip,
-            "border md:border-0",
-            preset === p.id
-              ? "border-primary bg-primary text-primary-foreground"
-              : "bg-card text-muted-foreground hover:bg-muted hover:text-foreground",
-          )}
+          className={segment(preset === p.id)}
         >
-          {p.label}
+          {/* Di HP label dipendekkan ("Minggu ini" → "Minggu") supaya kelima pilihan muat. */}
+          <span className="sm:hidden">
+            {p.id === "today" ? p.label : p.label.replace(/ ini$/, "")}
+          </span>
+          <span className="hidden sm:inline">{p.label}</span>
         </button>
       ))}
       <Popover
@@ -61,13 +57,7 @@ export function PeriodPicker({
           <button
             type="button"
             aria-pressed={preset === "custom"}
-            className={cn(
-              chip,
-              "border md:border-0",
-              preset === "custom"
-                ? "border-primary bg-primary text-primary-foreground"
-                : "bg-card text-muted-foreground hover:bg-muted hover:text-foreground",
-            )}
+            className={segment(preset === "custom")}
           >
             <CalendarRange className="size-4" aria-hidden />
             Custom

@@ -47,12 +47,3 @@ export function maskPhone(phone: string) {
   if (digits.length < 8) return phone;
   return `${digits.slice(0, 4)}-****-${digits.slice(-4)}`;
 }
-
-export function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
-}

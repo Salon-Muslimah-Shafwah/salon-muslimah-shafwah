@@ -1,17 +1,38 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { cn } from "@/lib/utils";
 import type { Category } from "@/types/api";
 import { MenuTile } from "./menu-tile";
 import { PACKAGE_GROUP, type MenuItem } from "./pricing";
 
 const ALL = "semua";
-const groupColors = ["var(--chart-1)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
 
 function shortTitle(title: string) {
   return title.replace(/^Perawatan\s+/i, "");
+}
+
+function TileGrid({
+  items,
+  counts,
+  onSelect,
+}: {
+  items: MenuItem[];
+  counts: Map<string, number>;
+  onSelect: (item: MenuItem) => void;
+}) {
+  return (
+    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]">
+      {items.map((item) => (
+        <li key={item.key} className="grid">
+          <MenuTile item={item} count={counts.get(item.key) ?? 0} onSelect={onSelect} />
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export function CatalogPanel({
@@ -28,6 +49,7 @@ export function CatalogPanel({
   const [group, setGroup] = useState(ALL);
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
+  const headingId = useId();
 
   const groups = useMemo(() => {
     const sizes = new Map<string, number>();
@@ -36,25 +58,31 @@ export function CatalogPanel({
     const list = categories
       .filter((category) => used.has(category.id))
       .sort((a, b) => (sizes.get(b.id) ?? 0) - (sizes.get(a.id) ?? 0))
-      .map((category, index) => ({
-        id: category.id,
-        label: shortTitle(category.title),
-        color: groupColors[index % groupColors.length],
-      }));
-    if (used.has(PACKAGE_GROUP))
-      list.push({ id: PACKAGE_GROUP, label: "Paket", color: "var(--brand-pink)" });
+      .map((category) => ({ id: category.id, label: shortTitle(category.title) }));
+    if (used.has(PACKAGE_GROUP)) list.push({ id: PACKAGE_GROUP, label: "Paket" });
     return list;
   }, [menu, categories]);
-  const colorOf = useMemo(
-    () => new Map(groups.map((item) => [item.id, item.color] as const)),
-    [groups],
-  );
 
   const term = query.trim().toLowerCase();
   // Pencarian mencakup semua kategori supaya kasir tidak perlu pindah tab dulu.
   const visible = menu.filter((item) =>
     term ? item.title.toLowerCase().includes(term) : group === ALL || item.group === group,
   );
+
+  // Tab "Semua" dan hasil pencarian mencakup banyak kategori: tampilkan per kategori,
+  // urutannya sama dengan tab. Menu yang kategorinya tidak dikenal masuk "Lainnya".
+  const grouped = Boolean(term) || group === ALL;
+  const known = new Set(groups.map((g) => g.id));
+  const sections = grouped
+    ? [
+        ...groups.map((g) => ({ ...g, items: visible.filter((item) => item.group === g.id) })),
+        {
+          id: "lainnya",
+          label: "Lainnya",
+          items: visible.filter((item) => !known.has(item.group)),
+        },
+      ].filter((section) => section.items.length > 0)
+    : [];
 
   // Pintasan "/" untuk fokus ke pencarian menu (desktop).
   useEffect(() => {
@@ -74,7 +102,7 @@ export function CatalogPanel({
 
   return (
     <section aria-label="Katalog menu" className="flex min-w-0 flex-1 flex-col lg:min-h-0">
-      <div className="sticky top-0 z-10 space-y-3 bg-background px-4 pt-4 pb-3 md:px-6">
+      <div className="sticky top-0 z-10 space-y-2 bg-background px-4 pt-4 pb-3 md:px-6">
         <div className="relative">
           <Search
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
@@ -108,12 +136,9 @@ export function CatalogPanel({
         <div
           role="group"
           aria-label="Kategori menu"
-          className={cn(
-            "-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none md:-mx-6 md:px-6",
-            term && "opacity-50",
-          )}
+          className={cn(segmentedGroup, "w-fit", term && "opacity-50")}
         >
-          {[{ id: ALL, label: "Semua", color: "" }, ...groups].map((chip) => {
+          {[{ id: ALL, label: "Semua" }, ...groups].map((chip) => {
             const selected = !term && chip.id === group;
             return (
               <button
@@ -124,20 +149,8 @@ export function CatalogPanel({
                   setGroup(chip.id);
                   setQuery("");
                 }}
-                className={cn(
-                  "flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors",
-                  selected
-                    ? "border-primary/30 bg-primary-soft text-primary"
-                    : "bg-card hover:border-primary/40",
-                )}
+                className={segmentedItem(selected)}
               >
-                {chip.color && (
-                  <span
-                    aria-hidden
-                    className="size-2 rounded-full"
-                    style={{ background: chip.color }}
-                  />
-                )}
                 {chip.label}
               </button>
             );
@@ -146,22 +159,29 @@ export function CatalogPanel({
       </div>
 
       <div className="px-4 pb-6 md:px-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-        {visible.length ? (
-          <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4">
-            {visible.map((item) => (
-              <li key={item.key} className="grid">
-                <MenuTile
-                  item={item}
-                  color={colorOf.get(item.group) ?? "var(--muted-foreground)"}
-                  count={counts.get(item.key) ?? 0}
-                  onSelect={onSelect}
-                />
-              </li>
+        {visible.length && grouped ? (
+          <div className="space-y-6 pt-1">
+            {sections.map((section) => (
+              <section key={section.id} aria-labelledby={`${headingId}-${section.id}`}>
+                <div className="mb-3 flex items-center gap-2">
+                  <h2
+                    id={`${headingId}-${section.id}`}
+                    className="text-base leading-snug font-semibold"
+                  >
+                    {section.label}
+                  </h2>
+                  <Badge variant="secondary" className="tabular">
+                    {section.items.length} menu
+                  </Badge>
+                </div>
+                <TileGrid items={section.items} counts={counts} onSelect={onSelect} />
+              </section>
             ))}
-          </ul>
+          </div>
+        ) : visible.length ? (
+          <TileGrid items={visible} counts={counts} onSelect={onSelect} />
         ) : (
-          <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card px-6 py-12 text-center">
-            <Search className="size-8 text-muted-foreground" aria-hidden />
+          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-12 shadow-card text-center">
             {term ? (
               <>
                 <p className="text-muted-foreground">Menu “{query.trim()}” tidak ditemukan.</p>

@@ -28,11 +28,11 @@ export function PriceOptions({
             aria-pressed={selected}
             onClick={() => onChange(price)}
             className={cn(
-              "rounded-lg border font-medium tabular transition-colors",
+              "rounded-md border font-medium tabular transition-colors duration-150",
               size === "lg" ? "h-12 min-w-28 px-4" : "h-9 px-3 text-sm",
               selected
                 ? "border-primary bg-primary-soft text-primary"
-                : "bg-card hover:border-primary/40",
+                : "bg-card hover:border-foreground/30",
             )}
           >
             {formatRupiah(price)}

@@ -7,7 +7,7 @@ export function ReceiptPaper({ lines, className }: { lines: string[]; className?
     <figure
       aria-label="Pratinjau struk"
       className={cn(
-        "receipt-paper mx-auto w-fit bg-white px-3 pt-4 pb-6 text-foreground shadow-sm ring-1 ring-border",
+        "receipt-paper mx-auto w-fit bg-white px-3 pt-4 pb-6 text-foreground ring-1 ring-border",
         className,
       )}
     >

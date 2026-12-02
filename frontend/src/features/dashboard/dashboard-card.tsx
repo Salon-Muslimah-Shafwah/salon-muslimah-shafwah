@@ -19,18 +19,18 @@ export function DashboardCard({
     <section
       aria-label={title}
       className={cn(
-        "flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4 md:p-5 print:break-inside-avoid",
+        "flex min-w-0 flex-col rounded-xl border bg-card shadow-card print:break-inside-avoid",
         className,
       )}
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b px-4 py-3.5 md:px-5 print:py-2.5">
         <div className="min-w-0">
-          <h3 className="font-semibold">{title}</h3>
+          <h3 className="text-base leading-snug font-semibold">{title}</h3>
           {description && <p className="text-xs text-muted-foreground">{description}</p>}
         </div>
         {action}
       </div>
-      {children}
+      <div className="flex flex-1 flex-col gap-4 p-4 md:p-5 print:gap-3 print:p-4">{children}</div>
     </section>
   );
 }
@@ -50,7 +50,7 @@ export function BarList({
 }) {
   const max = Math.max(...rows.map((row) => row.value), 0);
   return (
-    <ol className="space-y-3">
+    <ol className="space-y-3 print:space-y-2">
       {rows.map((row) => (
         <li key={row.key} className="space-y-1.5" title={row.title}>
           <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -76,7 +76,7 @@ export function BarList({
 
 export function EmptyNote({ children }: { children: ReactNode }) {
   return (
-    <p className="flex min-h-32 items-center justify-center rounded-lg bg-surface-muted px-4 text-center text-sm text-muted-foreground">
+    <p className="flex min-h-32 items-center justify-center rounded-lg bg-muted px-4 text-center text-sm text-muted-foreground">
       {children}
     </p>
   );

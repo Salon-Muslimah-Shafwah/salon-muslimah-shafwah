@@ -2,16 +2,22 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
   Cake,
+  CalendarCheck,
+  ChartColumn,
   ChevronRight,
   CircleAlert,
+  Clock,
   MapPin,
   Pencil,
   Phone,
   ShoppingBag,
   Ticket,
+  Wallet,
 } from "lucide-react";
-import { UserAvatar } from "@/components/layout/user-avatar";
+import { StatCard } from "@/components/stat-card";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { UserAvatar } from "@/components/user-avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { paymentLabel } from "@/features/kasir/payment";
 import { saleDateParts } from "@/features/kasir/receipt";
@@ -82,21 +88,22 @@ function MemberDetail({
           aria-label="Breadcrumb"
           className="flex items-center gap-1.5 text-sm text-muted-foreground"
         >
-          <Link to="/member" className="hover:text-foreground">
+          <Link
+            to="/member"
+            className="-my-3 inline-flex min-h-11 items-center hover:text-foreground"
+          >
             Member
           </Link>
           <ChevronRight className="size-3.5" aria-hidden />
           <span className="truncate text-foreground">{customer.name}</span>
         </nav>
 
-        <section className="flex flex-col gap-4 rounded-xl border bg-card p-5 md:flex-row md:items-center">
-          <UserAvatar name={customer.name} className="size-16 text-xl" />
+        <section className="flex flex-col gap-4 rounded-xl border bg-card p-4 shadow-card md:flex-row md:items-center md:p-5">
+          <UserAvatar name={customer.name} size="lg" className="hidden sm:inline-flex" />
           <div className="min-w-0 flex-1 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-xl font-semibold md:text-2xl">{customer.name}</h2>
-              <span className="rounded-full bg-brand-pink-soft px-2 py-0.5 text-xs font-medium text-brand-pink-hover">
-                Member
-              </span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h2 className="text-2xl font-bold tracking-tight">{customer.name}</h2>
+              <Badge variant="success">Member</Badge>
               <BirthdayBadge customer={customer} today={today} />
             </div>
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
@@ -128,12 +135,34 @@ function MemberDetail({
           </div>
         </section>
 
-        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Stat label="Total Kunjungan" value={String(customer.totalVisitCount)} />
-          <Stat label="Total Belanja" value={formatRupiah(stats.totalSpent)} />
-          <Stat label="Rata-rata per Kunjungan" value={formatRupiah(stats.average)} />
-          <Stat label="Kunjungan Terakhir" value={lastVisitLabel(customer)} />
-        </dl>
+        <section aria-label="Statistik member" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <StatCard
+            label="Total kunjungan"
+            value={customer.totalVisitCount}
+            icon={CalendarCheck}
+            tone="green"
+          />
+          <StatCard
+            label="Total belanja"
+            value={formatRupiah(stats.totalSpent)}
+            title={formatRupiah(stats.totalSpent)}
+            icon={Wallet}
+            tone="blue"
+          />
+          <StatCard
+            label="Rata-rata per kunjungan"
+            value={formatRupiah(stats.average)}
+            title={formatRupiah(stats.average)}
+            icon={ChartColumn}
+            tone="amber"
+          />
+          <StatCard
+            label="Kunjungan terakhir"
+            value={lastVisitLabel(customer)}
+            icon={Clock}
+            tone="violet"
+          />
+        </section>
         {!history.complete && (
           <p className="text-xs text-muted-foreground">
             Statistik dihitung dari {history.items.length} item terbaru dari {history.total}.
@@ -141,8 +170,11 @@ function MemberDetail({
         )}
 
         <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
-          <section aria-labelledby="history-title" className="rounded-xl border bg-card">
-            <h3 id="history-title" className="border-b px-5 py-4 font-semibold">
+          <section
+            aria-labelledby="history-title"
+            className="rounded-xl border bg-card shadow-card"
+          >
+            <h3 id="history-title" className="border-b px-5 py-3.5 text-base font-semibold">
               Riwayat Kunjungan
             </h3>
             {visits.length ? (
@@ -167,11 +199,11 @@ function MemberDetail({
                           </li>
                         ))}
                       </ul>
-                      <p className="flex flex-wrap gap-2 text-xs">
-                        <Chip>{paymentLabel(visit.method)}</Chip>
-                        {visit.source && <Chip>{visit.source}</Chip>}
+                      <p className="flex flex-wrap gap-2">
+                        <Badge variant="secondary">{paymentLabel(visit.method)}</Badge>
+                        {visit.source && <Badge variant="info">{visit.source}</Badge>}
                         {visit.discount > 0 && (
-                          <Chip pink>Voucher − {formatRupiah(visit.discount)}</Chip>
+                          <Badge variant="birthday">Voucher − {formatRupiah(visit.discount)}</Badge>
                         )}
                         <span className="sr-only">Tanggal {date}</span>
                       </p>
@@ -186,14 +218,14 @@ function MemberDetail({
             )}
           </section>
 
-          <div className="space-y-5">
+          <div className="space-y-5 self-start">
             <SideCard title="Menu Favorit">
               <RankList items={stats.favoriteMenus} unit="x" empty="Belum ada data." />
             </SideCard>
             <SideCard title="Stylist Langganan">
               <RankList items={stats.favoriteStylists} unit=" kunjungan" empty="Belum ada data." />
             </SideCard>
-            <SideCard title="Voucher" pink>
+            <SideCard title="Voucher">
               {vouchers.length ? (
                 <ul className="space-y-3">
                   {vouchers.map((voucher) => (
@@ -208,7 +240,7 @@ function MemberDetail({
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-20 border-t bg-card/95 px-4 py-3 backdrop-blur md:hidden">
+      <div className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-20 border-t bg-card px-4 py-3 md:hidden">
         <Button size="pos" className="w-full" onClick={startTransaction}>
           <ShoppingBag />
           Buat Transaksi
@@ -225,46 +257,12 @@ function MemberDetail({
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+/** Satu bagian di panel samping (Menu Favorit, Stylist Langganan, Voucher). */
+function SideCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="rounded-xl border bg-card px-4 py-3">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 text-lg font-bold tabular md:text-2xl">{value}</dd>
-    </div>
-  );
-}
-
-function Chip({ children, pink }: { children: ReactNode; pink?: boolean }) {
-  return (
-    <span
-      className={cn(
-        "rounded-full px-2 py-0.5 font-medium",
-        pink ? "bg-brand-pink-soft text-brand-pink-hover" : "bg-muted text-muted-foreground",
-      )}
-    >
-      {children}
-    </span>
-  );
-}
-
-function SideCard({
-  title,
-  pink,
-  children,
-}: {
-  title: string;
-  pink?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <section
-      className={cn(
-        "rounded-xl border bg-card p-5",
-        pink && "border-brand-pink/30 bg-brand-pink-soft/50",
-      )}
-    >
-      <h3 className="mb-3 font-semibold">{title}</h3>
-      {children}
+    <section className="rounded-xl border bg-card shadow-card">
+      <h3 className="border-b px-5 py-3.5 text-base font-semibold">{title}</h3>
+      <div className="p-5">{children}</div>
     </section>
   );
 }
@@ -280,6 +278,8 @@ function RankList({
 }) {
   if (!items.length) return <p className="text-sm text-muted-foreground">{empty}</p>;
   const max = items[0].count;
+  // Bar baru berarti kalau ada pembanding: satu item cukup nama + jumlah.
+  const bars = items.length > 1;
   return (
     <ul className="space-y-3">
       {items.map((item) => (
@@ -291,12 +291,14 @@ function RankList({
               {unit}
             </span>
           </p>
-          <span className="block h-1.5 rounded-full bg-muted">
-            <span
-              className="block h-full rounded-full bg-primary"
-              style={{ width: `${(item.count / max) * 100}%` }}
-            />
-          </span>
+          {bars && (
+            <span className="block h-2 rounded-full bg-muted">
+              <span
+                className="block h-full rounded-full bg-primary"
+                style={{ width: `${(item.count / max) * 100}%` }}
+              />
+            </span>
+          )}
         </li>
       ))}
     </ul>
@@ -313,7 +315,7 @@ function VoucherRow({ voucher }: { voucher: MemberVoucher }) {
       <Ticket
         className={cn(
           "mt-0.5 size-4 shrink-0",
-          active ? "text-brand-pink-hover" : "text-muted-foreground",
+          active ? "text-brand-pink" : "text-muted-foreground",
         )}
         aria-hidden
       />
@@ -327,14 +329,9 @@ function VoucherRow({ voucher }: { voucher: MemberVoucher }) {
           {active ? `berlaku s/d ${formatDate(voucher.expiresAt)}` : statusLabel[voucher.status]}
         </span>
       </span>
-      <span
-        className={cn(
-          "shrink-0 rounded-full px-2 py-0.5 text-xs font-medium",
-          active ? "bg-card text-brand-pink-hover" : "bg-muted text-muted-foreground",
-        )}
-      >
+      <Badge variant={active ? "birthday" : "secondary"} className="shrink-0">
         {statusLabel[voucher.status]}
-      </span>
+      </Badge>
     </li>
   );
 }
@@ -347,15 +344,15 @@ function DetailSkeleton() {
       className="mx-auto max-w-6xl space-y-5 px-4 py-5 md:px-6"
     >
       <Skeleton className="h-4 w-40" />
-      <Skeleton className="h-28 w-full" />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Skeleton className="h-24 w-full rounded-xl" />
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {Array.from({ length: 4 }, (_, index) => (
-          <Skeleton key={index} className="h-20" />
+          <Skeleton key={index} className="h-32 rounded-xl" />
         ))}
       </div>
       <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
-        <Skeleton className="h-80" />
-        <Skeleton className="h-80" />
+        <Skeleton className="h-80 rounded-xl" />
+        <Skeleton className="h-80 rounded-xl" />
       </div>
     </div>
   );

@@ -1,27 +1,55 @@
-import { Flower2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+/** Daun dengan tulang daun terpotong (evenodd). Sama dengan public/favicon.svg. */
+export const LEAF_PATH = "M3 21C3 10 10 3 21 3c0 11-7 18-18 18z M6.3 18.4 15.9 8.6l.5.5-9.6 9.8z";
 
 export function BrandMark({ className }: { className?: string }) {
   return (
-    <span
-      className={cn(
-        "inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground",
-        className,
-      )}
+    <svg
+      viewBox="0 0 24 24"
+      className={cn("size-7 shrink-0 text-primary", className)}
+      fill="currentColor"
       aria-hidden
     >
-      <Flower2 className="size-5" />
-    </span>
+      <path d={LEAF_PATH} fillRule="evenodd" />
+    </svg>
   );
 }
 
-export function Wordmark({ className }: { className?: string }) {
+/** Logo teks: daun + "Shafwah" (Fraunces) dengan "Salon Muslimah" di bawahnya. */
+export function Wordmark({
+  className,
+  inverse = false,
+  size = "md",
+}: {
+  className?: string;
+  /** Untuk pita hijau di halaman login. */
+  inverse?: boolean;
+  size?: "md" | "lg";
+}) {
   return (
     <span className={cn("flex items-center gap-2.5", className)}>
-      <BrandMark />
-      <span className="leading-tight">
-        <span className="block text-lg font-bold text-primary">Shafwah</span>
-        <span className="block text-xs text-muted-foreground">Salon Muslimah</span>
+      <BrandMark
+        className={cn(size === "lg" ? "size-10" : "size-7", inverse && "text-primary-foreground")}
+      />
+      <span className="leading-none">
+        <span
+          className={cn(
+            "block font-brand font-semibold",
+            size === "lg" ? "text-4xl" : "text-[22px]",
+            inverse ? "text-primary-foreground" : "text-foreground",
+          )}
+        >
+          Shafwah
+        </span>
+        <span
+          className={cn(
+            "mt-1 block text-xs",
+            inverse ? "text-primary-foreground/85" : "text-muted-foreground",
+          )}
+        >
+          Salon Muslimah
+        </span>
       </span>
     </span>
   );

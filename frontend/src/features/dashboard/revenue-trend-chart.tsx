@@ -1,5 +1,6 @@
+import { useId } from "react";
 import {
-  Area,
+  Bar,
   CartesianGrid,
   ComposedChart,
   Line,
@@ -35,7 +36,24 @@ function TrendTooltip({
   );
 }
 
-function LegendItem({ dashed, color, label }: { dashed?: boolean; color: string; label: string }) {
+function LegendItem({
+  dashed,
+  bar,
+  color,
+  label,
+}: {
+  dashed?: boolean;
+  bar?: boolean;
+  color: string;
+  label: string;
+}) {
+  if (bar)
+    return (
+      <span className="inline-flex items-center gap-1.5">
+        <span className="size-2.5 rounded-full" style={{ background: color }} aria-hidden />
+        {label}
+      </span>
+    );
   return (
     <span className="inline-flex items-center gap-1.5">
       <svg width="16" height="4" aria-hidden>
@@ -66,6 +84,7 @@ export function RevenueTrendChart({
   className?: string;
 }) {
   const showPrevious = granularity === "day";
+  const gradientId = `omzet-${useId().replace(/:/g, "")}`;
   return (
     <DashboardCard
       className={className}
@@ -73,7 +92,7 @@ export function RevenueTrendChart({
       description={granularity === "month" ? "Rentang panjang dikelompokkan per bulan." : undefined}
       action={
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
-          <LegendItem color="var(--chart-1)" label={currentLabel} />
+          <LegendItem bar color="var(--chart-1)" label={currentLabel} />
           {showPrevious && <LegendItem dashed color="var(--chart-3)" label="Periode lalu" />}
         </div>
       }
@@ -86,32 +105,40 @@ export function RevenueTrendChart({
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
             <defs>
-              <linearGradient id="omzet-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.18} />
-                <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0} />
+              {/* Satu-satunya gradien di aplikasi: isian batang omzet, hijau pekat ke pudar. */}
+              <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.95} />
+                <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0.45} />
               </linearGradient>
             </defs>
-            <CartesianGrid vertical={false} stroke="var(--border)" />
+            <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
             <XAxis
               dataKey="label"
               tickLine={false}
               axisLine={false}
-              tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+              tick={{ fontSize: 13, fill: "var(--muted-foreground)" }}
               interval="preserveStartEnd"
-              minTickGap={18}
+              minTickGap={24}
             />
             <YAxis
-              width={78}
+              width={84}
               tickLine={false}
               axisLine={false}
-              tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+              tick={{ fontSize: 13, fill: "var(--muted-foreground)" }}
               tickFormatter={(value: number) => formatCompactRupiah(value)}
             />
             <Tooltip
-              cursor={{ stroke: "var(--muted-foreground)", strokeDasharray: "3 3" }}
+              cursor={{ fill: "var(--muted)", opacity: 0.8 }}
               content={({ active, payload }) => (
                 <TrendTooltip active={active} payload={payload} showPrevious={showPrevious} />
               )}
+            />
+            <Bar
+              dataKey="omzet"
+              fill={`url(#${gradientId})`}
+              radius={[4, 4, 0, 0]}
+              maxBarSize={28}
+              isAnimationActive={false}
             />
             {showPrevious && (
               <Line
@@ -125,39 +152,9 @@ export function RevenueTrendChart({
                 isAnimationActive={false}
               />
             )}
-            <Area
-              type="monotone"
-              dataKey="omzet"
-              stroke="var(--chart-1)"
-              strokeWidth={2}
-              fill="url(#omzet-fill)"
-              isAnimationActive={false}
-              activeDot={{ r: 4, stroke: "var(--card)", strokeWidth: 2, fill: "var(--chart-1)" }}
-              dot={(props: { cx?: number; cy?: number; index?: number; payload?: TrendPoint }) =>
-                props.payload?.weekend && props.cx !== undefined && props.cy !== undefined ? (
-                  <circle
-                    key={props.index}
-                    cx={props.cx}
-                    cy={props.cy}
-                    r={3}
-                    fill="var(--chart-2)"
-                    stroke="var(--card)"
-                    strokeWidth={2}
-                  />
-                ) : (
-                  <g key={props.index} />
-                )
-              }
-            />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-      {showPrevious && (
-        <p className="-mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-          <span className="inline-block size-2 rounded-full bg-chart-2" aria-hidden />
-          Titik pink menandai Sabtu–Minggu.
-        </p>
-      )}
       <table className="sr-only">
         <caption>Omzet per {granularity === "day" ? "hari" : "bulan"}</caption>
         <thead>

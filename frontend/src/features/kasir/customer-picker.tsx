@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { ChevronsUpDown, LoaderCircle, Search, UserPlus } from "lucide-react";
+import { ChevronsUpDown, LoaderCircle, Search, User, UserPlus } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import {
   Command,
   CommandEmpty,
@@ -9,7 +10,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { UserAvatar } from "@/components/layout/user-avatar";
+import { UserAvatar } from "@/components/user-avatar";
 import { errorMessage } from "@/lib/errors";
 import { formatDate, maskPhone } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -80,20 +81,29 @@ export function CustomerPicker({
           aria-label={value ? `Pelanggan: ${value.name}. Ganti pelanggan` : "Pilih pelanggan"}
           aria-invalid={invalid || undefined}
           className={cn(
-            "flex min-h-14 w-full items-center gap-3 rounded-xl border bg-card px-3 py-2 text-left transition-colors hover:border-primary/40 aria-invalid:border-destructive",
+            "flex min-h-14 w-full items-center gap-3 rounded-xl border bg-card px-3 py-2 text-left shadow-xs transition-colors duration-150 hover:bg-muted/50 aria-invalid:border-destructive",
             className,
           )}
         >
           {value ? (
             <>
-              <UserAvatar name={value.name} />
+              {isGeneral(value) ? (
+                <span
+                  aria-hidden
+                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
+                >
+                  <User className="size-4" />
+                </span>
+              ) : (
+                <UserAvatar name={value.name} />
+              )}
               <span className="min-w-0 flex-1 leading-tight">
                 <span className="flex items-center gap-2">
                   <span className="truncate font-semibold">{value.name}</span>
                   {!isGeneral(value) && (
-                    <span className="shrink-0 rounded-full bg-brand-pink-soft px-2 py-0.5 text-xs font-medium text-brand-pink-hover">
+                    <Badge variant="success" className="shrink-0">
                       Member
-                    </span>
+                    </Badge>
                   )}
                 </span>
                 <span className="mt-0.5 block truncate text-xs text-muted-foreground">
@@ -142,7 +152,7 @@ export function CustomerPicker({
                       onSelect={() => choose(customer)}
                       className="gap-3 py-2"
                     >
-                      <UserAvatar name={customer.name} className="size-8 text-xs" />
+                      <UserAvatar name={customer.name} size="sm" />
                       <span className="min-w-0 leading-tight">
                         <span className="block truncate font-medium">{customer.name}</span>
                         <span className="block truncate text-xs text-muted-foreground">

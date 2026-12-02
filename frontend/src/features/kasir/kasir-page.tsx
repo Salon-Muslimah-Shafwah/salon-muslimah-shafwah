@@ -165,8 +165,8 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
             {cart.voucher && <span className="text-brand-pink-hover"> · voucher dipakai</span>}
           </p>
           <Button
-            size="sm"
-            className="bg-brand-pink-hover text-white hover:bg-brand-pink-hover/90"
+            variant="outline"
+            className="h-10 border-brand-pink/40 text-brand-pink hover:border-brand-pink md:h-9"
             onClick={() => setBirthdayOpen(true)}
           >
             {cart.voucher ? "Lihat voucher" : "Gunakan voucher"}
@@ -261,12 +261,12 @@ function KasirSkeleton() {
           <Skeleton className="h-10 w-full" />
           <div className="flex gap-2">
             {Array.from({ length: 5 }, (_, i) => (
-              <Skeleton key={i} className="h-10 w-24 rounded-full" />
+              <Skeleton key={i} className="h-10 w-24" />
             ))}
           </div>
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]">
             {Array.from({ length: 12 }, (_, i) => (
-              <Skeleton key={i} className="h-20" />
+              <Skeleton key={i} className="h-20 rounded-xl" />
             ))}
           </div>
         </div>

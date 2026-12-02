@@ -1,5 +1,5 @@
 import { useSearchParams } from "react-router";
-import { CircleAlert, FileDown, History, Inbox } from "lucide-react";
+import { CircleAlert, FileDown, History } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAdmin } from "@/features/auth/session";
@@ -11,7 +11,7 @@ import { getInsights, getReport } from "./api";
 import { BarList, DashboardCard, EmptyNote } from "./dashboard-card";
 import { InsightPanel } from "./insight-panel";
 import { KpiTiles } from "./kpi-tiles";
-import { PaymentDonut } from "./payment-donut";
+import { PaymentMix } from "./payment-mix";
 import { PeriodPicker } from "./period-picker";
 import {
   monthRange,
@@ -47,11 +47,12 @@ async function printReport() {
 function LoadingState() {
   return (
     <div className="space-y-4" aria-label="Memuat dashboard">
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-28 rounded-xl" />
+          <Skeleton key={i} className="h-32 rounded-xl" />
         ))}
       </div>
+      <Skeleton className="h-48 rounded-xl" />
       <div className="grid gap-4 lg:grid-cols-3">
         <Skeleton className="h-80 rounded-xl lg:col-span-2" />
         <Skeleton className="h-80 rounded-xl" />
@@ -75,41 +76,40 @@ export function DashboardPage() {
   return (
     <div className="h-full overflow-y-auto print:h-auto print:overflow-visible">
       <style>{"@media print { @page { size: A4 landscape; margin: 10mm; } }"}</style>
-      <div className="dashboard-print-root mx-auto max-w-7xl space-y-4 px-4 py-5 pb-28 md:space-y-5 md:px-6 md:pb-8 print:p-0">
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="mr-auto min-w-0">
-            <h2 className="text-xl font-semibold md:text-2xl">
-              Assalamu'alaikum, {admin.name} <span aria-hidden>👋</span>
+      <div className="dashboard-print-root mx-auto max-w-7xl space-y-4 px-4 py-5 pb-28 md:space-y-5 md:px-6 md:pb-8 print:space-y-3 print:p-0">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+          <div className="min-w-0">
+            <p className="text-sm text-muted-foreground">Assalamu'alaikum, {admin.name}</p>
+            <h2 className="mt-1 text-2xl font-bold tracking-tight tabular md:text-[1.75rem]">
+              {rangeLabel(range)}
             </h2>
-            <p className="text-sm text-muted-foreground">
-              Ringkasan bisnis Salon Shafwah · <span className="tabular">{rangeLabel(range)}</span>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Ringkasan bisnis Salon Shafwah · {SYNTHETIC_NOTICE}
             </p>
-            <span className="mt-1.5 inline-flex rounded-full bg-surface-muted px-2.5 py-0.5 text-xs text-muted-foreground">
-              {SYNTHETIC_NOTICE}
-            </span>
           </div>
-          <Button variant="outline" className="print:hidden" onClick={() => void printReport()}>
-            <FileDown data-icon="inline-start" />
-            Unduh Laporan (PDF)
-          </Button>
-        </div>
-
-        <div className="print:hidden">
-          <PeriodPicker
-            key={key}
-            preset={preset}
-            range={range}
-            today={today}
-            onPreset={(next) => choose(next)}
-            onCustom={(next) => choose("custom", next)}
-          />
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-3 md:w-auto print:hidden">
+            <div className="w-full min-w-0 md:w-auto">
+              <PeriodPicker
+                key={key}
+                preset={preset}
+                range={range}
+                today={today}
+                onPreset={(next) => choose(next)}
+                onCustom={(next) => choose("custom", next)}
+              />
+            </div>
+            <Button variant="outline" onClick={() => void printReport()}>
+              <FileDown data-icon="inline-start" />
+              Unduh PDF
+            </Button>
+          </div>
         </div>
 
         {report.state.status === "loading" && <LoadingState />}
 
         {report.state.status === "error" && (
-          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center">
-            <CircleAlert className="size-8 text-danger" aria-hidden />
+          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 shadow-card text-center">
+            <CircleAlert className="size-6 text-danger" aria-hidden />
             <p className="text-sm">Laporan gagal dimuat. {report.state.message}</p>
             <Button variant="outline" onClick={report.retry}>
               Coba lagi
@@ -135,7 +135,6 @@ export function DashboardPage() {
                   summary={data.summary}
                   previous={data.previousSummary}
                   previousLabel={previousLabel}
-                  points={trend.points}
                 />
                 <p className="-mt-1 text-xs text-muted-foreground md:-mt-2">
                   Perubahan dibanding periode sebelumnya dengan panjang sama ({previousLabel}).
@@ -144,8 +143,7 @@ export function DashboardPage() {
                 <InsightPanel state={insights.state} onRetry={insights.retry} />
 
                 {empty ? (
-                  <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center">
-                    <Inbox className="size-8 text-muted-foreground" aria-hidden />
+                  <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 shadow-card text-center">
                     <p className="font-medium">Belum ada transaksi pada {rangeLabel(range)}.</p>
                     {latest ? (
                       <Button onClick={() => choose("custom", latest)}>
@@ -167,7 +165,7 @@ export function DashboardPage() {
                         granularity={trend.granularity}
                         currentLabel={rangeLabel(range)}
                       />
-                      <PaymentDonut payments={data.payments} />
+                      <PaymentMix payments={data.payments} />
                     </div>
                     <div className="grid gap-4 lg:grid-cols-2 print:grid-cols-2">
                       <DashboardCard

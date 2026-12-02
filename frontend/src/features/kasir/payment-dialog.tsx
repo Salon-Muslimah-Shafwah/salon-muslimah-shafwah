@@ -110,7 +110,7 @@ export function PaymentDialog({
         showCloseButton={!saving}
         className={cn(
           "flex flex-col gap-0 p-0",
-          success ? "rounded-none data-[side=bottom]:h-dvh" : "max-h-[92dvh] rounded-t-2xl",
+          success ? "rounded-none data-[side=bottom]:h-dvh" : "max-h-[92dvh] rounded-t-lg",
         )}
       >
         {!success && <div aria-hidden className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-border" />}

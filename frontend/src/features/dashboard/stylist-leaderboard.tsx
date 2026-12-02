@@ -1,5 +1,6 @@
+import { CircleAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { UserAvatar } from "@/components/layout/user-avatar";
+import { UserAvatar } from "@/components/user-avatar";
 import { formatRupiah } from "@/lib/format";
 import type { Report } from "@/types/api";
 import { DashboardCard, EmptyNote } from "./dashboard-card";
@@ -48,26 +49,31 @@ export function StylistLeaderboard({
             <tbody>
               {staff.map((s, index) => (
                 <tr key={s.id} className="border-b last:border-0">
-                  <td className="py-2.5 pl-4 text-muted-foreground tabular md:pl-0">{index + 1}</td>
-                  <td className="py-2.5">
-                    <span className="flex min-w-0 items-center gap-2.5">
-                      <UserAvatar name={s.nama} className="size-8 text-xs" />
-                      <span className="truncate font-medium">{s.nama}</span>
-                      {s.perluReview > 0 && (
-                        <Badge
-                          variant="destructive"
-                          title="Ada menu tanpa tarif komisi (dihitung Rp 0)"
-                        >
-                          {s.perluReview} perlu review
-                        </Badge>
-                      )}
+                  <td className="py-3 print:py-1.5 pl-4 text-muted-foreground tabular md:pl-0">
+                    {index + 1}
+                  </td>
+                  <td className="py-3 print:py-1.5">
+                    <span className="flex min-w-0 items-center gap-3">
+                      <UserAvatar name={s.nama} size="sm" />
+                      <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+                        <span className="truncate font-medium">{s.nama}</span>
+                        {s.perluReview > 0 && (
+                          <Badge
+                            variant="warning"
+                            title="Ada menu tanpa tarif komisi (dihitung Rp 0)"
+                          >
+                            <CircleAlert aria-hidden />
+                            {s.perluReview} perlu review
+                          </Badge>
+                        )}
+                      </span>
                     </span>
                   </td>
-                  <td className="hidden py-2.5 text-right tabular sm:table-cell print:table-cell">
+                  <td className="hidden py-3 print:py-1.5 text-right tabular sm:table-cell print:table-cell">
                     {s.item}
                   </td>
-                  <td className="py-2.5 text-right tabular">{formatRupiah(s.omzet)}</td>
-                  <td className="py-2.5 pr-4 text-right font-medium tabular md:pr-0">
+                  <td className="py-3 print:py-1.5 text-right tabular">{formatRupiah(s.omzet)}</td>
+                  <td className="py-3 print:py-1.5 pr-4 text-right font-medium tabular md:pr-0">
                     {formatRupiah(s.komisi)}
                   </td>
                 </tr>

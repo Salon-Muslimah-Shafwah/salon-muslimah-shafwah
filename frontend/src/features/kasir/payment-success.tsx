@@ -34,40 +34,47 @@ export function PaymentSuccess({
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 md:px-6">
         <div className="grid gap-6 md:grid-cols-[1fr_auto]">
           <div className="space-y-5">
-            <div className="flex items-center gap-4">
-              <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-success/15 text-success">
-                <Check className="size-7" strokeWidth={3} aria-hidden />
-              </span>
-              <div>
-                <h2 className="text-lg font-semibold md:text-xl">Transaksi berhasil disimpan</h2>
-                <p className="text-sm text-muted-foreground tabular">
-                  {receiptNumber(sale)} · {time} · {paymentLabel(sale.paymentMethod)}
-                </p>
-              </div>
+            <div>
+              <h2 className="flex items-center gap-2 font-heading text-2xl font-semibold">
+                <Check className="size-6 shrink-0 text-success" strokeWidth={2.5} aria-hidden />
+                Transaksi berhasil disimpan
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground tabular">
+                {receiptNumber(sale)} · {time} · {paymentLabel(sale.paymentMethod)}
+              </p>
             </div>
 
-            <dl className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl bg-surface-muted px-4 py-3">
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-y py-4 sm:flex sm:flex-wrap sm:divide-x">
+              <div className="sm:pr-6">
                 <dt className="text-xs text-muted-foreground">Total dibayar</dt>
-                <dd className="text-xl font-bold tabular">{formatRupiah(sale.actualPrice)}</dd>
+                <dd className="font-heading text-2xl font-bold tracking-tight tabular">
+                  {formatRupiah(sale.actualPrice)}
+                </dd>
               </div>
               {sale.voucherDiscountAmount > 0 && (
-                <div className="rounded-xl bg-brand-pink-soft px-4 py-3 text-brand-pink-hover">
-                  <dt className="text-xs">{sale.usedVouchers[0]?.snapshotName ?? "Voucher"}</dt>
-                  <dd className="text-xl font-bold tabular">
+                <div className="sm:px-6">
+                  <dt className="text-xs text-brand-pink">
+                    {sale.usedVouchers[0]?.snapshotName ?? "Voucher"}
+                  </dt>
+                  <dd className="font-heading text-2xl font-bold tracking-tight text-brand-pink tabular">
                     − {formatRupiah(sale.voucherDiscountAmount)}
                   </dd>
                 </div>
               )}
               {change !== null && (
-                <div className="rounded-xl bg-primary-soft px-4 py-3 text-primary">
-                  <dt className="text-xs">Kembalian</dt>
-                  <dd className="text-xl font-bold tabular">{formatRupiah(change)}</dd>
+                <div className="sm:px-6">
+                  <dt className="text-xs text-muted-foreground">Kembalian</dt>
+                  <dd className="font-heading text-2xl font-bold tracking-tight tabular">
+                    {formatRupiah(change)}
+                  </dd>
                 </div>
               )}
             </dl>
 
-            <section aria-labelledby="commission-title" className="rounded-xl border">
+            <section
+              aria-labelledby="commission-title"
+              className="rounded-xl border bg-card shadow-card"
+            >
               <header className="border-b px-4 py-3">
                 <h3 id="commission-title" className="text-sm font-semibold">
                   Komisi stylist
@@ -85,7 +92,7 @@ export function PaymentSuccess({
                       {line.provisional && " · tarif sementara"}
                     </span>
                     {line.needsReview ? (
-                      <span className="rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-foreground">
+                      <span className="rounded-md bg-tone-amber-soft px-1.5 py-0.5 text-xs font-medium text-warning">
                         Perlu review
                       </span>
                     ) : (
@@ -109,7 +116,7 @@ export function PaymentSuccess({
 
           <div className="space-y-3">
             <details className="group md:hidden">
-              <summary className="flex h-11 cursor-pointer list-none items-center justify-between rounded-lg border px-4 text-sm font-medium">
+              <summary className="flex h-11 cursor-pointer list-none items-center justify-between rounded-md border bg-card px-4 text-sm font-medium">
                 Lihat Struk
                 <ChevronDown
                   className="size-4 transition-transform group-open:rotate-180"

@@ -1,3 +1,4 @@
+import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { cn } from "@/lib/utils";
 import { visitSources, type VisitSource } from "./cart";
 
@@ -22,28 +23,25 @@ export function SourceChips({
     <div
       role="group"
       aria-label="Sumber kunjungan"
-      className={cn("flex items-center gap-2 overflow-x-auto scrollbar-none", className)}
+      className={cn("flex items-center gap-3 overflow-x-auto scrollbar-none", className)}
     >
-      <span className="shrink-0 text-sm text-muted-foreground">Sumber:</span>
-      {visitSources.map((source) => {
-        const selected = source === value;
-        return (
-          <button
-            key={source}
-            type="button"
-            aria-pressed={selected}
-            onClick={() => onChange(source)}
-            className={cn(
-              "h-9 shrink-0 rounded-full border px-3.5 text-sm font-medium whitespace-nowrap transition-colors",
-              selected
-                ? "border-primary/30 bg-primary-soft text-primary"
-                : "bg-card text-foreground hover:border-primary/40",
-            )}
-          >
-            {labels[source]}
-          </button>
-        );
-      })}
+      <span className="shrink-0 text-sm text-muted-foreground">Sumber</span>
+      <span className={cn(segmentedGroup, "shrink-0")}>
+        {visitSources.map((source) => {
+          const selected = source === value;
+          return (
+            <button
+              key={source}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => onChange(source)}
+              className={segmentedItem(selected)}
+            >
+              {labels[source]}
+            </button>
+          );
+        })}
+      </span>
     </div>
   );
 }

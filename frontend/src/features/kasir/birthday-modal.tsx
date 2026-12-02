@@ -127,11 +127,11 @@ function BirthdayContent({
 
   return (
     <div className="space-y-5">
-      <header className="-mx-4 -mt-1 flex flex-col items-center gap-2 bg-linear-to-b from-brand-pink-soft to-transparent px-4 pt-4 pb-2 text-center md:-mx-6 md:-mt-6 md:rounded-t-xl md:pt-7">
-        <span className="flex size-14 items-center justify-center rounded-full bg-card text-brand-pink-hover shadow-xs">
-          <Cake className="size-7" aria-hidden />
-        </span>
-        <h2 className="text-lg font-semibold md:text-xl">Selamat Ulang Tahun, {customer.name}!</h2>
+      <header className="flex flex-col items-center gap-2 pt-2 text-center">
+        <Cake className="size-7 text-brand-pink" aria-hidden />
+        <h2 className="font-heading text-2xl font-semibold">
+          Selamat ulang tahun, {customer.name}
+        </h2>
         <p className="text-sm text-muted-foreground">
           {customer.birthDate &&
             `Ulang tahun ${formatBirthday(customer.birthDate, true)} (${birthdayRelative(offset)})`}
@@ -193,12 +193,12 @@ function BirthdayContent({
                     <strong className="tabular">
                       {formatRupiah(subtotal - estimate.discount)}
                     </strong>{" "}
-                    <span className="text-brand-pink-hover">
+                    <span className="text-brand-pink">
                       (hemat {formatRupiah(estimate.discount)})
                     </span>
                   </p>
                 ) : (
-                  <p className="flex items-start gap-2 rounded-lg bg-warning/15 px-3 py-2 text-sm">
+                  <p className="flex items-start gap-2 rounded-md bg-warning/10 px-3 py-2 text-sm">
                     <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
                     {lines.length
                       ? `${!estimate.ok ? estimate.reason : ""} Voucher tetap bisa dipasang dan berlaku setelah syarat terpenuhi.`
@@ -235,7 +235,7 @@ function BirthdayContent({
           if (!template || !template.active)
             return (
               <>
-                <p className="rounded-lg bg-muted px-4 py-3 text-center text-sm text-muted-foreground">
+                <p className="rounded-md bg-muted px-4 py-3 text-center text-sm text-muted-foreground">
                   {template
                     ? "Voucher ulang tahun sedang dinonaktifkan."
                     : "Voucher ulang tahun belum diatur."}{" "}
@@ -297,28 +297,25 @@ function VoucherCard({
   return (
     <div
       className={cn(
-        "relative rounded-xl border-2 border-dashed px-6 py-4 text-center",
+        "rounded-lg border border-dashed px-6 py-4 text-center",
         muted
-          ? "border-border bg-muted text-muted-foreground"
-          : "border-brand-pink/40 bg-brand-pink-soft",
+          ? "border-input bg-muted text-muted-foreground"
+          : "border-brand-pink/50 bg-brand-pink-soft",
       )}
     >
-      <span
-        aria-hidden
-        className="absolute top-1/2 -left-3 size-5 -translate-y-1/2 rounded-full border bg-card"
-      />
-      <span
-        aria-hidden
-        className="absolute top-1/2 -right-3 size-5 -translate-y-1/2 rounded-full border bg-card"
-      />
       <p className="flex items-center justify-center gap-1.5 text-sm font-medium">
         <Ticket className="size-4" aria-hidden />
         {BIRTHDAY_TEMPLATE_NAME}
       </p>
-      <p className={cn("my-1 text-4xl font-bold tabular", !muted && "text-brand-pink-hover")}>
+      <p
+        className={cn(
+          "my-1 font-heading text-4xl font-bold tracking-tight tabular",
+          !muted && "text-brand-pink",
+        )}
+      >
         {value}
       </p>
-      {code && <p className="font-mono text-xs tracking-wider">#{shortVoucherCode(code)}</p>}
+      {code && <p className="font-mono text-xs">#{shortVoucherCode(code)}</p>}
       {lines.map((line) => (
         <p key={line} className="text-xs text-muted-foreground">
           {line}
