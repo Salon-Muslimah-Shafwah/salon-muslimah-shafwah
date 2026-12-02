@@ -1,7 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { cn } from "@/lib/utils";
 import type { Category } from "@/types/api";
 import { MenuTile } from "./menu-tile";
@@ -23,7 +25,7 @@ function TileGrid({
   onSelect: (item: MenuItem) => void;
 }) {
   return (
-    <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4">
+    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]">
       {items.map((item) => (
         <li key={item.key} className="grid">
           <MenuTile item={item} count={counts.get(item.key) ?? 0} onSelect={onSelect} />
@@ -134,10 +136,7 @@ export function CatalogPanel({
         <div
           role="group"
           aria-label="Kategori menu"
-          className={cn(
-            "-mx-4 flex gap-1 overflow-x-auto border-b px-4 scrollbar-none md:-mx-6 md:px-6",
-            term && "opacity-50",
-          )}
+          className={cn(segmentedGroup, "w-fit", term && "opacity-50")}
         >
           {[{ id: ALL, label: "Semua" }, ...groups].map((chip) => {
             const selected = !term && chip.id === group;
@@ -150,13 +149,7 @@ export function CatalogPanel({
                   setGroup(chip.id);
                   setQuery("");
                 }}
-                className={cn(
-                  "relative flex h-11 shrink-0 items-center px-3 text-sm font-medium whitespace-nowrap transition-colors duration-150",
-                  "after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:bg-primary after:opacity-0 after:transition-opacity",
-                  selected
-                    ? "text-foreground after:opacity-100"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
+                className={segmentedItem(selected)}
               >
                 {chip.label}
               </button>
@@ -167,19 +160,19 @@ export function CatalogPanel({
 
       <div className="px-4 pb-6 md:px-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
         {visible.length && grouped ? (
-          <div className="space-y-7 pt-1">
+          <div className="space-y-6 pt-1">
             {sections.map((section) => (
               <section key={section.id} aria-labelledby={`${headingId}-${section.id}`}>
-                <div className="mb-3 flex items-baseline gap-2 border-b pb-2">
+                <div className="mb-3 flex items-center gap-2">
                   <h2
                     id={`${headingId}-${section.id}`}
-                    className="font-heading text-lg leading-snug font-medium"
+                    className="text-base leading-snug font-semibold"
                   >
                     {section.label}
                   </h2>
-                  <span className="text-xs text-muted-foreground tabular">
+                  <Badge variant="secondary" className="tabular">
                     {section.items.length} menu
-                  </span>
+                  </Badge>
                 </div>
                 <TileGrid items={section.items} counts={counts} onSelect={onSelect} />
               </section>
@@ -188,7 +181,7 @@ export function CatalogPanel({
         ) : visible.length ? (
           <TileGrid items={visible} counts={counts} onSelect={onSelect} />
         ) : (
-          <div className="flex flex-col items-center gap-3 rounded-lg border bg-card px-6 py-12 text-center">
+          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-12 shadow-card text-center">
             {term ? (
               <>
                 <p className="text-muted-foreground">Menu “{query.trim()}” tidak ditemukan.</p>

@@ -35,7 +35,7 @@ export function PaymentSuccess({
         <div className="grid gap-6 md:grid-cols-[1fr_auto]">
           <div className="space-y-5">
             <div>
-              <h2 className="flex items-center gap-2 font-heading text-2xl font-medium">
+              <h2 className="flex items-center gap-2 font-heading text-2xl font-semibold">
                 <Check className="size-6 shrink-0 text-success" strokeWidth={2.5} aria-hidden />
                 Transaksi berhasil disimpan
               </h2>
@@ -47,7 +47,7 @@ export function PaymentSuccess({
             <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-y py-4 sm:flex sm:flex-wrap sm:divide-x">
               <div className="sm:pr-6">
                 <dt className="text-xs text-muted-foreground">Total dibayar</dt>
-                <dd className="font-heading text-2xl font-semibold tabular">
+                <dd className="font-heading text-2xl font-bold tracking-tight tabular">
                   {formatRupiah(sale.actualPrice)}
                 </dd>
               </div>
@@ -56,7 +56,7 @@ export function PaymentSuccess({
                   <dt className="text-xs text-brand-pink">
                     {sale.usedVouchers[0]?.snapshotName ?? "Voucher"}
                   </dt>
-                  <dd className="font-heading text-2xl font-semibold text-brand-pink tabular">
+                  <dd className="font-heading text-2xl font-bold tracking-tight text-brand-pink tabular">
                     − {formatRupiah(sale.voucherDiscountAmount)}
                   </dd>
                 </div>
@@ -64,14 +64,17 @@ export function PaymentSuccess({
               {change !== null && (
                 <div className="sm:px-6">
                   <dt className="text-xs text-muted-foreground">Kembalian</dt>
-                  <dd className="font-heading text-2xl font-semibold tabular">
+                  <dd className="font-heading text-2xl font-bold tracking-tight tabular">
                     {formatRupiah(change)}
                   </dd>
                 </div>
               )}
             </dl>
 
-            <section aria-labelledby="commission-title" className="rounded-lg border bg-card">
+            <section
+              aria-labelledby="commission-title"
+              className="rounded-xl border bg-card shadow-card"
+            >
               <header className="border-b px-4 py-3">
                 <h3 id="commission-title" className="text-sm font-semibold">
                   Komisi stylist
@@ -89,7 +92,7 @@ export function PaymentSuccess({
                       {line.provisional && " · tarif sementara"}
                     </span>
                     {line.needsReview ? (
-                      <span className="rounded-[4px] bg-warning/10 px-1.5 py-0.5 text-xs font-medium text-warning">
+                      <span className="rounded-md bg-tone-amber-soft px-1.5 py-0.5 text-xs font-medium text-warning">
                         Perlu review
                       </span>
                     ) : (

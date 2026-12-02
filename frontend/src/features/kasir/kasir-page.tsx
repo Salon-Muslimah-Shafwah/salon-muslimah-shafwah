@@ -264,9 +264,9 @@ function KasirSkeleton() {
               <Skeleton key={i} className="h-10 w-24" />
             ))}
           </div>
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]">
             {Array.from({ length: 12 }, (_, i) => (
-              <Skeleton key={i} className="h-20" />
+              <Skeleton key={i} className="h-20 rounded-xl" />
             ))}
           </div>
         </div>

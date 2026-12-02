@@ -48,7 +48,7 @@ export function LoginPage() {
         <Wordmark inverse className="md:hidden" />
         <Wordmark inverse size="lg" className="hidden md:flex" />
         <div className="hidden md:block">
-          <p className="max-w-sm font-heading text-3xl leading-snug lg:text-4xl">
+          <p className="max-w-sm text-3xl leading-snug font-semibold tracking-tight lg:text-4xl">
             Kasir dan laporan Salon Muslimah Shafwah, Bojonggede.
           </p>
           <p className="mt-4 text-sm text-primary-foreground/85">Khusus wanita, sejak 2009.</p>
@@ -56,8 +56,8 @@ export function LoginPage() {
       </aside>
 
       <main className="flex flex-1 flex-col justify-between px-5 py-8 md:px-12 md:py-12">
-        <div className="w-full max-w-sm md:mx-auto md:my-auto">
-          <h2 className="font-heading text-3xl font-medium">Masuk</h2>
+        <div className="w-full max-w-sm md:mx-auto md:my-auto md:max-w-md md:rounded-xl md:border md:bg-card md:p-8 md:shadow-card">
+          <h2 className="text-2xl font-bold tracking-tight">Masuk</h2>
           <p className="mt-2 text-muted-foreground">Pakai akun admin salon untuk membuka kasir.</p>
 
           <form className="mt-8 space-y-5" onSubmit={submit} noValidate>
@@ -107,7 +107,7 @@ export function LoginPage() {
               <p
                 id="login-error"
                 role="alert"
-                className="flex items-start gap-2 rounded-md bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+                className="flex items-start gap-2 rounded-lg bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
               >
                 <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
                 {error}
@@ -129,7 +129,7 @@ export function LoginPage() {
             Lupa kata sandi? Hubungi Owner salon.
           </p>
         </div>
-        <p className="mt-10 w-full max-w-sm text-xs text-muted-foreground md:mx-auto">
+        <p className="mt-10 w-full max-w-sm text-xs text-muted-foreground md:mx-auto md:max-w-md">
           © 2026 Salon Muslimah Shafwah · Prototipe Capstone Asah
         </p>
       </main>

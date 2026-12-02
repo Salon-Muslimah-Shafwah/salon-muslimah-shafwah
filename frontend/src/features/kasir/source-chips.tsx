@@ -1,3 +1,4 @@
+import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { cn } from "@/lib/utils";
 import { visitSources, type VisitSource } from "./cart";
 
@@ -25,7 +26,7 @@ export function SourceChips({
       className={cn("flex items-center gap-3 overflow-x-auto scrollbar-none", className)}
     >
       <span className="shrink-0 text-sm text-muted-foreground">Sumber</span>
-      <span className="flex shrink-0 rounded-md border border-input bg-card p-0.5">
+      <span className={cn(segmentedGroup, "shrink-0")}>
         {visitSources.map((source) => {
           const selected = source === value;
           return (
@@ -34,12 +35,7 @@ export function SourceChips({
               type="button"
               aria-pressed={selected}
               onClick={() => onChange(source)}
-              className={cn(
-                "h-10 shrink-0 rounded-[4px] px-3 text-sm font-medium whitespace-nowrap transition-colors duration-150",
-                selected
-                  ? "bg-primary-soft text-primary"
-                  : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-              )}
+              className={segmentedItem(selected)}
             >
               {labels[source]}
             </button>

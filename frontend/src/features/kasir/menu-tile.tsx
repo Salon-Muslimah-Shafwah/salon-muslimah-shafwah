@@ -19,17 +19,17 @@ export function MenuTile({
       onClick={() => onSelect(item)}
       aria-label={`${item.title}, ${price}${count ? `, ${count} di pesanan` : ""}`}
       className={cn(
-        "relative flex min-h-20 flex-col justify-between gap-2 rounded-lg border bg-card p-3 text-left transition-[border-color,transform] duration-150 ease-out hover:border-foreground/30 active:scale-[0.98] active:duration-75",
-        count > 0 && "border-primary shadow-[inset_0_0_0_1px_var(--primary)] hover:border-primary",
+        "relative flex min-h-20 flex-col justify-between gap-2 rounded-xl border bg-card p-3.5 text-left shadow-card transition-[border-color,box-shadow,transform] duration-150 ease-out hover:-translate-y-px hover:shadow-card-hover active:translate-y-0 active:scale-[0.98] active:duration-75",
+        count > 0 && "border-primary bg-primary-soft/40 ring-1 ring-primary",
       )}
     >
       <span className="line-clamp-2 pr-8 text-[15px] leading-snug font-medium">{item.title}</span>
       <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-        <span className="text-sm font-semibold whitespace-nowrap tabular">{price}</span>
+        <span className="text-sm font-bold whitespace-nowrap text-primary tabular">{price}</span>
         {tag && <span className="text-xs text-muted-foreground">{tag}</span>}
       </span>
       {count > 0 && (
-        <span className="absolute top-2 right-2 flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-[4px] bg-primary px-1.5 text-xs font-semibold text-primary-foreground tabular">
+        <span className="absolute top-2 right-2 flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-md bg-primary px-1.5 text-xs font-semibold text-primary-foreground tabular">
           <Check className="size-3.5" aria-hidden />
           {count}
         </span>

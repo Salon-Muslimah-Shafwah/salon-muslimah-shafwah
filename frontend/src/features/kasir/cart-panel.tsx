@@ -1,5 +1,6 @@
 import { useState, type Dispatch } from "react";
-import { CircleAlert, Ticket, Trash2, X } from "lucide-react";
+import { CircleAlert, ShoppingBag, Ticket, Trash2, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -43,8 +44,10 @@ export function CartPanel({ cart, dispatch, staff, showErrors, onPay, variant }:
           variant === "sheet" && "pr-14",
         )}
       >
-        <h2 className="font-heading text-lg leading-none font-medium">Pesanan</h2>
-        <span className="text-sm text-muted-foreground tabular">{count} item</span>
+        <h2 className="text-base leading-none font-semibold">Pesanan</h2>
+        <Badge variant={count ? "default" : "secondary"} className="tabular">
+          {count} item
+        </Badge>
         <Button
           variant="ghost"
           size="sm"
@@ -79,9 +82,15 @@ export function CartPanel({ cart, dispatch, staff, showErrors, onPay, variant }:
             ))}
           </ul>
         ) : (
-          <p className="flex h-full min-h-48 items-center justify-center px-8 text-center text-muted-foreground">
-            Pilih menu dari katalog untuk mulai.
-          </p>
+          <div className="flex h-full min-h-48 flex-col items-center justify-center gap-3 px-8 text-center">
+            <span
+              aria-hidden
+              className="inline-flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground"
+            >
+              <ShoppingBag className="size-5" />
+            </span>
+            <p className="text-sm text-muted-foreground">Pilih menu dari katalog untuk mulai.</p>
+          </div>
         )}
       </div>
 
@@ -126,7 +135,7 @@ export function CartPanel({ cart, dispatch, staff, showErrors, onPay, variant }:
             </p>
           </div>
           <p
-            className="font-heading text-[28px] leading-none font-semibold tabular"
+            className="font-heading text-[28px] leading-none font-bold tracking-tight tabular"
             aria-live="polite"
           >
             {formatRupiah(total)}

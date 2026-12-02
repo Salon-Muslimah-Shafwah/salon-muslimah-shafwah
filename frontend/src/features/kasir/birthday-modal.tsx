@@ -129,7 +129,9 @@ function BirthdayContent({
     <div className="space-y-5">
       <header className="flex flex-col items-center gap-2 pt-2 text-center">
         <Cake className="size-7 text-brand-pink" aria-hidden />
-        <h2 className="font-heading text-2xl font-medium">Selamat ulang tahun, {customer.name}</h2>
+        <h2 className="font-heading text-2xl font-semibold">
+          Selamat ulang tahun, {customer.name}
+        </h2>
         <p className="text-sm text-muted-foreground">
           {customer.birthDate &&
             `Ulang tahun ${formatBirthday(customer.birthDate, true)} (${birthdayRelative(offset)})`}
@@ -307,7 +309,7 @@ function VoucherCard({
       </p>
       <p
         className={cn(
-          "my-1 font-heading text-4xl font-semibold tabular",
+          "my-1 font-heading text-4xl font-bold tracking-tight tabular",
           !muted && "text-brand-pink",
         )}
       >

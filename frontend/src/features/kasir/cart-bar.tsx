@@ -17,7 +17,7 @@ export function CartBar({
       <div className="flex items-center gap-3">
         <div className="min-w-0">
           <p className="text-xs text-muted-foreground tabular">{count} item</p>
-          <p className="font-heading text-[22px] leading-tight font-semibold tabular">
+          <p className="font-heading text-[22px] leading-tight font-bold tracking-tight tabular">
             {formatRupiah(total)}
           </p>
         </div>
