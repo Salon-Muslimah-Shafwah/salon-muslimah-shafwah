@@ -66,10 +66,10 @@ export function StaffChips({
             aria-pressed={selected}
             onClick={() => onChange(selected ? null : member.id)}
             className={cn(
-              "h-11 rounded-full border px-4 text-sm font-medium transition-colors",
+              "h-11 rounded-md border px-4 text-sm font-medium transition-colors duration-150",
               selected
                 ? "border-primary bg-primary-soft text-primary"
-                : "bg-card hover:border-primary/40",
+                : "bg-card hover:border-foreground/30",
             )}
           >
             {member.name}

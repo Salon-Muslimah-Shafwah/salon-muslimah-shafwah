@@ -71,11 +71,11 @@ export function PaymentForm({
     <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 pb-4 md:px-6">
         <p className="text-sm text-muted-foreground">{summary}</p>
-        <div className="rounded-xl bg-surface-muted px-4 py-4 text-center">
-          <p className="text-sm text-muted-foreground">Total Tagihan</p>
-          <p className="mt-1 text-3xl font-bold tabular md:text-4xl">{formatRupiah(total)}</p>
+        <div className="border-y py-4">
+          <p className="text-sm text-muted-foreground">Total tagihan</p>
+          <p className="mt-1 font-heading text-4xl font-semibold tabular">{formatRupiah(total)}</p>
           {cart.voucher && voucherEstimate?.ok && (
-            <p className="mt-1 text-sm font-medium text-brand-pink-hover">
+            <p className="mt-1 text-sm font-medium text-brand-pink">
               {cart.voucher.name} − {formatRupiah(discount)}
             </p>
           )}
@@ -105,10 +105,10 @@ export function PaymentForm({
                   setError(null);
                 }}
                 className={cn(
-                  "flex h-12 items-center justify-center gap-2 rounded-lg border text-sm font-semibold transition-colors",
+                  "flex h-12 items-center justify-center gap-2 rounded-md border text-sm font-semibold transition-colors duration-150",
                   selected
                     ? "border-primary bg-primary-soft text-primary"
-                    : "bg-card hover:border-primary/40",
+                    : "bg-card hover:border-foreground/30",
                 )}
               >
                 <Icon className="size-4.5" aria-hidden />
@@ -150,28 +150,26 @@ export function PaymentForm({
             <div
               aria-live="polite"
               className={cn(
-                "flex items-center justify-between rounded-xl px-4 py-3",
-                change !== null && change < 0
-                  ? "bg-destructive/10 text-destructive"
-                  : "bg-primary-soft text-primary",
+                "flex items-baseline justify-between border-t pt-3",
+                change !== null && change < 0 && "text-destructive",
               )}
             >
               <span className="text-sm font-medium">
                 {change !== null && change < 0 ? "Kurang" : "Kembalian"}
               </span>
-              <span className="text-xl font-bold tabular">
+              <span className="font-heading text-2xl font-semibold tabular">
                 {change === null ? "—" : formatRupiah(Math.abs(change))}
               </span>
             </div>
           </div>
         ) : (
           <div className="space-y-3">
-            <p className="flex gap-2.5 rounded-xl bg-info/10 px-4 py-3 text-sm text-foreground">
+            <p className="flex gap-2.5 rounded-md bg-info/10 px-4 py-3 text-sm text-foreground">
               <Info className="mt-0.5 size-4 shrink-0 text-info" aria-hidden />
               Pastikan dana {formatRupiah(total)} sudah masuk di notifikasi{" "}
               {method === "QRIS" ? "QRIS" : "m-banking"} sebelum menyimpan.
             </p>
-            <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border bg-card px-4 py-3">
+            <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-md border bg-card px-4 py-3">
               <input
                 type="checkbox"
                 className="size-5 accent-primary"
@@ -187,7 +185,7 @@ export function PaymentForm({
         {error && (
           <p
             role="alert"
-            className="flex items-start gap-2 rounded-lg bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+            className="flex items-start gap-2 rounded-md bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
           >
             <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
             {error}

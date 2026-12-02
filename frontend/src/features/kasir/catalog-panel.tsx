@@ -8,7 +8,6 @@ import { MenuTile } from "./menu-tile";
 import { PACKAGE_GROUP, type MenuItem } from "./pricing";
 
 const ALL = "semua";
-const groupColors = ["var(--chart-1)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
 
 function shortTitle(title: string) {
   return title.replace(/^Perawatan\s+/i, "");
@@ -36,19 +35,10 @@ export function CatalogPanel({
     const list = categories
       .filter((category) => used.has(category.id))
       .sort((a, b) => (sizes.get(b.id) ?? 0) - (sizes.get(a.id) ?? 0))
-      .map((category, index) => ({
-        id: category.id,
-        label: shortTitle(category.title),
-        color: groupColors[index % groupColors.length],
-      }));
-    if (used.has(PACKAGE_GROUP))
-      list.push({ id: PACKAGE_GROUP, label: "Paket", color: "var(--brand-pink)" });
+      .map((category) => ({ id: category.id, label: shortTitle(category.title) }));
+    if (used.has(PACKAGE_GROUP)) list.push({ id: PACKAGE_GROUP, label: "Paket" });
     return list;
   }, [menu, categories]);
-  const colorOf = useMemo(
-    () => new Map(groups.map((item) => [item.id, item.color] as const)),
-    [groups],
-  );
 
   const term = query.trim().toLowerCase();
   // Pencarian mencakup semua kategori supaya kasir tidak perlu pindah tab dulu.
@@ -74,7 +64,7 @@ export function CatalogPanel({
 
   return (
     <section aria-label="Katalog menu" className="flex min-w-0 flex-1 flex-col lg:min-h-0">
-      <div className="sticky top-0 z-10 space-y-3 bg-background px-4 pt-4 pb-3 md:px-6">
+      <div className="sticky top-0 z-10 space-y-2 bg-background px-4 pt-4 pb-3 md:px-6">
         <div className="relative">
           <Search
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
@@ -109,11 +99,11 @@ export function CatalogPanel({
           role="group"
           aria-label="Kategori menu"
           className={cn(
-            "-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none md:-mx-6 md:px-6",
+            "-mx-4 flex gap-1 overflow-x-auto border-b px-4 scrollbar-none md:-mx-6 md:px-6",
             term && "opacity-50",
           )}
         >
-          {[{ id: ALL, label: "Semua", color: "" }, ...groups].map((chip) => {
+          {[{ id: ALL, label: "Semua" }, ...groups].map((chip) => {
             const selected = !term && chip.id === group;
             return (
               <button
@@ -125,19 +115,13 @@ export function CatalogPanel({
                   setQuery("");
                 }}
                 className={cn(
-                  "flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors",
+                  "relative flex h-11 shrink-0 items-center px-3 text-sm font-medium whitespace-nowrap transition-colors duration-150",
+                  "after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:bg-primary after:opacity-0 after:transition-opacity",
                   selected
-                    ? "border-primary/30 bg-primary-soft text-primary"
-                    : "bg-card hover:border-primary/40",
+                    ? "text-foreground after:opacity-100"
+                    : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                {chip.color && (
-                  <span
-                    aria-hidden
-                    className="size-2 rounded-full"
-                    style={{ background: chip.color }}
-                  />
-                )}
                 {chip.label}
               </button>
             );
@@ -150,18 +134,12 @@ export function CatalogPanel({
           <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4">
             {visible.map((item) => (
               <li key={item.key} className="grid">
-                <MenuTile
-                  item={item}
-                  color={colorOf.get(item.group) ?? "var(--muted-foreground)"}
-                  count={counts.get(item.key) ?? 0}
-                  onSelect={onSelect}
-                />
+                <MenuTile item={item} count={counts.get(item.key) ?? 0} onSelect={onSelect} />
               </li>
             ))}
           </ul>
         ) : (
-          <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card px-6 py-12 text-center">
-            <Search className="size-8 text-muted-foreground" aria-hidden />
+          <div className="flex flex-col items-center gap-3 rounded-lg border bg-card px-6 py-12 text-center">
             {term ? (
               <>
                 <p className="text-muted-foreground">Menu “{query.trim()}” tidak ditemukan.</p>

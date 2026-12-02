@@ -9,7 +9,6 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { UserAvatar } from "@/components/layout/user-avatar";
 import { errorMessage } from "@/lib/errors";
 import { formatDate, maskPhone } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -80,18 +79,17 @@ export function CustomerPicker({
           aria-label={value ? `Pelanggan: ${value.name}. Ganti pelanggan` : "Pilih pelanggan"}
           aria-invalid={invalid || undefined}
           className={cn(
-            "flex min-h-14 w-full items-center gap-3 rounded-xl border bg-card px-3 py-2 text-left transition-colors hover:border-primary/40 aria-invalid:border-destructive",
+            "flex min-h-14 w-full items-center gap-3 rounded-lg border bg-card px-3.5 py-2 text-left transition-colors duration-150 hover:border-foreground/30 aria-invalid:border-destructive",
             className,
           )}
         >
           {value ? (
             <>
-              <UserAvatar name={value.name} />
               <span className="min-w-0 flex-1 leading-tight">
                 <span className="flex items-center gap-2">
                   <span className="truncate font-semibold">{value.name}</span>
                   {!isGeneral(value) && (
-                    <span className="shrink-0 rounded-full bg-brand-pink-soft px-2 py-0.5 text-xs font-medium text-brand-pink-hover">
+                    <span className="shrink-0 rounded-[4px] bg-muted px-1.5 py-0.5 text-xs font-medium">
                       Member
                     </span>
                   )}
@@ -142,7 +140,6 @@ export function CustomerPicker({
                       onSelect={() => choose(customer)}
                       className="gap-3 py-2"
                     >
-                      <UserAvatar name={customer.name} className="size-8 text-xs" />
                       <span className="min-w-0 leading-tight">
                         <span className="block truncate font-medium">{customer.name}</span>
                         <span className="block truncate text-xs text-muted-foreground">

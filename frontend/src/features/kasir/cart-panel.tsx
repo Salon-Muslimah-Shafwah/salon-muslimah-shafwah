@@ -1,5 +1,5 @@
 import { useState, type Dispatch } from "react";
-import { CircleAlert, ShoppingBasket, Ticket, Trash2, X } from "lucide-react";
+import { CircleAlert, Ticket, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -43,10 +43,8 @@ export function CartPanel({ cart, dispatch, staff, showErrors, onPay, variant }:
           variant === "sheet" && "pr-14",
         )}
       >
-        <h2 className="text-base font-semibold">Pesanan</h2>
-        <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground tabular">
-          {count} item
-        </span>
+        <h2 className="font-heading text-lg leading-none font-medium">Pesanan</h2>
+        <span className="text-sm text-muted-foreground tabular">{count} item</span>
         <Button
           variant="ghost"
           size="sm"
@@ -81,24 +79,20 @@ export function CartPanel({ cart, dispatch, staff, showErrors, onPay, variant }:
             ))}
           </ul>
         ) : (
-          <div className="flex h-full min-h-48 flex-col items-center justify-center gap-3 px-8 text-center">
-            <span className="flex size-14 items-center justify-center rounded-full bg-primary-soft text-primary">
-              <ShoppingBasket className="size-7" aria-hidden />
-            </span>
-            <p className="font-medium">Belum ada menu dipilih.</p>
-            <p className="text-sm text-muted-foreground">Pilih menu dari katalog untuk memulai.</p>
-          </div>
+          <p className="flex h-full min-h-48 items-center justify-center px-8 text-center text-muted-foreground">
+            Pilih menu dari katalog untuk mulai.
+          </p>
         )}
       </div>
 
-      <footer className="shrink-0 space-y-3 border-t px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(31,42,39,0.04)]">
+      <footer className="shrink-0 space-y-3 border-t px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {cart.voucher && (
           <div className="space-y-1.5 text-sm">
             <p className="flex justify-between gap-3 text-muted-foreground">
               <span>Subtotal</span>
               <span className="tabular">{formatRupiah(subtotal)}</span>
             </p>
-            <div className="flex items-center gap-2 rounded-lg bg-brand-pink-soft px-3 py-2 text-brand-pink-hover">
+            <div className="flex items-center gap-2 rounded-md bg-brand-pink-soft px-3 py-2 text-brand-pink-hover">
               <Ticket className="size-4 shrink-0" aria-hidden />
               <span className="min-w-0 flex-1 truncate font-medium">{cart.voucher.name}</span>
               <span className="font-semibold tabular">
@@ -131,7 +125,10 @@ export function CartPanel({ cart, dispatch, staff, showErrors, onPay, variant }:
                 : "Voucher member dipasang dari bar pelanggan"}
             </p>
           </div>
-          <p className="text-2xl font-bold tabular xl:text-[28px]" aria-live="polite">
+          <p
+            className="font-heading text-[28px] leading-none font-semibold tabular"
+            aria-live="polite"
+          >
             {formatRupiah(total)}
           </p>
         </div>
