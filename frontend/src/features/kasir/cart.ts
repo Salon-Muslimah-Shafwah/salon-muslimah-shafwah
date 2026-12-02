@@ -1,5 +1,6 @@
 import type { Customer, Id } from "@/types/api";
 import type { MenuItem } from "./pricing";
+import { estimateVoucherDiscount, type AppliedVoucher, type VoucherEstimate } from "./voucher";
 
 export const visitSources = [
   "Walk-in",
@@ -22,6 +23,8 @@ export interface CartState {
   lines: CartLine[];
   customer: Customer | null;
   source: VisitSource;
+  /** Voucher member yang dipakai (mis. voucher ulang tahun). */
+  voucher: AppliedVoucher | null;
 }
 
 export type CartAction =
@@ -32,9 +35,16 @@ export type CartAction =
   | { type: "setCustomer"; customer: Customer | null }
   | { type: "setSource"; source: VisitSource }
   | { type: "clear" }
-  | { type: "reset"; customer: Customer | null };
+  | { type: "reset"; customer: Customer | null }
+  | { type: "applyVoucher"; voucher: AppliedVoucher }
+  | { type: "removeVoucher" };
 
-export const emptyCart: CartState = { lines: [], customer: null, source: "Walk-in" };
+export const emptyCart: CartState = {
+  lines: [],
+  customer: null,
+  source: "Walk-in",
+  voucher: null,
+};
 
 let sequence = 0;
 
@@ -71,17 +81,42 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
         ),
       };
     case "setCustomer":
-      return { ...state, customer: action.customer };
+      // Voucher milik pelanggan sebelumnya tidak boleh terbawa.
+      return {
+        ...state,
+        customer: action.customer,
+        voucher: action.customer?.id === state.customer?.id ? state.voucher : null,
+      };
     case "setSource":
       return { ...state, source: action.source };
     case "clear":
       return { ...state, lines: [] };
     case "reset":
       return { ...emptyCart, customer: action.customer };
+    case "applyVoucher":
+      return { ...state, voucher: action.voucher };
+    case "removeVoucher":
+      return { ...state, voucher: null };
   }
 }
 
 /** Estimasi di layar. Total final, voucher dan diskon dihitung ulang oleh server saat transaksi. */
 export function cartSubtotal(lines: CartLine[]) {
   return lines.reduce((sum, line) => sum + (line.price ?? 0), 0);
+}
+
+export interface CartTotals {
+  subtotal: number;
+  /** Diskon voucher (estimasi); 0 bila voucher tidak dipakai atau tidak memenuhi syarat. */
+  discount: number;
+  total: number;
+  voucherEstimate: VoucherEstimate | null;
+}
+
+/** Subtotal, estimasi diskon voucher dan total yang ditampilkan di keranjang & dialog bayar. */
+export function cartTotals(cart: Pick<CartState, "lines" | "voucher">): CartTotals {
+  const subtotal = cartSubtotal(cart.lines);
+  const voucherEstimate = cart.voucher ? estimateVoucherDiscount(cart.lines, cart.voucher) : null;
+  const discount = voucherEstimate?.ok ? voucherEstimate.discount : 0;
+  return { subtotal, discount, total: subtotal - discount, voucherEstimate };
 }

@@ -1,72 +1,14 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent } from "react";
 import { CircleAlert } from "lucide-react";
+import { ResponsiveDialog } from "@/components/responsive-dialog";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import { breakpoints, useMediaQuery } from "@/hooks/use-media-query";
 import { formatRupiah } from "@/lib/format";
 import type { Id, Staff } from "@/types/api";
 import { MoneyInput } from "./money-input";
 import { priceError, priceLabel, type MenuItem } from "./pricing";
 import { PriceOptions } from "./price-options";
 import { StaffChips } from "./staff-select";
-
-/** Dialog di tablet/laptop, bottom sheet di HP (RESPONSIVE.md §2). */
-function ResponsiveDialog({
-  open,
-  onOpenChange,
-  title,
-  description,
-  children,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  title: string;
-  description: string;
-  children: ReactNode;
-}) {
-  const desktop = useMediaQuery(breakpoints.md);
-  if (desktop)
-    return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
-            <DialogDescription>{description}</DialogDescription>
-          </DialogHeader>
-          {children}
-        </DialogContent>
-      </Dialog>
-    );
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="bottom"
-        className="max-h-[90dvh] gap-0 overflow-y-auto rounded-t-2xl pb-safe"
-      >
-        <div aria-hidden className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-border" />
-        <SheetHeader>
-          <SheetTitle className="text-lg">{title}</SheetTitle>
-          <SheetDescription>{description}</SheetDescription>
-        </SheetHeader>
-        <div className="px-4 pb-4">{children}</div>
-      </SheetContent>
-    </Sheet>
-  );
-}
 
 /** Pilih harga (Pilihan/Rentang) dan stylist sebelum menu masuk pesanan. */
 export function PriceDialog({

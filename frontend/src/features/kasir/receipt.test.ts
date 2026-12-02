@@ -21,10 +21,16 @@ describe("buildReceiptLines", () => {
       paymentMethod: "QRIS",
       actualPrice: 297000,
       voucherDiscountAmount: 33000,
-      usedVouchers: [{ id: "1", code: "BDAY-2026-0042", snapshotName: null }],
+      usedVouchers: [
+        {
+          id: "1",
+          code: "3f2a9c1b-0000-4000-8000-000000000000",
+          snapshotName: "Voucher Ulang Tahun",
+        },
+      ],
     });
     const lines = buildReceiptLines(sale, { received: null, cashier: "Admin" });
-    assert.ok(lines.includes("Voucher BDAY-2026-0042   -33.000"));
+    assert.ok(lines.includes("Voucher Ulang Tahun      -33.000"));
     assert.ok(lines.includes("TOTAL                    297.000"));
     assert.ok(lines.includes("Bayar                       QRIS"));
     assert.ok(!lines.some((line) => line.startsWith("Kembali")));

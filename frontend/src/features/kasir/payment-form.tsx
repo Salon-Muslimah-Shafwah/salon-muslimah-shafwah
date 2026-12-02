@@ -7,7 +7,7 @@ import { errorMessage } from "@/lib/errors";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { PaymentMethod, Sale } from "@/types/api";
-import type { CartState } from "./cart";
+import { cartTotals, type CartState } from "./cart";
 import { MoneyInput } from "./money-input";
 import { buildSalePayload, changeDue, paymentMethods, quickAmounts } from "./payment";
 
@@ -15,14 +15,12 @@ const methodIcons = { CASH: Banknote, QRIS: QrCode, TRANSFER: Landmark } as cons
 
 export function PaymentForm({
   cart,
-  total,
   requestKey,
   onBack,
   onSaved,
   onSavingChange,
 }: {
   cart: CartState;
-  total: number;
   requestKey: string;
   onBack: () => void;
   onSaved: (sale: Sale, received: number | null) => void;
@@ -34,6 +32,7 @@ export function PaymentForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const { total, discount, voucherEstimate } = cartTotals(cart);
   const change = changeDue(total, received);
   const cash = method === "CASH";
   const blocker = cash
@@ -75,6 +74,16 @@ export function PaymentForm({
         <div className="rounded-xl bg-surface-muted px-4 py-4 text-center">
           <p className="text-sm text-muted-foreground">Total Tagihan</p>
           <p className="mt-1 text-3xl font-bold tabular md:text-4xl">{formatRupiah(total)}</p>
+          {cart.voucher && voucherEstimate?.ok && (
+            <p className="mt-1 text-sm font-medium text-brand-pink-hover">
+              {cart.voucher.name} − {formatRupiah(discount)}
+            </p>
+          )}
+          {cart.voucher && voucherEstimate && !voucherEstimate.ok && (
+            <p className="mt-1 text-sm text-muted-foreground">
+              {cart.voucher.name} tidak dipakai: {voucherEstimate.reason}
+            </p>
+          )}
           <p className="mt-1 text-xs text-muted-foreground">
             Total final dihitung ulang oleh server saat disimpan.
           </p>

@@ -30,7 +30,6 @@ type Phase = { name: "form" } | { name: "success"; sale: Sale; received: number 
 export function PaymentDialog({
   open,
   cart,
-  total,
   requestKey,
   cashier,
   onClose,
@@ -38,7 +37,6 @@ export function PaymentDialog({
 }: {
   open: boolean;
   cart: CartState;
-  total: number;
   requestKey: string;
   cashier: string;
   onClose: () => void;
@@ -72,7 +70,6 @@ export function PaymentDialog({
   ) : (
     <PaymentForm
       cart={cart}
-      total={total}
       requestKey={requestKey}
       onBack={onClose}
       onSavingChange={setSaving}

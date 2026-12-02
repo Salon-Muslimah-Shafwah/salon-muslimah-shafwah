@@ -1,0 +1,117 @@
+import { api } from "@/lib/api";
+import { BIRTHDAY_TEMPLATE_NAME } from "@/features/kasir/voucher";
+import type {
+  Customer,
+  CustomerDetail,
+  Id,
+  MemberVoucher,
+  Page,
+  TreatmentHistoryItem,
+  TreatmentHistoryPage,
+  VoucherTemplate,
+  VoucherTemplateInput,
+} from "@/types/api";
+import { isBirthdayUpcoming, upcomingMonths } from "./birthday";
+
+export const MEMBER_PAGE_SIZE = 20;
+
+export interface CustomerInput {
+  name: string;
+  address: string;
+  phoneNumber: string;
+  birthDate: string | null;
+}
+
+export async function listCustomers(params: { q?: string; page: number }, signal?: AbortSignal) {
+  const { data } = await api.get<Page<Customer>>("/customers", {
+    params: { q: params.q || undefined, page: params.page, limit: MEMBER_PAGE_SIZE },
+    signal,
+  });
+  return data;
+}
+
+/** Member yang berulang tahun hari ini s.d. 7 hari ke depan, urut dari yang terdekat. */
+export async function upcomingBirthdays(today: string, signal?: AbortSignal) {
+  const pages = await Promise.all(
+    upcomingMonths(today).map((month) =>
+      api.get<Page<Customer>>("/customers", {
+        params: { birthdayMonth: month, limit: 100 },
+        signal,
+      }),
+    ),
+  );
+  return pages
+    .flatMap(({ data }) => data.data)
+    .filter((customer) => isBirthdayUpcoming(customer.birthDate, today));
+}
+
+export async function getCustomer(id: Id, signal?: AbortSignal) {
+  const { data } = await api.get<CustomerDetail>(`/customers/${id}`, { signal });
+  return data;
+}
+
+export async function saveCustomer(input: CustomerInput, id?: Id) {
+  const { data } = id
+    ? await api.patch<Customer>(`/customers/${id}`, input)
+    : await api.post<Customer>("/customers", input);
+  return data;
+}
+
+/** No. HP disimpan sebagai angka saja, awalan 62 diubah menjadi 0. */
+export function normalizePhone(value: string) {
+  const digits = value.replace(/\D/g, "");
+  return digits.startsWith("62") ? `0${digits.slice(2)}` : digits;
+}
+
+/** Cari pelanggan lain dengan no. HP yang sama (backend belum punya constraint unik). */
+export async function findPhoneOwner(phone: string, excludeId?: Id) {
+  const normalized = normalizePhone(phone);
+  const { data } = await api.get<Page<Customer>>("/customers", {
+    params: { q: normalized, limit: 10 },
+  });
+  return (
+    data.data.find(
+      (customer) =>
+        customer.id !== excludeId && normalizePhone(customer.phoneNumber) === normalized,
+    ) ?? null
+  );
+}
+
+/** Seluruh riwayat (maks. 5 halaman × 100 item) supaya statistik member lengkap. */
+export async function customerHistory(id: Id, signal?: AbortSignal) {
+  const items: TreatmentHistoryItem[] = [];
+  let total = 0;
+  for (let page = 1; page <= 5; page++) {
+    const { data } = await api.get<TreatmentHistoryPage>(`/customers/${id}/treatments`, {
+      params: { page, limit: 100 },
+      signal,
+    });
+    items.push(...data.data);
+    total = data.total;
+    if (items.length >= total) break;
+  }
+  return { items, complete: items.length >= total, total };
+}
+
+export async function customerVouchers(id: Id, signal?: AbortSignal) {
+  const { data } = await api.get<MemberVoucher[]>(`/customers/${id}/vouchers`, { signal });
+  return data;
+}
+
+export async function birthdayTemplate(signal?: AbortSignal) {
+  const { data } = await api.get<VoucherTemplate[]>("/voucher-templates", { signal });
+  const matches = data.filter((template) => template.name === BIRTHDAY_TEMPLATE_NAME);
+  return matches.find((template) => template.active) ?? matches[0] ?? null;
+}
+
+export async function saveBirthdayTemplate(input: VoucherTemplateInput, id?: Id) {
+  const { data } = id
+    ? await api.patch<VoucherTemplate>(`/voucher-templates/${id}`, input)
+    : await api.post<VoucherTemplate>("/voucher-templates", input);
+  return data;
+}
+
+export async function issueVoucher(customerId: Id, templateId: Id) {
+  const { data } = await api.post<MemberVoucher>("/vouchers", { customerId, templateId });
+  return data;
+}

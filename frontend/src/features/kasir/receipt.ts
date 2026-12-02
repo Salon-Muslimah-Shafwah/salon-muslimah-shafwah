@@ -78,10 +78,9 @@ export function buildReceiptLines(sale: Sale, { received, cashier }: ReceiptExtr
   }
   lines.push(divider, row("Subtotal", amount.format(subtotal)));
   if (sale.voucherDiscountAmount > 0) {
-    const code = sale.usedVouchers[0]?.code;
-    lines.push(
-      row(code ? `Voucher ${code}` : "Voucher", `-${amount.format(sale.voucherDiscountAmount)}`),
-    );
+    // Kode voucher dari server berupa UUID; struk memakai nama voucher.
+    const name = sale.usedVouchers[0]?.snapshotName ?? "Voucher";
+    lines.push(row(name, `-${amount.format(sale.voucherDiscountAmount)}`));
   }
   lines.push(row("TOTAL", amount.format(sale.actualPrice)));
   if (sale.paymentMethod === "CASH" && received !== null) {

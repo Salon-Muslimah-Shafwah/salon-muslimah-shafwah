@@ -1,17 +1,27 @@
 import { useEffect, useMemo, useReducer, useState } from "react";
-import { CircleAlert, LoaderCircle } from "lucide-react";
+import { Cake, CircleAlert, LoaderCircle } from "lucide-react";
+import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAdmin } from "@/features/auth/session";
+import { getCustomer } from "@/features/member/api";
+import {
+  birthdayOffset,
+  birthdayRelative,
+  isBirthdaySoon,
+  todayJakarta,
+} from "@/features/member/birthday";
+import { MemberFormSheet } from "@/features/member/member-form";
 import { breakpoints, useMediaQuery } from "@/hooks/use-media-query";
 import { useRequest } from "@/hooks/use-request";
 import type { Catalog, Customer, Id, Staff } from "@/types/api";
-import { findGeneralCustomer, loadKasirData } from "./api";
+import { findGeneralCustomer, isGeneralCustomer, loadKasirData } from "./api";
+import { BirthdayModal } from "./birthday-modal";
 import { CartBar } from "./cart-bar";
 import { CartPanel } from "./cart-panel";
-import { cartReducer, cartSubtotal, emptyCart } from "./cart";
+import { cartReducer, cartTotals, emptyCart } from "./cart";
 import { CatalogPanel } from "./catalog-panel";
 import { CustomerPicker } from "./customer-picker";
 import { newRequestKey } from "./payment";
@@ -44,8 +54,13 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
   // Satu kunci idempotensi per transaksi; dipakai ulang saat retry, diganti saat Transaksi Baru.
   const [requestKey, setRequestKey] = useState(newRequestKey);
   const [generalCustomer, setGeneralCustomer] = useState<Customer | null>(null);
+  const [birthdayOpen, setBirthdayOpen] = useState(false);
+  const [memberFormOpen, setMemberFormOpen] = useState(false);
   const admin = useAdmin();
   const tablet = useMediaQuery(breakpoints.md);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const today = todayJakarta();
 
   const menu = useMemo(() => toMenuItems(catalog), [catalog]);
   const counts = useMemo(() => {
@@ -53,20 +68,45 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
     for (const line of cart.lines) map.set(line.item.key, (map.get(line.item.key) ?? 0) + 1);
     return map;
   }, [cart.lines]);
-  const total = cartSubtotal(cart.lines);
+  const { total } = cartTotals(cart);
+  const birthdayCustomer =
+    cart.customer &&
+    !isGeneralCustomer(cart.customer) &&
+    isBirthdaySoon(cart.customer.birthDate, today)
+      ? cart.customer
+      : null;
 
-  // Default pelanggan: "Pelanggan Umum" (walk-in tanpa member).
+  /** Pilih pelanggan; member yang berulang tahun dalam 7 hari langsung ditawari voucher. */
+  function selectCustomer(customer: Customer) {
+    dispatch({ type: "setCustomer", customer });
+    if (!isGeneralCustomer(customer) && isBirthdaySoon(customer.birthDate, todayJakarta()))
+      setBirthdayOpen(true);
+  }
+
+  // Pelanggan awal: member dari "Buat Transaksi" (detail member), atau Pelanggan Umum.
+  const initialCustomerId = (location.state as { customerId?: string } | null)?.customerId;
   useEffect(() => {
     const controller = new AbortController();
     findGeneralCustomer(controller.signal).then(
       (customer) => {
         if (!customer) return;
         setGeneralCustomer(customer);
-        dispatch({ type: "setCustomer", customer });
+        if (!initialCustomerId) dispatch({ type: "setCustomer", customer });
       },
       () => undefined,
     );
+    if (initialCustomerId)
+      getCustomer(initialCustomerId, controller.signal).then(
+        (customer) => {
+          selectCustomer(customer);
+          navigate(location.pathname, { replace: true, state: null });
+        },
+        () => {
+          if (!controller.signal.aborted) toast.error("Member tidak ditemukan.");
+        },
+      );
     return () => controller.abort();
+    // Hanya saat halaman dibuka.
   }, []);
 
   function add(item: MenuItem, price: number | null, staffId: Id | null) {
@@ -105,7 +145,8 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
       <div className="flex shrink-0 flex-col gap-3 border-b bg-card px-4 py-3 md:flex-row md:items-center md:px-6">
         <CustomerPicker
           value={cart.customer}
-          onChange={(customer) => dispatch({ type: "setCustomer", customer })}
+          onChange={selectCustomer}
+          onCreateNew={() => setMemberFormOpen(true)}
           invalid={showErrors && !cart.customer}
           className="md:max-w-md md:flex-1"
         />
@@ -115,6 +156,23 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
           className="hidden min-w-0 md:flex"
         />
       </div>
+      {birthdayCustomer?.birthDate && (
+        <div className="flex shrink-0 items-center gap-3 border-b bg-brand-pink-soft px-4 py-2 text-sm md:px-6">
+          <Cake className="size-4 shrink-0 text-brand-pink-hover" aria-hidden />
+          <p className="min-w-0 flex-1">
+            <span className="font-medium">{birthdayCustomer.name.split(/\s+/)[0]}</span> berulang
+            tahun {birthdayRelative(birthdayOffset(birthdayCustomer.birthDate, today))}
+            {cart.voucher && <span className="text-brand-pink-hover"> · voucher dipakai</span>}
+          </p>
+          <Button
+            size="sm"
+            className="bg-brand-pink-hover text-white hover:bg-brand-pink-hover/90"
+            onClick={() => setBirthdayOpen(true)}
+          >
+            {cart.voucher ? "Lihat voucher" : "Gunakan voucher"}
+          </Button>
+        </div>
+      )}
 
       <div className="flex flex-1 lg:min-h-0">
         <CatalogPanel
@@ -147,10 +205,32 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
         </SheetContent>
       </Sheet>
 
+      <BirthdayModal
+        open={birthdayOpen}
+        customer={birthdayCustomer}
+        lines={cart.lines}
+        appliedId={cart.voucher?.id ?? null}
+        onApply={(voucher) => {
+          dispatch({ type: "applyVoucher", voucher });
+          setBirthdayOpen(false);
+          toast.success(`${voucher.name} dipasang`);
+        }}
+        onRemove={() => {
+          dispatch({ type: "removeVoucher" });
+          setBirthdayOpen(false);
+        }}
+        onClose={() => setBirthdayOpen(false)}
+      />
+
+      <MemberFormSheet
+        open={memberFormOpen}
+        onOpenChange={setMemberFormOpen}
+        onSaved={selectCustomer}
+      />
+
       <PaymentDialog
         open={paying}
         cart={cart}
-        total={total}
         requestKey={requestKey}
         cashier={admin.name}
         onClose={() => setPaying(false)}

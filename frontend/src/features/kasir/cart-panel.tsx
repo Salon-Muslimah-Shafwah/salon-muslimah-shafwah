@@ -1,5 +1,5 @@
 import { useState, type Dispatch } from "react";
-import { CircleAlert, ShoppingBasket, Trash2 } from "lucide-react";
+import { CircleAlert, ShoppingBasket, Ticket, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,7 +13,7 @@ import {
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Staff } from "@/types/api";
-import { cartSubtotal, type CartAction, type CartLine, type CartState } from "./cart";
+import { cartTotals, type CartAction, type CartLine, type CartState } from "./cart";
 import { MoneyInput } from "./money-input";
 import { PriceOptions } from "./price-options";
 import { priceError, priceLabel, priceTag } from "./pricing";
@@ -32,7 +32,7 @@ interface CartPanelProps {
 
 export function CartPanel({ cart, dispatch, staff, showErrors, onPay, variant }: CartPanelProps) {
   const [confirmClear, setConfirmClear] = useState(false);
-  const total = cartSubtotal(cart.lines);
+  const { subtotal, discount, total, voucherEstimate } = cartTotals(cart);
   const count = cart.lines.length;
 
   return (
@@ -92,10 +92,44 @@ export function CartPanel({ cart, dispatch, staff, showErrors, onPay, variant }:
       </div>
 
       <footer className="shrink-0 space-y-3 border-t px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(31,42,39,0.04)]">
+        {cart.voucher && (
+          <div className="space-y-1.5 text-sm">
+            <p className="flex justify-between gap-3 text-muted-foreground">
+              <span>Subtotal</span>
+              <span className="tabular">{formatRupiah(subtotal)}</span>
+            </p>
+            <div className="flex items-center gap-2 rounded-lg bg-brand-pink-soft px-3 py-2 text-brand-pink-hover">
+              <Ticket className="size-4 shrink-0" aria-hidden />
+              <span className="min-w-0 flex-1 truncate font-medium">{cart.voucher.name}</span>
+              <span className="font-semibold tabular">
+                {voucherEstimate?.ok ? `− ${formatRupiah(discount)}` : "belum berlaku"}
+              </span>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className="text-brand-pink-hover hover:bg-card"
+                onClick={() => dispatch({ type: "removeVoucher" })}
+                aria-label="Lepas voucher"
+              >
+                <X />
+              </Button>
+            </div>
+            {voucherEstimate && !voucherEstimate.ok && (
+              <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+                <CircleAlert className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
+                {voucherEstimate.reason}
+              </p>
+            )}
+          </div>
+        )}
         <div className="flex items-end justify-between gap-3">
           <div>
             <p className="text-sm text-muted-foreground">Total</p>
-            <p className="text-xs text-muted-foreground">Voucher dipakai saat pembayaran</p>
+            <p className="text-xs text-muted-foreground">
+              {cart.voucher
+                ? "Estimasi, dihitung ulang server"
+                : "Voucher member dipasang dari bar pelanggan"}
+            </p>
           </div>
           <p className="text-2xl font-bold tabular xl:text-[28px]" aria-live="polite">
             {formatRupiah(total)}

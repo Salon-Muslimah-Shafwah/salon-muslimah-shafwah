@@ -121,3 +121,71 @@ export interface SaleInput {
     | { treatmentType: "PACKAGE"; treatmentPackageId: Id; employeeId: Id; price?: number }
   )[];
 }
+
+export interface CustomerDetail extends Customer {
+  _count: { transactions: number; vouchers: number };
+}
+
+/** Item riwayat GET /customers/{id}/treatments (satu baris = satu pekerjaan stylist). */
+export interface TreatmentHistoryItem extends Omit<SaleItem, "staff"> {
+  staff: Staff;
+  transaction: Pick<
+    Sale,
+    "id" | "date" | "notes" | "paymentMethod" | "actualPrice" | "voucherDiscountAmount"
+  >;
+}
+
+export interface TreatmentHistoryPage extends Page<TreatmentHistoryItem> {
+  customer: { id: Id; name: string };
+}
+
+export type DiscountType = "PERCENTAGE" | "FIXED_AMOUNT";
+export type VoucherStatus = "ACTIVE" | "USED" | "EXPIRED";
+
+export interface MemberVoucher {
+  id: Id;
+  code: string;
+  status: VoucherStatus;
+  assignedAt: string;
+  expiresAt: string;
+  customerId: Id;
+  templateId: Id;
+  usedTransactionId: Id | null;
+  snapshotName: string | null;
+  snapshotDescription: string | null;
+  snapshotAppliesToAll: boolean | null;
+  snapshotDiscountType: DiscountType | null;
+  snapshotDiscountValue: number | null;
+  snapshotMinTrx: number | null;
+  snapshotValidityDays: number | null;
+  treatments: { treatmentId: Id }[];
+  packages: { treatmentPackageId: Id }[];
+}
+
+export interface VoucherTemplate {
+  id: Id;
+  name: string;
+  active: boolean;
+  description: string | null;
+  discountType: DiscountType;
+  discountValue: number;
+  minimumTransaction: number;
+  validityDays: number;
+  appliesToAll: boolean;
+  createdAt: string | null;
+  treatments: { treatmentId: Id }[];
+  packages: { treatmentPackageId: Id }[];
+}
+
+export interface VoucherTemplateInput {
+  name: string;
+  active: boolean;
+  description: string | null;
+  discountType: DiscountType;
+  discountValue: number;
+  minimumTransaction: number;
+  validityDays: number;
+  appliesToAll: boolean;
+  treatmentIds: Id[];
+  packageIds: Id[];
+}

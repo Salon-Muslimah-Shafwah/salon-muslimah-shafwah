@@ -1,5 +1,5 @@
 import type { PaymentMethod, SaleInput } from "@/types/api";
-import type { CartState } from "./cart";
+import { cartTotals, type CartState } from "./cart";
 
 export const paymentMethods: { value: PaymentMethod; label: string }[] = [
   { value: "CASH", label: "Tunai" },
@@ -51,6 +51,9 @@ export function buildSalePayload(
         };
   });
   if (!lines.length) throw new Error("Pesanan kosong.");
+  // Voucher hanya dikirim bila memenuhi syarat; kalau tidak, server menolak transaksi (422).
+  const voucherId =
+    cart.voucher && cartTotals(cart).voucherEstimate?.ok ? cart.voucher.id : undefined;
   return {
     requestKey,
     customerId: cart.customer.id,
@@ -59,6 +62,7 @@ export function buildSalePayload(
     paymentMethod: method,
     verified: method === "CASH" ? false : verified,
     notes: `Sumber: ${cart.source}`,
+    ...(voucherId ? { voucherId } : {}),
     items: lines,
   };
 }
