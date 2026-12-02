@@ -198,7 +198,7 @@ export async function report(actor: Actor, filters: z.infer<typeof periodSchema>
       "Satu transaksi buku lama mewakili satu pekerjaan; bukan keranjang pelanggan.",
       "Tren treatment dan omzet per kategori mengecualikan kategori teknis 14 sampai 19; omzet harian tetap mencakup semua transaksi.",
       "Omzet per kategori dan per stylist memakai harga item sebelum diskon voucher.",
-      "Komisi dihitung dari tarif menu saat ini dan paket 10% (aturan SCRUM-19), belum disimpan per transaksi.",
+      "Komisi memakai tarif yang dibekukan per item saat transaksi (paket 10%, aturan SCRUM-19); item yang menunya belum bertarif mengikuti tarif menu saat ini.",
     ],
   };
 }
