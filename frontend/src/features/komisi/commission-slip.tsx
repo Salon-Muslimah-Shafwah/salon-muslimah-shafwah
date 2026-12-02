@@ -1,5 +1,5 @@
-import { createPortal } from "react-dom";
 import { Printer } from "lucide-react";
+import { PrintSheet, printSheet } from "@/components/print-sheet";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -106,19 +106,16 @@ export function CommissionSlip({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Tutup
           </Button>
-          <Button onClick={() => void document.fonts.ready.then(() => window.print())}>
+          <Button onClick={printSheet}>
             <Printer data-icon="inline-start" />
             Cetak
           </Button>
         </DialogFooter>
-        {open &&
-          createPortal(
-            <div className="print-slip" aria-hidden>
-              <style>{"@media print { @page { size: A5 portrait; margin: 12mm; } }"}</style>
-              <SlipSheet {...slip} />
-            </div>,
-            document.body,
-          )}
+        {open && (
+          <PrintSheet>
+            <SlipSheet {...slip} />
+          </PrintSheet>
+        )}
       </DialogContent>
     </Dialog>
   );

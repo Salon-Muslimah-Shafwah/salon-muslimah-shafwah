@@ -17,6 +17,10 @@ const KomisiPage = lazy(() =>
   import("@/features/komisi/komisi-page").then((m) => ({ default: m.KomisiPage })),
 );
 
+const GajiPage = lazy(() =>
+  import("@/features/gaji/gaji-page").then((m) => ({ default: m.GajiPage })),
+);
+
 export function App() {
   return (
     <Routes>
@@ -31,6 +35,14 @@ export function App() {
             element={
               <Suspense fallback={<FullPageLoader label="Memuat rekap komisi…" />}>
                 <KomisiPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/gaji"
+            element={
+              <Suspense fallback={<FullPageLoader label="Memuat penggajian…" />}>
+                <GajiPage />
               </Suspense>
             }
           />

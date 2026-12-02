@@ -299,3 +299,95 @@ export interface CommissionReport {
   /** Hanya terisi bila `staffId` dikirim. */
   items: CommissionItem[] | null;
 }
+
+/** Pengaturan gaji per staf. `dailySalary` di sini adalah tarif per hari kerja. */
+export interface PayrollSetting {
+  id: Id;
+  staffId: Id;
+  baseSalary: number;
+  dailySalary: number;
+  fridayBonusEnabled: boolean;
+  fridayBonusAmount: number;
+  targetRevenue: number;
+  targetBonusAmount: number;
+  quarterlyRewardAmount: number;
+  /** "YYYY-MM"; reward jatuh di bulan ke-3, 6, 9, … sejak bulan ini. */
+  quarterlyRewardStartMonth: string | null;
+  expenseCategoryId: string | null;
+  expenseCategoryName: string | null;
+  expenseKind: string | null;
+}
+
+export interface PayrollAdjustment {
+  id: Id;
+  payrollId: Id;
+  title: string;
+  amount: number;
+  /** "YYYY-MM-DD" */
+  date: string;
+  notes: string | null;
+}
+
+/** Rekap gaji bulanan tersimpan. `dailySalary` di sini sudah akumulasi tarif × hari kerja. */
+export interface Payroll {
+  id: Id;
+  staffId: Id;
+  month: string;
+  workDays: number;
+  baseSalary: number;
+  dailySalary: number;
+  fridayBonusEnabled: boolean;
+  fridayBonusAmount: number;
+  quarterlyReward: number;
+  targetRevenue: number;
+  targetBonusAmount: number;
+  notes: string | null;
+  /** Jam dinding WIB berzona "+07:00". */
+  paidAt: string | null;
+  paymentMethod: "CASH" | "TRANSFER" | null;
+  financeExpenseId: Id | null;
+  bonuses: PayrollAdjustment[];
+  deductions: PayrollAdjustment[];
+  total: number;
+}
+
+/** Hitungan server dengan hari kerja tertentu (SCRUM-19). */
+export interface PayrollDraft {
+  baseSalary: number;
+  dailyRate: number;
+  workDays: number;
+  dailySalary: number;
+  fridayBonusEnabled: boolean;
+  fridayBonusAmount: number;
+  targetRevenue: number;
+  targetReached: boolean;
+  targetBonusAmount: number;
+  quarterlyReward: number;
+  komisi: number;
+  total: number;
+}
+
+export interface PayrollPreviewRow {
+  staffId: Id;
+  nama: string;
+  active: boolean;
+  item: number;
+  omzet: number;
+  komisi: number;
+  perluReview: number;
+  /** Hari dengan minimal satu item dikerjakan; saran awal hari kerja. */
+  hariBertransaksi: number;
+  setting: PayrollSetting | null;
+  draft: PayrollDraft | null;
+  payroll: Payroll | null;
+}
+
+/** GET /payroll/preview?month= */
+export interface PayrollPreview {
+  month: string;
+  from: string;
+  to: string;
+  started: boolean;
+  finished: boolean;
+  rows: PayrollPreviewRow[];
+}

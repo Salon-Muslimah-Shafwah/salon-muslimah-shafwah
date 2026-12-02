@@ -34,7 +34,8 @@ src/
 │   ├── kasir/         # KasirPage (/kasir): katalog, keranjang, voucher, pembayaran, komisi, struk 58mm
 │   ├── member/        # /member (daftar, form), /member/:id (detail, riwayat), voucher ulang tahun
 │   ├── dashboard/     # /dashboard: KPI, wawasan 30 hari, tren omzet, metode bayar, stylist, PDF A4
-│   └── komisi/        # /komisi: rekap komisi stylist, rincian kategori, detail item, slip A5, CSV
+│   ├── komisi/        # /komisi: rekap komisi stylist, rincian kategori, detail item, slip A5, CSV
+│   └── gaji/          # /gaji: penggajian stylist, pengaturan gaji, rekap bulanan, kasbon, bayar, slip A5
 ├── hooks/             # useRequest, useMediaQuery, useStoredBoolean
 ├── lib/               # api (Axios), format (Rupiah/tanggal), errors, avatar (inisial + tone)
 └── types/api.ts       # tipe respons backend (ID bigint = string)
@@ -104,7 +105,18 @@ src/
   - Rincian per kategori dan detail item untuk stylist terpilih. Stylist yang dipilih disimpan di URL `?stylist=<id>`; periodenya sama dengan Dashboard.
 - **Slip komisi.** Dicetak A5 tegak lewat portal `.print-slip`, jadi hanya slip yang ikut tercetak.
 - **Unduh CSV.** Mengambil `GET /reports/commissions/export` (satu baris per item).
-- **Belum ada.** Status "sudah dibayar" dan penyesuaian manual belum dibuat, karena menunggu skema penyimpanan komisi SCRUM-20. Halaman ini tidak menampilkan tombolnya sama sekali.
+- **Status gaji.** Bila periode tepat satu bulan, kolom Status menampilkan "Masuk rekap gaji" atau "Gaji dibayar …" dari halaman Penggajian. Penyesuaian manual komisi per item belum ada (menunggu skema SCRUM-20).
+
+## Penggajian (`/gaji`, SCRUM-8)
+
+Halaman Owner untuk gaji bulanan stylist dengan rumus SCRUM-19: **komisi + gaji pokok + uang harian × hari kerja + bonus Jumat + bonus target (bila omzet ≥ target) + reward kuartal + bonus lain − kasbon**. Semua angka dihitung server (`GET /payroll/preview`, `POST /payroll`); `features/gaji/salary.ts` hanya menyusun rincian untuk tampilan dan menghitung ulang uang harian saat hari kerja diubah.
+
+- `?bulan=YYYY-MM` (default bulan lalu, tidak bisa melewati bulan ini) dan `?tab=pengaturan`.
+- **Pengaturan gaji**: satu pengaturan per stylist (POST pertama, PATCH berikutnya). Tarif baru tidak mengubah rekap yang sudah dibuat.
+- **Rekap bulanan**: hari kerja terisi dari hari bertransaksi dan bisa diubah sesuai absen fingerprint. Saat "Buat rekap gaji", server menyimpan komisi bulan itu sebagai baris `Komisi bagi hasil` (dikunci). Setelah direkap, bonus dan kasbon bisa ditambah, lalu "Bayar gaji" (Tunai/Transfer) mencatat satu pengeluaran dan mengunci rekap.
+- Status: Belum diatur → Draf → Direkap → Dibayar. Slip gaji A5 memakai `components/print-sheet.tsx` (sama dengan slip komisi).
+- Halaman Komisi menampilkan badge "Masuk rekap gaji" / "Gaji dibayar …" bila periodenya tepat satu bulan.
+- Nominal pengaturan di demo adalah contoh; nilai sebenarnya dikonfirmasi Owner.
 
 ## Pemeriksaan
 

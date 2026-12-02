@@ -52,7 +52,7 @@ async function lastTransactionDate() {
 }
 
 /** Kinerja dan komisi per stylist (stylist per item, bukan per transaksi). Dipakai dashboard dan rekap komisi. */
-function stylistCommissions({ start, end }: Range) {
+export function stylistCommissions({ start, end }: Range) {
   return db.$queryRaw<
     { id: bigint; nama: string; item: number; omzet: number; komisi: number; perluReview: number }[]
   >`

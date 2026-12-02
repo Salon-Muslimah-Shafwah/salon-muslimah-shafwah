@@ -177,15 +177,15 @@ export const payrollSettingSchema = z.strictObject({
   staffId: idSchema,
   quarterlyRewardAmount: moneySchema,
 });
+/** Rekap gaji dihitung server dari pengaturan staf dan rekap komisi; klien hanya mengirim hari kerja. */
 export const payrollSchema = z.strictObject({
-  ...payrollValues,
   staffId: idSchema,
   month,
-  quarterlyReward: moneySchema,
   workDays: z.number().int().min(0).max(31),
   notes,
   payDate: day.nullable().optional(),
 });
+export const payrollPreviewSchema = z.strictObject({ month });
 export const payrollAdjustmentSchema = z.strictObject({
   amount: moneySchema,
   date: day,

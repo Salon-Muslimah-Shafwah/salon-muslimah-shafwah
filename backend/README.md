@@ -23,7 +23,8 @@ API Express berada pada `/api/v1`. Instalasi, migrasi dan pembuatan **satu admin
 | `POST /finance/budgets`, `PATCH /finance/budgets/{id}`         | Anggaran bulanan                                                |
 | `POST /finance/recurring`, `PATCH /finance/recurring/{id}`     | Template tagihan rutin                                          |
 | `POST /finance/reconciliations`                                | Rekonsiliasi; server menghitung selisih/status                  |
-| `GET/POST /payroll`                                            | Rekap payroll dan daftar pengaturan                             |
+| `GET/POST /payroll`                                            | Rekap payroll dan daftar pengaturan; POST dihitung server       |
+| `GET /payroll/preview?month=`                                  | Pratinjau gaji bulanan per stylist (komisi, hari bertransaksi)  |
 | `POST /payroll/settings`, `PATCH /payroll/settings/{id}`       | Konfigurasi payroll staf                                        |
 | `POST /payroll/{id}/bonuses`, `POST /payroll/{id}/deductions`  | Bonus/potongan sebelum pembayaran                               |
 | `POST /payroll/{id}/pay`                                       | Catat pembayaran dan satu pengeluaran terkait                   |
@@ -72,7 +73,9 @@ Harga dihitung server dari katalog. Tarif `Fixed` memerlukan satu harga. `Option
 
 Voucher terbit menyimpan snapshot aturan dan ID treatment/paket yang berlaku. Perubahan template tidak mengubah voucher yang sudah terbit. Pemakaian menguji pemilik, status, masa berlaku, minimum transaksi dan item yang memenuhi syarat. Diskon hanya diterapkan pada item yang memenuhi syarat dan tidak melebihi nilainya.
 
-Pengaturan payroll menyimpan tarif/acuan. Rekap payroll menerima komponen nominal yang sudah disetujui admin; `dailySalary` adalah akumulasi, bukan tarif yang dikalikan `workDays`. Pembayaran menjumlahkan gaji pokok, akumulasi harian, bonus Jumat jika aktif, reward kuartal, `targetBonusAmount`, bonus tambahan lalu mengurangi potongan. Ambang omzet/absensi/komisi tidak dievaluasi otomatis karena formula lengkapnya tidak dijelaskan PDF. Pembayaran berulang mengembalikan payroll yang sama dan tidak membuat pengeluaran kedua; payroll dibayar tidak menerima bonus/potongan baru.
+Pengaturan payroll menyimpan tarif/acuan per staf (satu pengaturan per staf; POST kedua ditolak 409, ubah lewat PATCH). Rekap gaji bulanan dihitung server mengikuti SCRUM-19: **gaji = komisi bulanan + gaji pokok + uang harian × hari kerja + bonus Jumat + bonus target + reward kuartal + bonus lain − potongan/kasbon**. Klien `POST /payroll` hanya mengirim `staffId`, `month` dan `workDays` (dari absen Owner). Server mengambil pengaturan terbaru, menyimpan `dailySalary` sebagai tarif × `workDays` (akumulasi), memberi `targetBonusAmount` hanya bila omzet dikerjakan bulan itu ≥ `targetRevenue` (> 0), memberi reward kuartal pada bulan ke-3/6/9… sejak `quarterlyRewardStartMonth`, dan bonus Jumat flat bila aktif. Komisi bulan itu (aturan rekap komisi) disimpan sebagai baris bonus `Komisi bagi hasil` (judul ini dicadangkan sistem), sehingga gaji yang sudah direkap tidak berubah walau tarif menu diubah. Satu staf hanya punya satu rekap per bulan (409); bulan yang belum dimulai dan staf tanpa pengaturan ditolak (422).
+
+`GET /payroll/preview?month=YYYY-MM` memberi pratinjau per staf aktif (dan staf yang bekerja/direkap bulan itu): pengaturan, item, omzet dikerjakan, komisi, item perlu review, `hariBertransaksi` (hari dengan minimal satu item, saran hari kerja), draf hitungan dan rekap yang sudah ada beserta `total`. Pembayaran memakai rumus total yang sama, mengembalikan payroll yang sama bila diulang dan tidak membuat pengeluaran kedua; payroll dibayar tidak menerima bonus/potongan baru.
 
 Recurring expense menyimpan jadwal dan tidak membayar otomatis. Rekonsiliasi menerima `expectedCash` dari perhitungan saldo pembukaan/pergerakan kas admin, lalu menghitung `difference` dan `MATCH`/`SURPLUS`/`DEFICIT`. Tidak ada asumsi bahwa jumlah penjualan harian adalah saldo laci kas.
 

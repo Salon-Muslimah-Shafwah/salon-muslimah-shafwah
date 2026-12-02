@@ -1,6 +1,13 @@
-import { HandCoins, LayoutDashboard, ShoppingBag, Users, type LucideIcon } from "lucide-react";
+import {
+  Banknote,
+  HandCoins,
+  LayoutDashboard,
+  ShoppingBag,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 
-export const NAV_GROUPS = ["Operasional", "Laporan"] as const;
+export const NAV_GROUPS = ["Operasional", "Laporan", "Keuangan"] as const;
 
 export interface NavItem {
   to: string;
@@ -19,6 +26,7 @@ export const navItems: NavItem[] = [
   { to: "/member", label: "Member", icon: Users, group: "Operasional" },
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, group: "Laporan" },
   { to: "/komisi", label: "Komisi", icon: HandCoins, group: "Laporan" },
+  { to: "/gaji", label: "Penggajian", icon: Banknote, group: "Keuangan" },
 ];
 
 /** Bottom nav HP memuat maksimal 4 item; sisanya masuk ke "Lainnya". */

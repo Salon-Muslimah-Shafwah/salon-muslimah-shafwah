@@ -4,12 +4,23 @@ import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import type { PayStatusBadge } from "@/features/gaji/salary";
 import type { CommissionStylist, Id } from "@/types/api";
 import type { CommissionTotals } from "./commission";
 
 function ReviewBadge({ count }: { count: number }) {
   if (!count) return <span className="text-muted-foreground">—</span>;
   return <Badge variant="warning">Perlu review ({count})</Badge>;
+}
+
+function StatusCell({ review, pay }: { review: number; pay?: PayStatusBadge }) {
+  if (!pay) return <ReviewBadge count={review} />;
+  return (
+    <span className="flex flex-wrap gap-1.5">
+      {review > 0 && <ReviewBadge count={review} />}
+      <Badge variant={pay.variant}>{pay.label}</Badge>
+    </span>
+  );
 }
 
 /** Kartu tabel ringkasan komisi semua stylist; baris dipilih untuk membuka rincian. */
@@ -19,12 +30,15 @@ export function StylistSummary({
   selectedId,
   onSelect,
   onSlip,
+  payStatus,
 }: {
   stylists: CommissionStylist[];
   totals: CommissionTotals;
   selectedId: Id | null;
   onSelect: (id: Id) => void;
   onSlip: (id: Id) => void;
+  /** Status gaji per stylist bila periode tepat satu bulan (dari halaman Penggajian). */
+  payStatus?: Map<Id, PayStatusBadge>;
 }) {
   return (
     <section
@@ -48,7 +62,7 @@ export function StylistSummary({
               <th className="px-4 py-3 text-right font-medium">Item</th>
               <th className="px-4 py-3 text-right font-medium">Omzet dikerjakan</th>
               <th className="px-4 py-3 text-right font-medium">Komisi</th>
-              <th className="px-4 py-3 font-medium">Review</th>
+              <th className="px-4 py-3 font-medium">Status</th>
               <th className="px-4 py-3 text-right font-medium md:pr-5">
                 <span className="sr-only">Aksi</span>
               </th>
@@ -86,7 +100,7 @@ export function StylistSummary({
                     {formatRupiah(stylist.komisi)}
                   </td>
                   <td className="px-4 py-2.5">
-                    <ReviewBadge count={stylist.perluReview} />
+                    <StatusCell review={stylist.perluReview} pay={payStatus?.get(stylist.id)} />
                   </td>
                   <td className="px-4 py-1.5 text-right md:pr-3">
                     <Button
@@ -139,6 +153,11 @@ export function StylistSummary({
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="truncate font-semibold">{stylist.nama}</span>
                     {stylist.perluReview > 0 && <ReviewBadge count={stylist.perluReview} />}
+                    {payStatus?.get(stylist.id) && (
+                      <Badge variant={payStatus.get(stylist.id)!.variant}>
+                        {payStatus.get(stylist.id)!.label}
+                      </Badge>
+                    )}
                   </span>
                   <span className="mt-1 block text-xs text-muted-foreground tabular">
                     {stylist.item} item · {formatRupiah(stylist.omzet)}
