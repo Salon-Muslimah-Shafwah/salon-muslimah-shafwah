@@ -398,6 +398,37 @@ test("API operasional menggunakan tabel PDF dan satu admin", async (t) => {
     assert.ok(!result.categories.some((v: { kategori: string }) => v.kategori === technical.title));
     const worker = result.staff.find((v: { id: string }) => v.id === staff.id);
     assert.ok(worker.perluReview >= 1, "menu tanpa tarif komisi ditandai perlu review");
+    // Rekap komisi memakai aturan yang sama dengan dashboard dan bisa dirinci per kategori/item.
+    const recap = await (
+      await request(`/reports/commissions?from=2026-04-01&to=2026-04-01&staffId=${staff.id}`)
+    ).json();
+    const stylist = recap.stylists.find((v: { id: string }) => v.id === staff.id);
+    assert.equal(stylist.komisi, worker.komisi);
+    assert.equal(stylist.perluReview, worker.perluReview);
+    const rows = recap.categories.filter((v: { staffId: string }) => v.staffId === staff.id);
+    const sum = (key: "komisi" | "item") =>
+      rows.reduce((total: number, v: Record<string, number>) => total + v[key], 0);
+    assert.equal(sum("komisi"), stylist.komisi);
+    assert.equal(sum("item"), stylist.item);
+    assert.ok(
+      rows.some(
+        (v: { review: boolean; kategori: string }) => v.review && v.kategori === "Perlu review",
+      ),
+    );
+    const unpriced = recap.items.find((v: { menu: string }) => v.menu === book.title);
+    assert.equal(unpriced.persen, null);
+    assert.equal(unpriced.komisi, 0);
+    assert.equal(unpriced.tanggal, "2026-04-01T10:00:00");
+    assert.equal(
+      (await (await request("/reports/commissions?from=2026-04-01&to=2026-04-01")).json()).items,
+      null,
+      "detail item hanya dikirim untuk satu stylist",
+    );
+    const recapCsv = await request("/reports/commissions/export?from=2026-04-01&to=2026-04-01");
+    assert.match(recapCsv.headers.get("content-type")!, /text\/csv/);
+    const recapText = await recapCsv.text();
+    assert.match(recapText, /"Stylist"/);
+    assert.match(recapText, /Perlu review: menu tanpa tarif komisi/);
     // Kolom date berisi jam dinding WIB: transaksi 01.00 WIB tetap masuk hari itu.
     await db.customerTransaction.create({
       data: {

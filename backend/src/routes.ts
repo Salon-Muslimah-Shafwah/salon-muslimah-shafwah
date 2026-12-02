@@ -39,7 +39,7 @@ import {
 } from "./services/payroll.js";
 import { listTemplates, saveTemplate, issueVoucher, listVouchers } from "./services/vouchers.js";
 import { listAuditLog } from "./services/audit.js";
-import { report, exportTransactions } from "./services/reports.js";
+import { commissions, exportCommissions, exportTransactions, report } from "./services/reports.js";
 import { insights } from "./services/insights.js";
 
 export const api = Router();
@@ -281,6 +281,48 @@ api.get(
 api.get(
   "/reports/insights",
   route(async (r) => insights(await requireActor(r), v.periodSchema.parse(r.query))),
+);
+api.get(
+  "/reports/commissions",
+  route(async (r) => commissions(await requireActor(r), v.commissionFiltersSchema.parse(r.query))),
+);
+api.get(
+  "/reports/commissions/export",
+  route(async (r, s) => {
+    const { range, items } = await exportCommissions(
+      await requireActor(r),
+      v.commissionFiltersSchema.parse(r.query),
+    );
+    const day = (date: Date) => date.toISOString().slice(0, 10);
+    const rows = [
+      [
+        "Tanggal",
+        "No. Transaksi",
+        "Stylist",
+        "Menu",
+        "Kategori",
+        "Harga",
+        "Tarif %",
+        "Komisi",
+        "Catatan",
+      ],
+      ...items.map((v) => [
+        v.tanggal.slice(0, 16).replace("T", " "),
+        `TRX-${v.tanggal.slice(0, 10).replaceAll("-", "")}-${v.transaksiId.toString().padStart(4, "0")}`,
+        v.stylist,
+        v.menu,
+        v.kategori,
+        v.harga,
+        v.persen,
+        v.komisi,
+        v.persen === null ? "Perlu review: menu tanpa tarif komisi" : "",
+      ]),
+    ];
+    const end = new Date(range.end.getTime() - 86400000);
+    s.type("text/csv")
+      .attachment(`komisi-shafwah-${day(range.start)}_${day(end)}.csv`)
+      .send("\uFEFF" + rows.map((row) => row.map(csvCell).join(",")).join("\r\n"));
+  }),
 );
 api.get(
   "/export",
