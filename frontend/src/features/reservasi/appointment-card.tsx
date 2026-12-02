@@ -1,0 +1,184 @@
+import {
+  Check,
+  CircleX,
+  Globe,
+  MapPin,
+  MessageCircle,
+  NotebookPen,
+  Phone,
+  Receipt,
+  ShoppingBag,
+  Sparkles,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { formatRupiah, maskPhone } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import type { Appointment, AppointmentSource } from "@/types/api";
+import { SOURCE_LABEL, STATUS_BADGE, STATUS_LABEL, timeLabel, whatsappLink } from "./appointment";
+
+const SOURCE_ICON: Record<AppointmentSource, LucideIcon> = {
+  FORM: Globe,
+  CHATBOT: Sparkles,
+  WHATSAPP: MessageCircle,
+  GOOGLE_MAPS: MapPin,
+  PHONE: Phone,
+};
+
+/** Kartu satu reservasi (mockup 07): jam besar, pelanggan, layanan, stylist, dan aksi per status. */
+export function AppointmentCard({
+  appointment,
+  busy,
+  onConfirm,
+  onCancel,
+  onStart,
+}: {
+  appointment: Appointment;
+  busy: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+  onStart: () => void;
+}) {
+  const { status } = appointment;
+  const SourceIcon = SOURCE_ICON[appointment.source];
+  const muted = status === "CANCELLED";
+  const inactive = appointment.items.filter((item) => !item.active).length;
+
+  return (
+    <article
+      aria-label={`${appointment.code} ${appointment.customerName} pukul ${timeLabel(appointment.time)}`}
+      className={cn(
+        "flex flex-col overflow-hidden rounded-xl border bg-card shadow-card sm:flex-row",
+        status === "NEW" && "border-l-4 border-l-warning",
+        muted && "bg-muted/30 shadow-none",
+      )}
+    >
+      <div className="flex items-center gap-3 border-b px-4 py-3 sm:w-28 sm:shrink-0 sm:flex-col sm:items-start sm:justify-start sm:gap-1 sm:border-r sm:border-b-0 sm:py-4">
+        <p
+          className={cn(
+            "font-heading text-2xl leading-none font-bold tracking-tight tabular",
+            muted && "text-muted-foreground line-through decoration-1",
+          )}
+        >
+          {timeLabel(appointment.time)}
+        </p>
+        <p className="text-xs text-muted-foreground tabular">{appointment.code}</p>
+        <Badge variant={STATUS_BADGE[status]} className="ml-auto sm:mt-1 sm:ml-0">
+          {STATUS_LABEL[status]}
+        </Badge>
+      </div>
+
+      <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <h3 className={cn("text-base font-semibold", muted && "text-muted-foreground")}>
+            {appointment.customerName}
+          </h3>
+          {appointment.customerId ? (
+            <Badge variant="default">Member</Badge>
+          ) : (
+            <Badge variant="outline">Pelanggan baru</Badge>
+          )}
+          <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+            <SourceIcon className="size-3.5" aria-hidden />
+            {SOURCE_LABEL[appointment.source]}
+          </span>
+        </div>
+
+        <dl className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-[auto_1fr]">
+          <dt className="sr-only">Layanan</dt>
+          <dd className="flex items-start gap-2 sm:col-span-2">
+            <ShoppingBag className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <span>
+              {appointment.items.map((item, index) => (
+                <span key={`${item.treatmentType}-${item.refId}`}>
+                  {index > 0 && " + "}
+                  <span className={cn(!item.active && "text-muted-foreground line-through")}>
+                    {item.title}
+                  </span>
+                </span>
+              ))}
+              {inactive > 0 && (
+                <span className="ml-1 text-xs text-warning">({inactive} sudah nonaktif)</span>
+              )}
+            </span>
+          </dd>
+          <dt className="sr-only">Stylist dan kontak</dt>
+          <dd className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground sm:col-span-2">
+            <span className="inline-flex items-center gap-2">
+              <UserRound className="size-4 shrink-0" aria-hidden />
+              Stylist: {appointment.staff?.name ?? "bebas"}
+            </span>
+            <span className="inline-flex items-center gap-2 tabular">
+              <Phone className="size-4 shrink-0" aria-hidden />
+              {maskPhone(appointment.phoneNumber)}
+            </span>
+          </dd>
+          {appointment.notes && (
+            <>
+              <dt className="sr-only">Catatan</dt>
+              <dd className="flex items-start gap-2 sm:col-span-2">
+                <NotebookPen className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                <span className="italic">“{appointment.notes}”</span>
+              </dd>
+            </>
+          )}
+          {status === "CANCELLED" && appointment.cancelReason && (
+            <>
+              <dt className="sr-only">Alasan</dt>
+              <dd className="flex items-start gap-2 text-muted-foreground sm:col-span-2">
+                <CircleX className="mt-0.5 size-4 shrink-0" aria-hidden />
+                Dibatalkan: {appointment.cancelReason}
+              </dd>
+            </>
+          )}
+          {status === "DONE" && appointment.transaction && (
+            <>
+              <dt className="sr-only">Transaksi</dt>
+              <dd className="flex items-start gap-2 text-success sm:col-span-2">
+                <Receipt className="mt-0.5 size-4 shrink-0" aria-hidden />
+                <span className="tabular">
+                  Dibayar {formatRupiah(appointment.transaction.actualPrice)} · TRX-
+                  {appointment.transaction.date.slice(0, 10).replaceAll("-", "")}-
+                  {appointment.transaction.id.padStart(4, "0")}
+                </span>
+              </dd>
+            </>
+          )}
+        </dl>
+
+        {(status === "NEW" || status === "CONFIRMED") && (
+          <div className="mt-auto flex flex-wrap gap-2 border-t pt-3">
+            {status === "NEW" ? (
+              <Button onClick={onConfirm} disabled={busy}>
+                <Check />
+                Konfirmasi
+              </Button>
+            ) : (
+              <Button onClick={onStart} disabled={busy}>
+                <ShoppingBag />
+                Mulai Transaksi
+              </Button>
+            )}
+            <Button variant="outline" asChild>
+              <a href={whatsappLink(appointment)} target="_blank" rel="noopener noreferrer">
+                <MessageCircle />
+                <span className="sm:hidden">WhatsApp</span>
+                <span className="hidden sm:inline">Hubungi via WhatsApp</span>
+              </a>
+            </Button>
+            <Button
+              variant="ghost"
+              className="text-muted-foreground hover:text-destructive"
+              onClick={onCancel}
+              disabled={busy}
+            >
+              {status === "NEW" ? "Tolak" : "Batalkan"}
+            </Button>
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}

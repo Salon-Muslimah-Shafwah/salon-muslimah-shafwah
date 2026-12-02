@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useState } from "react";
-import { Cake, CircleAlert, LoaderCircle } from "lucide-react";
+import { CalendarCheck, Cake, CircleAlert, LoaderCircle } from "lucide-react";
 import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,14 @@ import {
   todayJakarta,
 } from "@/features/member/birthday";
 import { MemberFormSheet } from "@/features/member/member-form";
+import {
+  cartLinesFor,
+  isOpen,
+  STATUS_LABEL,
+  timeLabel,
+  visitSourceFor,
+} from "@/features/reservasi/appointment";
+import { getAppointment } from "@/features/reservasi/api";
 import { breakpoints, useMediaQuery } from "@/hooks/use-media-query";
 import { useRequest } from "@/hooks/use-request";
 import { errorMessage } from "@/lib/errors";
@@ -91,13 +99,15 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
   }
 
   // Pelanggan awal: member dari "Buat Transaksi" (detail member), atau Pelanggan Umum.
+  // "Mulai Transaksi" di Reservasi membuka /kasir?reservasi=<id>.
   const initialCustomerId = (location.state as { customerId?: string } | null)?.customerId;
+  const appointmentId = new URLSearchParams(location.search).get("reservasi");
   useEffect(() => {
     const controller = new AbortController();
     findGeneralCustomer(controller.signal).then(
       (customer) => {
         setGeneralCustomer(customer);
-        if (customer && !initialCustomerId) dispatch({ type: "setCustomer", customer });
+        if (customer && !initialCustomerId) dispatch({ type: "fallbackCustomer", customer });
       },
       () => {
         if (!controller.signal.aborted) setGeneralCustomer(null);
@@ -111,6 +121,46 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
         },
         () => {
           if (!controller.signal.aborted) toast.error("Member tidak ditemukan.");
+        },
+      );
+    if (appointmentId && /^\d+$/.test(appointmentId))
+      getAppointment(appointmentId, controller.signal).then(
+        (appointment) => {
+          navigate(location.pathname, { replace: true, state: null });
+          if (!isOpen(appointment.status))
+            return void toast.error(
+              `Reservasi ${appointment.code} sudah ${STATUS_LABEL[appointment.status].toLowerCase()}.`,
+            );
+          const { lines, missing } = cartLinesFor(
+            appointment,
+            menu,
+            new Set(staff.map((member) => member.id)),
+          );
+          dispatch({
+            type: "loadAppointment",
+            appointment: {
+              id: appointment.id,
+              code: appointment.code,
+              customerName: appointment.customerName,
+              time: appointment.time,
+            },
+            lines,
+            source: visitSourceFor(appointment.source),
+          });
+          if (appointment.customerId)
+            getCustomer(appointment.customerId, controller.signal).then(selectCustomer, () => {
+              if (!controller.signal.aborted) toast.error("Member reservasi tidak ditemukan.");
+            });
+          toast.success(`Reservasi ${appointment.code} dimuat`, {
+            description: missing.length
+              ? `${missing.join(", ")} sudah nonaktif dan tidak dimasukkan.`
+              : "Periksa harga dan stylist, lalu lanjutkan pembayaran.",
+          });
+        },
+        () => {
+          if (controller.signal.aborted) return;
+          toast.error("Reservasi tidak ditemukan.");
+          navigate(location.pathname, { replace: true, state: null });
         },
       );
     return () => controller.abort();
@@ -178,6 +228,27 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
           className="hidden min-w-0 md:flex"
         />
       </div>
+      {cart.appointment && (
+        <div className="flex shrink-0 items-center gap-3 border-b bg-primary-soft px-4 py-2 text-sm md:px-6">
+          <CalendarCheck className="size-4 shrink-0 text-primary" aria-hidden />
+          <p className="min-w-0 flex-1">
+            Dari reservasi <span className="font-semibold tabular">{cart.appointment.code}</span>
+            {" · "}
+            {cart.appointment.customerName} · {timeLabel(cart.appointment.time)}
+            <span className="hidden text-muted-foreground sm:inline">
+              {" "}
+              · ditandai selesai setelah dibayar
+            </span>
+          </p>
+          <Button
+            variant="ghost"
+            className="h-10 text-primary md:h-9"
+            onClick={() => dispatch({ type: "detachAppointment" })}
+          >
+            Lepas
+          </Button>
+        </div>
+      )}
       {birthdayCustomer?.birthDate && (
         <div className="flex shrink-0 items-center gap-3 border-b bg-brand-pink-soft px-4 py-2 text-sm md:px-6">
           <Cake className="size-4 shrink-0 text-brand-pink-hover" aria-hidden />

@@ -1,5 +1,6 @@
 import {
   Banknote,
+  CalendarDays,
   HandCoins,
   LayoutDashboard,
   ShoppingBag,
@@ -19,11 +20,12 @@ export interface NavItem {
 
 /**
  * Navigasi hanya berisi halaman yang sudah bisa dipakai. Tambahkan item ketika
- * tiket halamannya selesai (Reservasi, Tutup Kasir, Pengaturan),
+ * tiket halamannya selesai (Tutup Kasir, Pengaturan),
  * supaya tidak ada tautan mati sesuai aturan Playbook.
  */
 export const navItems: NavItem[] = [
   { to: "/kasir", label: "Kasir", icon: ShoppingBag, group: "Operasional" },
+  { to: "/reservasi", label: "Reservasi", icon: CalendarDays, group: "Operasional" },
   { to: "/member", label: "Member", icon: Users, group: "Operasional" },
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, group: "Laporan" },
   { to: "/komisi", label: "Komisi", icon: HandCoins, group: "Laporan" },

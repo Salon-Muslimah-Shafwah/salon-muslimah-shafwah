@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { CartState } from "./cart";
+import { cartReducer, emptyCart, type CartState } from "./cart";
 import { buildSalePayload, changeDue, newRequestKey, quickAmounts } from "./payment";
 import type { MenuItem } from "./pricing";
 import { customer } from "./test-fixtures";
@@ -20,6 +20,7 @@ const cart: CartState = {
   customer,
   source: "Reservasi WhatsApp",
   voucher: null,
+  appointment: null,
   lines: [
     {
       key: "a",
@@ -71,6 +72,41 @@ describe("buildSalePayload", () => {
     assert.equal(buildSalePayload({ ...cart, voucher }, "CASH", false, "k").voucherId, "9");
     const small = { ...cart, voucher, lines: [cart.lines[1]] };
     assert.equal(buildSalePayload(small, "CASH", false, "k").voucherId, undefined);
+  });
+
+  it("menautkan reservasi yang dilayani", () => {
+    const appointment = { id: "12", code: "RSV-0012", customerName: "Zahra", time: "10:00" };
+    assert.equal(buildSalePayload(cart, "CASH", false, "key").appointmentId, undefined);
+    assert.equal(
+      buildSalePayload({ ...cart, appointment }, "CASH", false, "key").appointmentId,
+      "12",
+    );
+  });
+
+  it("isian reservasi mengganti pesanan dan tidak menimpa member dengan Pelanggan Umum", () => {
+    const general = { ...customer, id: "2", name: "Pelanggan Umum" };
+    const loaded = cartReducer(
+      { ...emptyCart, customer },
+      {
+        type: "loadAppointment",
+        appointment: { id: "12", code: "RSV-0012", customerName: "Zahra", time: "10:00" },
+        source: "Formulir Web",
+        lines: [{ item: menu({ refId: "10" }), price: 25000, staffId: "3" }],
+      },
+    );
+    assert.equal(loaded.lines.length, 1);
+    assert.match(loaded.lines[0].key, /^line-/);
+    assert.equal(loaded.source, "Formulir Web");
+    assert.equal(
+      cartReducer(loaded, { type: "fallbackCustomer", customer: general }).customer,
+      customer,
+    );
+    assert.equal(
+      cartReducer(emptyCart, { type: "fallbackCustomer", customer: general }).customer,
+      general,
+    );
+    assert.equal(cartReducer(loaded, { type: "detachAppointment" }).appointment, null);
+    assert.equal(cartReducer(loaded, { type: "reset", customer: general }).appointment, null);
   });
 
   it("menolak item tanpa stylist", () => {
