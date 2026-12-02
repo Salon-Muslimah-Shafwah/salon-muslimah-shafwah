@@ -653,17 +653,34 @@ model MonthlyBudget {
   @@map("monthly_budget")
 }
 
+/// Rekonsiliasi kas. Baris Tutup Kasir (SCRUM-52) dikenali dari openingCash yang terisi;
+/// expectedCash = openingCash + cashSales - cashOut, dihitung server.
 model CashReconciliation {
-  id           BigInt    @id @default(autoincrement())
-  actualCash   Float     @map("actual_cash") @db.DoublePrecision
-  cashierName  String?   @map("cashier_name") @db.VarChar(255)
-  createdAt    DateTime? @map("created_at") @db.Timestamp(6)
-  date         DateTime  @db.Date
-  difference   Float     @db.DoublePrecision
-  expectedCash Float     @map("expected_cash") @db.DoublePrecision
-  notes        String?   @db.Text
-  status       String?   @db.VarChar(255)
+  id                BigInt    @id @default(autoincrement())
+  actualCash        Float     @map("actual_cash") @db.DoublePrecision
+  cashierName       String?   @map("cashier_name") @db.VarChar(255)
+  createdAt         DateTime? @map("created_at") @db.Timestamp(6)
+  date              DateTime  @db.Date
+  difference        Float     @db.DoublePrecision
+  expectedCash      Float     @map("expected_cash") @db.DoublePrecision
+  notes             String?   @db.Text
+  status            String?   @db.VarChar(255)
+  openingCash       Float?    @map("opening_cash") @db.DoublePrecision
+  openingCashSource String?   @map("opening_cash_source") @db.VarChar(8)
+  cashOut           Float?    @map("cash_out") @db.DoublePrecision
+  cashOutNote       String?   @map("cash_out_note") @db.Text
+  cashSales         Float?    @map("cash_sales") @db.DoublePrecision
+  qrisSales         Float?    @map("qris_sales") @db.DoublePrecision
+  transferSales     Float?    @map("transfer_sales") @db.DoublePrecision
+  cashCount         Int?      @map("cash_count")
+  qrisCount         Int?      @map("qris_count")
+  transferCount     Int?      @map("transfer_count")
+  qrisChecked       Boolean?  @map("qris_checked")
+  transferChecked   Boolean?  @map("transfer_checked")
+  denominations     Json?
+  updatedAt         DateTime? @map("updated_at") @db.Timestamp(3)
 
+  @@index([date], map: "cash_reconciliation_date_idx")
   @@map("cash_reconciliation")
 }
 

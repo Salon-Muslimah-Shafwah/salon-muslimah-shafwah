@@ -51,6 +51,7 @@ import {
   publicAppointmentOptions,
   setAppointmentStatus,
 } from "./services/appointments.js";
+import { createClosing, getClosingDay, updateClosing } from "./services/cash-closing.js";
 import { rateLimit } from "./rate-limit.js";
 
 export const api = Router();
@@ -200,6 +201,21 @@ api.patch(
   "/appointments/:id/status",
   route(async (r) =>
     setAppointmentStatus(await requireActor(r), resourceId(r), input(r, v.appointmentStatusSchema)),
+  ),
+);
+// Tutup Kasir (SCRUM-52): ringkasan hari, tutup sekali per tanggal, koreksi di hari yang sama.
+api.get(
+  "/cash-closings",
+  route(async (r) => getClosingDay(await requireActor(r), v.cashClosingDaySchema.parse(r.query))),
+);
+api.post(
+  "/cash-closings",
+  route(async (r) => createClosing(await requireActor(r), input(r, v.cashClosingSchema))),
+);
+api.patch(
+  "/cash-closings/:id",
+  route(async (r) =>
+    updateClosing(await requireActor(r), resourceId(r), input(r, v.cashClosingUpdateSchema)),
   ),
 );
 api.get(

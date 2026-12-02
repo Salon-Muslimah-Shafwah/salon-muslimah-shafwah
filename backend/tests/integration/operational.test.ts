@@ -682,6 +682,160 @@ test("API operasional menggunakan tabel PDF dan satu admin", async (t) => {
     assert.deepEqual(statuses, [...Array(10).fill(422), 429]);
     await db.rateLimit.deleteMany();
   });
+  await t.test("tutup kasir: ringkasan, modal otomatis, sekali per hari dan koreksi", async () => {
+    // Database _test dipakai ulang; tutup kasir hanya boleh sekali per tanggal.
+    await db.cashReconciliation.deleteMany({ where: { openingCash: { not: null } } });
+    const day = async (date?: string) => {
+      const response = await request(`/cash-closings${date ? `?date=${date}` : ""}`);
+      assert.equal(response.status, 200);
+      return response.json();
+    };
+    const rupiah = (value: number) => Math.round(value * 100);
+    const start = await day();
+    const today = start.today as string;
+    const shift = (days: number) =>
+      new Date(new Date(`${today}T00:00:00Z`).getTime() + days * 86400000)
+        .toISOString()
+        .slice(0, 10);
+    const yesterday = shift(-1);
+    const close = (body: Record<string, unknown>) => request("/cash-closings", "POST", body);
+    assert.equal(start.closing, null);
+    assert.equal(start.lastOpening, null);
+    assert.equal(start.history.length, 7);
+    const auto = await close({ date: today, openingCashMode: "AUTO", actualCash: 0 });
+    assert.equal(auto.status, 422, "otomatis butuh tutup kasir sebelumnya");
+
+    const qris = await saved("/sales", {
+      ...saleInput,
+      requestKey: randomUUID(),
+      paymentMethod: "QRIS",
+      verified: true,
+    });
+    const cash = await saved("/sales", { ...saleInput, requestKey: randomUUID() });
+    const summary = await day();
+    assert.equal(summary.sales.QRIS.count, start.sales.QRIS.count + 1);
+    assert.equal(
+      rupiah(summary.sales.QRIS.total),
+      rupiah(start.sales.QRIS.total) + rupiah(qris.actualPrice),
+    );
+    assert.equal(
+      rupiah(summary.sales.CASH.total),
+      rupiah(start.sales.CASH.total) + rupiah(cash.actualPrice),
+    );
+    assert.equal(summary.sales.transactionCount, start.sales.transactionCount + 2);
+
+    const before = await day(yesterday);
+    const previous = await saved("/cash-closings", {
+      date: yesterday,
+      openingCashMode: "MANUAL",
+      openingCash: 200000,
+      actualCash: 200000 + before.sales.CASH.total,
+    });
+    assert.equal(previous.status, "MATCH");
+    assert.equal(previous.openingCashSource, "MANUAL");
+
+    const cashSales = summary.sales.CASH.total;
+    const expected = (rupiah(200000) + rupiah(cashSales) - rupiah(20000)) / 100;
+    const values = {
+      openingCashMode: "AUTO",
+      cashOut: 20000,
+      cashOutNote: "Beli sabun",
+      actualCash: expected - 5000,
+      qrisChecked: true,
+      transferChecked: false,
+    };
+    const noNote = await close({ date: today, ...values });
+    assert.equal(noNote.status, 422);
+    assert.match((await noNote.json()).message, /catatan selisih/);
+    assert.equal((await close({ date: today, ...values, cashOutNote: "" })).status, 422);
+    const tooMuch = await close({ date: today, ...values, cashOut: 999999999, notes: "x" });
+    assert.equal(tooMuch.status, 422, "kas keluar tidak boleh membuat kas seharusnya negatif");
+    const closed = await saved("/cash-closings", {
+      date: today,
+      ...values,
+      notes: "Kembalian kurang",
+    });
+    assert.equal(closed.openingCash, 200000);
+    assert.equal(closed.openingCashSource, "AUTO");
+    assert.equal(rupiah(closed.expectedCash), rupiah(expected));
+    assert.equal(closed.difference, -5000);
+    assert.equal(closed.status, "DEFICIT");
+    assert.equal(closed.sales.QRIS.count, summary.sales.QRIS.count);
+    assert.equal(closed.cashierName, "Admin Uji");
+    assert.equal(closed.date, today);
+    assert.match(closed.createdAt, /\+07:00$/);
+    const twice = await close({ date: today, ...values, notes: "Kembalian kurang" });
+    assert.equal(twice.status, 409, "tutup kasir hanya sekali per tanggal");
+    assert.equal(
+      await db.posAudit.count({
+        where: { action: "CASH_CLOSING_CREATED", entityId: BigInt(closed.id) },
+      }),
+      1,
+    );
+
+    const late = await saved("/sales", { ...saleInput, requestKey: randomUUID() });
+    const after = await day();
+    assert.equal(after.closing.id, closed.id);
+    assert.equal(after.canCorrect, true);
+    assert.equal(after.lateSales.count, 1);
+    assert.equal(rupiah(after.lateSales.cash), rupiah(late.actualPrice));
+    assert.equal(after.lastOpening.amount, 200000);
+    assert.equal(after.lastOpening.date, yesterday);
+    assert.deepEqual(
+      after.history
+        .slice(0, 2)
+        .map((h: { date: string; closing: object | null }) => [h.date, !!h.closing]),
+      [
+        [today, true],
+        [yesterday, true],
+      ],
+    );
+
+    const corrected = (rupiah(expected) + rupiah(late.actualPrice)) / 100;
+    const hundreds = Math.floor(corrected / 100000);
+    const fixed = await saved(
+      `/cash-closings/${closed.id}`,
+      {
+        ...values,
+        actualCash: corrected,
+        notes: null,
+        denominations: {
+          counts: { "100000": hundreds },
+          coins: (rupiah(corrected) - hundreds * 100000 * 100) / 100,
+        },
+      },
+      "PATCH",
+    );
+    assert.equal(fixed.status, "MATCH", "koreksi menghitung ulang penjualan setelah tutup");
+    assert.equal(rupiah(fixed.cashSales), rupiah(cashSales) + rupiah(late.actualPrice));
+    assert.equal((await day()).lateSales.count, 0);
+    assert.equal(
+      await db.posAudit.count({
+        where: { action: "CASH_CLOSING_UPDATED", entityId: BigInt(closed.id) },
+      }),
+      1,
+    );
+
+    await db.cashReconciliation.update({
+      where: { id: BigInt(previous.id) },
+      data: { createdAt: new Date(`${yesterday}T20:00:00Z`) },
+    });
+    const stale = await request(`/cash-closings/${previous.id}`, "PATCH", {
+      openingCashMode: "MANUAL",
+      openingCash: 200000,
+      actualCash: 200000 + before.sales.CASH.total,
+    });
+    assert.equal(stale.status, 409, "koreksi hanya di hari yang sama");
+    assert.equal((await request(`/cash-closings?date=${shift(1)}`)).status, 422);
+    const old = await close({
+      date: shift(-31),
+      openingCashMode: "MANUAL",
+      openingCash: 0,
+      actualCash: 0,
+    });
+    assert.equal(old.status, 422);
+    assert.equal((await request("/cash-closings", "GET", undefined, "")).status, 401);
+  });
   await t.test(
     "penggantian password mencabut sesi admin lama dan logout mencabut sesi baru",
     async () => {
