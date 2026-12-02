@@ -9,12 +9,16 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { UserAvatar } from "@/components/user-avatar";
 import { useAdmin, useSession } from "@/features/auth/session";
 import { cn } from "@/lib/utils";
 import { BOTTOM_NAV_LIMIT, navItems } from "./nav";
 
 const itemClass =
-  "relative flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium text-muted-foreground transition-colors duration-150 active:bg-muted/60";
+  "flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium text-muted-foreground transition-colors duration-150 active:bg-muted/60";
+
+const iconPill =
+  "flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-150";
 
 /** Navigasi bawah untuk HP (< md). */
 export function BottomNav() {
@@ -34,26 +38,23 @@ export function BottomNav() {
         >
           {({ isActive }) => (
             <>
-              <span
-                aria-hidden
-                className={cn(
-                  "absolute inset-x-5 top-0 h-0.5 rounded-b bg-primary opacity-0",
-                  isActive && "opacity-100",
-                )}
-              />
-              <Icon className="size-5" aria-hidden />
+              <span aria-hidden className={cn(iconPill, isActive && "bg-primary-soft")}>
+                <Icon className="size-5" />
+              </span>
               {label}
             </>
           )}
         </NavLink>
       ))}
       <button type="button" className={itemClass} onClick={() => setMoreOpen(true)}>
-        <Ellipsis className="size-5" aria-hidden />
+        <span aria-hidden className={iconPill}>
+          <Ellipsis className="size-5" />
+        </span>
         Lainnya
       </button>
 
       <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
-        <SheetContent side="bottom" className="rounded-t-lg pb-safe">
+        <SheetContent side="bottom" className="rounded-t-xl pb-safe">
           <SheetHeader>
             <SheetTitle>Lainnya</SheetTitle>
             <SheetDescription className="sr-only">Menu tambahan dan akun</SheetDescription>
@@ -71,6 +72,7 @@ export function BottomNav() {
               </NavLink>
             ))}
             <div className="flex items-center gap-3 border-t px-3 pt-4">
+              <UserAvatar name={admin.name} />
               <span className="min-w-0 flex-1 leading-tight">
                 <span className="block truncate font-medium">{admin.name}</span>
                 <span className="block text-xs text-muted-foreground">Admin</span>
