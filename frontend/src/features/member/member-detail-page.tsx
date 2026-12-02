@@ -81,7 +81,10 @@ function MemberDetail({
           aria-label="Breadcrumb"
           className="flex items-center gap-1.5 text-sm text-muted-foreground"
         >
-          <Link to="/member" className="hover:text-foreground">
+          <Link
+            to="/member"
+            className="-my-3 inline-flex min-h-11 items-center hover:text-foreground"
+          >
             Member
           </Link>
           <ChevronRight className="size-3.5" aria-hidden />

@@ -175,7 +175,7 @@ export function MemberListPage() {
                   setPage(1);
                 }}
                 className={cn(
-                  "flex h-10 items-center gap-1.5 rounded-[4px] px-3 text-sm font-medium whitespace-nowrap transition-colors duration-150",
+                  "flex h-11 items-center gap-1.5 rounded-[4px] px-3 md:h-10 text-sm font-medium whitespace-nowrap transition-colors duration-150",
                   filter === value
                     ? "bg-primary-soft text-primary"
                     : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
