@@ -490,3 +490,76 @@ export interface AppointmentReceipt {
   staff: string | null;
   items: string[];
 }
+
+// Tutup Kasir (SCRUM-52)
+export type ClosingStatus = "MATCH" | "SURPLUS" | "DEFICIT";
+export type OpeningCashMode = "AUTO" | "MANUAL";
+export type ClosingMethod = "CASH" | "QRIS" | "TRANSFER";
+
+export interface MethodTotals {
+  count: number;
+  total: number;
+}
+
+export type MethodSales = Record<ClosingMethod, MethodTotals>;
+
+export interface Denominations {
+  /** Lembar per pecahan, kunci "100000", "50000", … */
+  counts: Partial<Record<string, number>>;
+  coins: number;
+}
+
+export interface CashClosing {
+  id: Id;
+  date: string;
+  openingCash: number;
+  openingCashSource: OpeningCashMode;
+  cashSales: number;
+  cashOut: number;
+  cashOutNote: string | null;
+  expectedCash: number;
+  actualCash: number;
+  difference: number;
+  status: ClosingStatus;
+  notes: string | null;
+  sales: MethodSales;
+  qrisChecked: boolean;
+  transferChecked: boolean;
+  denominations: Denominations | null;
+  cashierName: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ClosingDay {
+  date: string;
+  today: string;
+  /** Tanggal paling lama yang masih boleh ditutup (30 hari ke belakang). */
+  firstDate: string;
+  sales: MethodSales & { transactionCount: number; total: number };
+  closing: CashClosing | null;
+  canCorrect: boolean;
+  /** Transaksi yang masuk setelah kasir ditutup. */
+  lateSales: { count: number; cash: number } | null;
+  /** Modal awal tutup kasir terakhir sebelum tanggal ini (mode Otomatis). */
+  lastOpening: { amount: number; date: string } | null;
+  history: {
+    date: string;
+    transactionCount: number;
+    total: number;
+    cashSales: number;
+    closing: CashClosing | null;
+  }[];
+}
+
+export interface CashClosingInput {
+  openingCashMode: OpeningCashMode;
+  openingCash?: number | null;
+  cashOut: number;
+  cashOutNote?: string | null;
+  actualCash: number;
+  denominations?: Denominations | null;
+  qrisChecked: boolean;
+  transferChecked: boolean;
+  notes?: string | null;
+}

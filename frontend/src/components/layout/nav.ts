@@ -6,6 +6,7 @@ import {
   ShoppingBag,
   Tags,
   Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -20,18 +21,22 @@ export interface NavItem {
 
 /**
  * Navigasi hanya berisi halaman yang sudah bisa dipakai. Tambahkan item ketika
- * tiket halamannya selesai (Tutup Kasir, Pengaturan),
+ * tiket halamannya selesai (Pengaturan),
  * supaya tidak ada tautan mati sesuai aturan Playbook.
  */
 export const navItems: NavItem[] = [
   { to: "/kasir", label: "Kasir", icon: ShoppingBag, group: "Operasional" },
   { to: "/reservasi", label: "Reservasi", icon: CalendarDays, group: "Operasional" },
   { to: "/member", label: "Member", icon: Users, group: "Operasional" },
+  { to: "/tutup-kasir", label: "Tutup Kasir", icon: Wallet, group: "Operasional" },
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, group: "Laporan" },
   { to: "/komisi", label: "Komisi", icon: HandCoins, group: "Laporan" },
   { to: "/gaji", label: "Penggajian", icon: Banknote, group: "Keuangan" },
   { to: "/menu", label: "Menu & Harga", icon: Tags, group: "Kelola" },
 ];
 
-/** Bottom nav HP memuat maksimal 4 item; sisanya masuk ke "Lainnya". */
-export const BOTTOM_NAV_LIMIT = 4;
+/**
+ * Bottom nav HP: 4 item untuk Owner (DESIGN.md: Kasir · Reservasi · Member · Dashboard);
+ * sisanya, termasuk Tutup Kasir, ada di "Lainnya".
+ */
+export const BOTTOM_NAV_PATHS = ["/kasir", "/reservasi", "/member", "/dashboard"];

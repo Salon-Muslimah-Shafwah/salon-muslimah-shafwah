@@ -12,7 +12,7 @@ import {
 import { UserAvatar } from "@/components/user-avatar";
 import { useAdmin, useSession } from "@/features/auth/session";
 import { cn } from "@/lib/utils";
-import { BOTTOM_NAV_LIMIT, navItems } from "./nav";
+import { BOTTOM_NAV_PATHS, navItems } from "./nav";
 
 const itemClass =
   "flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium text-muted-foreground transition-colors duration-150 active:bg-muted/60";
@@ -25,8 +25,8 @@ export function BottomNav() {
   const admin = useAdmin();
   const { logout } = useSession();
   const [moreOpen, setMoreOpen] = useState(false);
-  const primary = navItems.slice(0, BOTTOM_NAV_LIMIT);
-  const rest = navItems.slice(BOTTOM_NAV_LIMIT);
+  const primary = navItems.filter((item) => BOTTOM_NAV_PATHS.includes(item.to));
+  const rest = navItems.filter((item) => !BOTTOM_NAV_PATHS.includes(item.to));
 
   return (
     <nav aria-label="Menu utama" className="flex border-t bg-card pb-safe md:hidden print:hidden">
