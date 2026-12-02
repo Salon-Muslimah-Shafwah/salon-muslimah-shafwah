@@ -8,15 +8,15 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        /* Satu-satunya tombol berisi warna: aksi utama di tiap layar. */
+        /* Aksi utama di tiap layar. */
         default:
-          "bg-primary text-primary-foreground hover:bg-primary-hover disabled:bg-muted disabled:text-muted-foreground",
-        /* Satu-satunya gaya sekunder: garis tipis tinta. */
+          "bg-primary text-primary-foreground shadow-xs hover:bg-primary-hover disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none",
+        /* Aksi sekunder: kartu putih bergaris dengan bayangan tipis. */
         outline:
-          "border-input bg-card text-foreground hover:border-foreground/40 hover:bg-background aria-expanded:border-foreground/40 disabled:opacity-50",
-        /* Alias outline supaya tidak ada gaya tombol ketiga. */
+          "border-input bg-card text-foreground shadow-xs hover:bg-muted aria-expanded:bg-muted disabled:opacity-50",
+        /* Aksi ringan di dalam kartu (mis. "Lihat semua"). */
         secondary:
-          "border-input bg-card text-foreground hover:border-foreground/40 hover:bg-background aria-expanded:border-foreground/40 disabled:opacity-50",
+          "bg-muted text-foreground hover:bg-[#e6e9ee] aria-expanded:bg-[#e6e9ee] disabled:opacity-50",
         ghost: "text-foreground hover:bg-muted aria-expanded:bg-muted disabled:opacity-50",
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/15 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 disabled:opacity-50",

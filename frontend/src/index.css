@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/figtree";
+/* Fraunces hanya untuk logo "Shafwah" (Wordmark). */
 @import "@fontsource-variable/fraunces/opsz.css";
 @import "@fontsource/jetbrains-mono/400.css";
 
@@ -10,15 +11,16 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Token mengikuti design/DESIGN.md (v2, redesign Des 2026).
- * Tampilan 90–95% netral: kertas hangat, tinta hampir hitam, garis tipis.
- * Hijau satu-satunya aksen (tombol utama, menu aktif, fokus, seri utama grafik).
- * Pink hanya untuk status ulang tahun. Tanpa gradien.
- * Fraunces (font-heading) untuk judul, total, dan angka besar; Figtree untuk UI.
+ * Token mengikuti design/DESIGN.md (v3, Des 2026): dashboard admin.
+ * Latar abu sejuk, kartu putih berbayang halus, hijau warna utama (tombol, menu aktif,
+ * seri utama grafik), ditemani tone biru/amber/ungu untuk ikon dan badge.
+ * Pink khusus ulang tahun. Gradien hanya di isian grafik.
+ * Satu font: Figtree (judul semibold, angka bold). Fraunces hanya di logo.
  */
 @theme inline {
   --font-sans: "Figtree Variable", system-ui, sans-serif;
-  --font-heading: "Fraunces Variable", Georgia, serif;
+  --font-heading: "Figtree Variable", system-ui, sans-serif;
+  --font-brand: "Fraunces Variable", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   /* Batas bawah teks 13px: text-xs dipakai untuk label, tanggal, dan meta. */
@@ -55,6 +57,17 @@
   --color-danger: var(--danger);
   --color-info: var(--info);
 
+  --color-tone-green: var(--primary);
+  --color-tone-green-soft: var(--primary-soft);
+  --color-tone-blue: var(--tone-blue);
+  --color-tone-blue-soft: var(--tone-blue-soft);
+  --color-tone-amber: var(--tone-amber);
+  --color-tone-amber-soft: var(--tone-amber-soft);
+  --color-tone-violet: var(--tone-violet);
+  --color-tone-violet-soft: var(--tone-violet-soft);
+  --color-tone-pink: var(--brand-pink);
+  --color-tone-pink-soft: var(--brand-pink-soft);
+
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -67,50 +80,61 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* Kartu: dua lapis bayangan tipis (seperti dashboard admin), bukan garis saja. */
+  --shadow-card: 0 1px 2px 0 rgb(16 24 40 / 0.05), 0 1px 3px 0 rgb(16 24 40 / 0.06);
+  --shadow-card-hover: 0 4px 8px -2px rgb(16 24 40 / 0.08), 0 2px 4px -2px rgb(16 24 40 / 0.05);
 }
 
 :root {
-  --background: #f6f4ef;
-  --foreground: #1d2420;
+  --background: #f4f5f7;
+  --foreground: #18212b;
   --card: #ffffff;
-  --card-foreground: #1d2420;
+  --card-foreground: #18212b;
   --popover: #ffffff;
-  --popover-foreground: #1d2420;
+  --popover-foreground: #18212b;
   --primary: #2f6b57;
   --primary-foreground: #ffffff;
-  --secondary: #eeebe4;
-  --secondary-foreground: #1d2420;
-  --muted: #eeebe4;
-  --muted-foreground: #5c635e;
+  --secondary: #f2f4f7;
+  --secondary-foreground: #18212b;
+  --muted: #f2f4f7;
+  --muted-foreground: #5f6b7a;
   /* shadcn memakai --accent untuk hover baris menu/opsi: netral, bukan hijau. */
-  --accent: #eeebe4;
-  --accent-foreground: #1d2420;
+  --accent: #f2f4f7;
+  --accent-foreground: #18212b;
   --destructive: #b4372f;
-  --border: #e2ded6;
-  --input: #d6d1c7;
+  --border: #e4e7ec;
+  --input: #d0d5dd;
   --ring: #2f6b57;
-  --radius: 0.5rem;
+  --radius: 0.625rem;
 
   --primary-hover: #24574a;
-  --primary-soft: #e6eee9;
+  --primary-soft: #e7f2ed;
   /* Pink khusus ulang tahun (badge, voucher, modal promo). */
   --brand-pink: #a83e64;
   --brand-pink-hover: #93355a;
   --brand-pink-soft: #f8e9ee;
-  --surface-muted: #eeebe4;
+  --surface-muted: #f2f4f7;
+  /* Tone pendukung untuk ikon KPI, avatar, dan badge: strong ≥4.5:1 di atas soft-nya. */
+  --tone-blue: #1e5bc6;
+  --tone-blue-soft: #eaf1fe;
+  --tone-amber: #a34a07;
+  --tone-amber-soft: #fef3e2;
+  --tone-violet: #6d4ae0;
+  --tone-violet-soft: #f0edff;
   /* Warna status aman untuk teks (≥4.5:1 di putih dan di tint /10-nya). */
   --success: #2a7349;
   --warning: #8a5a0b;
   --danger: #b4372f;
   --info: #2b6ca3;
 
-  /* Grafik (divalidasi dataviz: CVD dan normal-vision lulus; chroma hijau brand rendah,
-     jadi metode bayar selalu ditemani label dan tabel): hijau, sage, abu hangat
-     (periode lalu), emas. */
+  /* Grafik (divalidasi dataviz: CVD dan normal-vision lulus; chroma hijau brand rendah dan
+     amber di bawah 3:1, jadi metode bayar selalu ditemani label dan tabel): hijau, biru,
+     abu (periode lalu), amber. */
   --chart-1: #2f6b57;
-  --chart-2: #72c3a4;
-  --chart-3: #a39c90;
-  --chart-4: #dda343;
+  --chart-2: #3b82f6;
+  --chart-3: #98a2b3;
+  --chart-4: #f59e0b;
 }
 
 @layer base {
@@ -124,8 +148,8 @@
   body {
     @apply bg-background text-foreground antialiased;
   }
-  /* Fraunces memakai sumbu optical size: huruf besar lebih ramping, kecil lebih kokoh. */
-  .font-heading {
+  /* Logo: Fraunces dengan sumbu optical size. */
+  .font-brand {
     font-optical-sizing: auto;
     letter-spacing: -0.01em;
   }
@@ -167,6 +191,12 @@
     background: #fff !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+  /* Kertas tidak butuh bayangan kartu. */
+  *,
+  *::before,
+  *::after {
+    box-shadow: none !important;
   }
   /* Saat struk dipasang (halaman Kasir), hanya struk yang dicetak. Halaman lain
      (mis. laporan Dashboard) dicetak apa adanya dengan kelas print:* Tailwind. */

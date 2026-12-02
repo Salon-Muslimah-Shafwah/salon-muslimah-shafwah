@@ -4,13 +4,19 @@ import { cn } from "cn";
 import { Slot } from "radix-ui";
 
 const badgeVariants = cva(
-  "group/badge inline-flex h-6 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-[4px] border border-transparent px-2 text-xs font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3.5!",
+  "group/badge inline-flex h-6 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-md border border-transparent px-2 text-xs font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3.5!",
   {
     variants: {
       variant: {
         default: "bg-primary-soft text-primary",
         secondary: "bg-muted text-foreground",
         destructive: "bg-destructive/10 text-destructive",
+        /* Status: latar lembut + teks kuat (≥4.5:1), selalu dengan label. */
+        success: "bg-success/10 text-success",
+        warning: "bg-tone-amber-soft text-warning",
+        danger: "bg-danger/10 text-danger",
+        info: "bg-tone-blue-soft text-info",
+        birthday: "bg-brand-pink-soft text-brand-pink",
         outline: "border-input text-foreground",
         ghost: "text-muted-foreground",
         link: "text-primary underline-offset-4 hover:underline",

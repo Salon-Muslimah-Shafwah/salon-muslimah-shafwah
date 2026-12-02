@@ -35,7 +35,7 @@ export function Wordmark({
       <span className="leading-none">
         <span
           className={cn(
-            "block font-heading font-semibold",
+            "block font-brand font-semibold",
             size === "lg" ? "text-4xl" : "text-[22px]",
             inverse ? "text-primary-foreground" : "text-foreground",
           )}
