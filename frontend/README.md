@@ -1,8 +1,8 @@
 # Frontend React + Vite
 
-Aplikasi kasir Shafwah POS: **React 19 + Vite + TypeScript**, styling **Tailwind CSS v4 + shadcn/ui** (Radix), routing **React Router**, HTTP **Axios** (`src/lib/api.ts`). Font Plus Jakarta Sans di-self-host lewat `@fontsource-variable`.
+Aplikasi kasir Shafwah POS: **React 19 + Vite + TypeScript**, styling **Tailwind CSS v4 + shadcn/ui** (Radix), routing **React Router**, HTTP **Axios** (`src/lib/api.ts`), grafik **Recharts**. Font di-self-host lewat `@fontsource-variable`: Figtree untuk seluruh UI, Fraunces hanya untuk logo "Shafwah".
 
-Acuan desain: paket SCRUM-6 (`DESIGN.md`, `RESPONSIVE.md`, hasil Google Stitch). Token warnanya dipetakan di `src/index.css`.
+Acuan desain: paket SCRUM-6 (`DESIGN.md` v3, `RESPONSIVE.md`, hasil Google Stitch). Token warna, tone pendukung (biru/amber/ungu), bayangan kartu, dan warna grafik dipetakan di `src/index.css`.
 
 ## Menjalankan
 
@@ -24,14 +24,18 @@ Tanpa Docker, PostgreSQL lokal juga bisa dipakai: buat role dan database `shafwa
 ```
 src/
 ├── components/
-│   ├── ui/            # komponen shadcn/ui (button, dialog, sheet, select, command, …)
-│   └── layout/        # AppShell, Sidebar (rail md / sidebar lg+), BottomNav (HP), nav.ts
+│   ├── ui/            # komponen shadcn/ui (button, badge, dialog, sheet, command, …) + segmented.ts
+│   ├── layout/        # AppShell + topbar, Sidebar (rail md / sidebar lg+), BottomNav (HP), nav.ts,
+│   │                  # CommandPalette (Ctrl/⌘ K: halaman + member), UserMenu (avatar + Keluar)
+│   ├── stat-card.tsx    # StatCard + IconBadge (kartu angka dengan ikon ber-tone)
+│   └── user-avatar.tsx  # avatar inisial, warna tetap per nama
 ├── features/
 │   ├── auth/          # SessionProvider (GET /me), LoginPage (/masuk), RequireAuth
 │   ├── kasir/         # KasirPage (/kasir): katalog, keranjang, voucher, pembayaran, komisi, struk 58mm
-│   └── member/        # /member (daftar, form), /member/:id (detail, riwayat), voucher ulang tahun
+│   ├── member/        # /member (daftar, form), /member/:id (detail, riwayat), voucher ulang tahun
+│   └── dashboard/     # /dashboard: KPI, wawasan 30 hari, tren omzet, metode bayar, stylist, PDF A4
 ├── hooks/             # useRequest, useMediaQuery, useStoredBoolean
-├── lib/               # api (Axios), format (Rupiah/tanggal), errors
+├── lib/               # api (Axios), format (Rupiah/tanggal), errors, avatar (inisial + tone)
 └── types/api.ts       # tipe respons backend (ID bigint = string)
 ```
 
