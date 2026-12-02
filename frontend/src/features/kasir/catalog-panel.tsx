@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,26 @@ const ALL = "semua";
 
 function shortTitle(title: string) {
   return title.replace(/^Perawatan\s+/i, "");
+}
+
+function TileGrid({
+  items,
+  counts,
+  onSelect,
+}: {
+  items: MenuItem[];
+  counts: Map<string, number>;
+  onSelect: (item: MenuItem) => void;
+}) {
+  return (
+    <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4">
+      {items.map((item) => (
+        <li key={item.key} className="grid">
+          <MenuTile item={item} count={counts.get(item.key) ?? 0} onSelect={onSelect} />
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export function CatalogPanel({
@@ -27,6 +47,7 @@ export function CatalogPanel({
   const [group, setGroup] = useState(ALL);
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
+  const headingId = useId();
 
   const groups = useMemo(() => {
     const sizes = new Map<string, number>();
@@ -45,6 +66,21 @@ export function CatalogPanel({
   const visible = menu.filter((item) =>
     term ? item.title.toLowerCase().includes(term) : group === ALL || item.group === group,
   );
+
+  // Tab "Semua" dan hasil pencarian mencakup banyak kategori: tampilkan per kategori,
+  // urutannya sama dengan tab. Menu yang kategorinya tidak dikenal masuk "Lainnya".
+  const grouped = Boolean(term) || group === ALL;
+  const known = new Set(groups.map((g) => g.id));
+  const sections = grouped
+    ? [
+        ...groups.map((g) => ({ ...g, items: visible.filter((item) => item.group === g.id) })),
+        {
+          id: "lainnya",
+          label: "Lainnya",
+          items: visible.filter((item) => !known.has(item.group)),
+        },
+      ].filter((section) => section.items.length > 0)
+    : [];
 
   // Pintasan "/" untuk fokus ke pencarian menu (desktop).
   useEffect(() => {
@@ -130,14 +166,27 @@ export function CatalogPanel({
       </div>
 
       <div className="px-4 pb-6 md:px-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-        {visible.length ? (
-          <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4">
-            {visible.map((item) => (
-              <li key={item.key} className="grid">
-                <MenuTile item={item} count={counts.get(item.key) ?? 0} onSelect={onSelect} />
-              </li>
+        {visible.length && grouped ? (
+          <div className="space-y-7 pt-1">
+            {sections.map((section) => (
+              <section key={section.id} aria-labelledby={`${headingId}-${section.id}`}>
+                <div className="mb-3 flex items-baseline gap-2 border-b pb-2">
+                  <h2
+                    id={`${headingId}-${section.id}`}
+                    className="font-heading text-lg leading-snug font-medium"
+                  >
+                    {section.label}
+                  </h2>
+                  <span className="text-xs text-muted-foreground tabular">
+                    {section.items.length} menu
+                  </span>
+                </div>
+                <TileGrid items={section.items} counts={counts} onSelect={onSelect} />
+              </section>
             ))}
-          </ul>
+          </div>
+        ) : visible.length ? (
+          <TileGrid items={visible} counts={counts} onSelect={onSelect} />
         ) : (
           <div className="flex flex-col items-center gap-3 rounded-lg border bg-card px-6 py-12 text-center">
             {term ? (
