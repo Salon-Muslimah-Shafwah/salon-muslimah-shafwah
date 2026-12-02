@@ -10,7 +10,6 @@ import {
   ShoppingBag,
   Ticket,
 } from "lucide-react";
-import { UserAvatar } from "@/components/layout/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { paymentLabel } from "@/features/kasir/payment";
@@ -89,12 +88,11 @@ function MemberDetail({
           <span className="truncate text-foreground">{customer.name}</span>
         </nav>
 
-        <section className="flex flex-col gap-4 rounded-xl border bg-card p-5 md:flex-row md:items-center">
-          <UserAvatar name={customer.name} className="size-16 text-xl" />
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-xl font-semibold md:text-2xl">{customer.name}</h2>
-              <span className="rounded-full bg-brand-pink-soft px-2 py-0.5 text-xs font-medium text-brand-pink-hover">
+        <section className="flex flex-col gap-4 md:flex-row md:items-end">
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h2 className="font-heading text-3xl font-medium md:text-4xl">{customer.name}</h2>
+              <span className="rounded-[4px] bg-muted px-1.5 py-0.5 text-xs font-medium">
                 Member
               </span>
               <BirthdayBadge customer={customer} today={today} />
@@ -128,7 +126,7 @@ function MemberDetail({
           </div>
         </section>
 
-        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-y-4 border-y py-4 lg:grid-cols-4 lg:divide-x">
           <Stat label="Total Kunjungan" value={String(customer.totalVisitCount)} />
           <Stat label="Total Belanja" value={formatRupiah(stats.totalSpent)} />
           <Stat label="Rata-rata per Kunjungan" value={formatRupiah(stats.average)} />
@@ -141,8 +139,8 @@ function MemberDetail({
         )}
 
         <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
-          <section aria-labelledby="history-title" className="rounded-xl border bg-card">
-            <h3 id="history-title" className="border-b px-5 py-4 font-semibold">
+          <section aria-labelledby="history-title" className="rounded-lg border bg-card">
+            <h3 id="history-title" className="border-b px-5 py-4 font-heading text-lg font-medium">
               Riwayat Kunjungan
             </h3>
             {visits.length ? (
@@ -186,14 +184,14 @@ function MemberDetail({
             )}
           </section>
 
-          <div className="space-y-5">
+          <div className="divide-y self-start rounded-lg border bg-card">
             <SideCard title="Menu Favorit">
               <RankList items={stats.favoriteMenus} unit="x" empty="Belum ada data." />
             </SideCard>
             <SideCard title="Stylist Langganan">
               <RankList items={stats.favoriteStylists} unit=" kunjungan" empty="Belum ada data." />
             </SideCard>
-            <SideCard title="Voucher" pink>
+            <SideCard title="Voucher">
               {vouchers.length ? (
                 <ul className="space-y-3">
                   {vouchers.map((voucher) => (
@@ -208,7 +206,7 @@ function MemberDetail({
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-20 border-t bg-card/95 px-4 py-3 backdrop-blur md:hidden">
+      <div className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-20 border-t bg-card px-4 py-3 md:hidden">
         <Button size="pos" className="w-full" onClick={startTransaction}>
           <ShoppingBag />
           Buat Transaksi
@@ -227,9 +225,9 @@ function MemberDetail({
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border bg-card px-4 py-3">
+    <div className="pr-4 lg:px-6 lg:first:pl-0">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 text-lg font-bold tabular md:text-2xl">{value}</dd>
+      <dd className="mt-1 font-heading text-xl font-semibold tabular md:text-2xl">{value}</dd>
     </div>
   );
 }
@@ -238,8 +236,8 @@ function Chip({ children, pink }: { children: ReactNode; pink?: boolean }) {
   return (
     <span
       className={cn(
-        "rounded-full px-2 py-0.5 font-medium",
-        pink ? "bg-brand-pink-soft text-brand-pink-hover" : "bg-muted text-muted-foreground",
+        "rounded-[4px] px-1.5 py-0.5 font-medium",
+        pink ? "bg-brand-pink-soft text-brand-pink" : "bg-muted text-muted-foreground",
       )}
     >
       {children}
@@ -247,23 +245,11 @@ function Chip({ children, pink }: { children: ReactNode; pink?: boolean }) {
   );
 }
 
-function SideCard({
-  title,
-  pink,
-  children,
-}: {
-  title: string;
-  pink?: boolean;
-  children: ReactNode;
-}) {
+/** Satu bagian di panel samping (Menu Favorit, Stylist Langganan, Voucher). */
+function SideCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section
-      className={cn(
-        "rounded-xl border bg-card p-5",
-        pink && "border-brand-pink/30 bg-brand-pink-soft/50",
-      )}
-    >
-      <h3 className="mb-3 font-semibold">{title}</h3>
+    <section className="p-5">
+      <h3 className="mb-3 font-heading text-lg font-medium">{title}</h3>
       {children}
     </section>
   );
@@ -280,6 +266,8 @@ function RankList({
 }) {
   if (!items.length) return <p className="text-sm text-muted-foreground">{empty}</p>;
   const max = items[0].count;
+  // Bar baru berarti kalau ada pembanding: satu item cukup nama + jumlah.
+  const bars = items.length > 1;
   return (
     <ul className="space-y-3">
       {items.map((item) => (
@@ -291,12 +279,14 @@ function RankList({
               {unit}
             </span>
           </p>
-          <span className="block h-1.5 rounded-full bg-muted">
-            <span
-              className="block h-full rounded-full bg-primary"
-              style={{ width: `${(item.count / max) * 100}%` }}
-            />
-          </span>
+          {bars && (
+            <span className="block h-1.5 rounded-sm bg-muted">
+              <span
+                className="block h-full rounded-sm bg-primary"
+                style={{ width: `${(item.count / max) * 100}%` }}
+              />
+            </span>
+          )}
         </li>
       ))}
     </ul>
@@ -313,7 +303,7 @@ function VoucherRow({ voucher }: { voucher: MemberVoucher }) {
       <Ticket
         className={cn(
           "mt-0.5 size-4 shrink-0",
-          active ? "text-brand-pink-hover" : "text-muted-foreground",
+          active ? "text-brand-pink" : "text-muted-foreground",
         )}
         aria-hidden
       />
@@ -329,8 +319,8 @@ function VoucherRow({ voucher }: { voucher: MemberVoucher }) {
       </span>
       <span
         className={cn(
-          "shrink-0 rounded-full px-2 py-0.5 text-xs font-medium",
-          active ? "bg-card text-brand-pink-hover" : "bg-muted text-muted-foreground",
+          "shrink-0 rounded-[4px] px-1.5 py-0.5 text-xs font-medium",
+          active ? "bg-brand-pink-soft text-brand-pink" : "bg-muted text-muted-foreground",
         )}
       >
         {statusLabel[voucher.status]}
@@ -347,7 +337,7 @@ function DetailSkeleton() {
       className="mx-auto max-w-6xl space-y-5 px-4 py-5 md:px-6"
     >
       <Skeleton className="h-4 w-40" />
-      <Skeleton className="h-28 w-full" />
+      <Skeleton className="h-16 w-full" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {Array.from({ length: 4 }, (_, index) => (
           <Skeleton key={index} className="h-20" />

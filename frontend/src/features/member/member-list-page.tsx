@@ -1,17 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import {
-  Cake,
-  ChevronLeft,
-  ChevronRight,
-  CircleAlert,
-  Gift,
-  Plus,
-  Search,
-  UserRound,
-  X,
-} from "lucide-react";
-import { UserAvatar } from "@/components/layout/user-avatar";
+import { Cake, ChevronLeft, ChevronRight, CircleAlert, Gift, Plus, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -41,8 +30,8 @@ export function BirthdayBadge({ customer, today }: { customer: Customer; today: 
   if (!customer.birthDate || !isBirthdaySoon(customer.birthDate, today)) return null;
   const offset = birthdayOffset(customer.birthDate, today);
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-brand-pink-soft px-2 py-0.5 text-xs font-medium text-brand-pink-hover">
-      <Cake className="size-3" aria-hidden />
+    <span className="inline-flex items-center gap-1 rounded-[4px] bg-brand-pink-soft px-1.5 py-0.5 text-xs font-medium text-brand-pink">
+      <Cake className="size-3.5" aria-hidden />
       {offset === 0 ? "Hari ini" : birthdayRelative(offset)}
     </span>
   );
@@ -106,43 +95,42 @@ export function MemberListPage() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 pb-28 md:px-6 md:pb-8">
+      <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 pb-8 md:px-6">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="mr-auto">
-            <h2 className="text-xl font-semibold md:text-2xl">Member</h2>
-            <p className="text-sm text-muted-foreground">
-              {summary.state.status === "success"
-                ? `${summary.state.data.members} pelanggan terdaftar`
-                : "Data pelanggan salon"}
-            </p>
-          </div>
-          <Button variant="outline" onClick={() => setTemplateOpen(true)}>
+          <h2 className="sr-only">Daftar member</h2>
+          <p
+            className="w-full text-muted-foreground tabular md:mr-auto md:w-auto"
+            aria-live="polite"
+          >
+            {summary.state.status === "success" ? (
+              <>
+                <span className="font-medium text-foreground">
+                  {summary.state.data.members} member
+                </span>
+                {" · "}
+                {summary.state.data.birthdays} ulang tahun dalam 7 hari
+              </>
+            ) : (
+              "Memuat data member…"
+            )}
+          </p>
+          <Button
+            variant="outline"
+            className="flex-1 md:flex-none"
+            onClick={() => setTemplateOpen(true)}
+          >
             <Gift />
             <span className="hidden sm:inline">Atur Voucher Ulang Tahun</span>
             <span className="sm:hidden">Voucher Ultah</span>
           </Button>
-          <Button className="hidden md:flex" onClick={() => setFormOpen(true)}>
+          <Button className="flex-1 md:flex-none" onClick={() => setFormOpen(true)}>
             <Plus />
             Tambah Member
           </Button>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <StatCard
-            icon={<UserRound className="size-5" aria-hidden />}
-            label="Total Member"
-            value={summary.state.status === "success" ? summary.state.data.members : null}
-          />
-          <StatCard
-            accent
-            icon={<Cake className="size-5" aria-hidden />}
-            label="Ulang tahun 7 hari ke depan"
-            value={summary.state.status === "success" ? summary.state.data.birthdays : null}
-          />
-        </div>
-
-        <div className="space-y-3">
-          <div className="relative">
+        <div className="flex flex-col gap-3 md:flex-row">
+          <div className="relative md:flex-1">
             <Search
               className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden
@@ -170,12 +158,12 @@ export function MemberListPage() {
           <div
             role="group"
             aria-label="Filter member"
-            className="flex gap-2 overflow-x-auto scrollbar-none"
+            className="flex shrink-0 self-start rounded-md border border-input bg-card p-0.5"
           >
             {(
               [
                 ["all", "Semua"],
-                ["birthday", "🎂 Ulang tahun 7 hari"],
+                ["birthday", "Ulang tahun 7 hari"],
               ] as const
             ).map(([value, label]) => (
               <button
@@ -187,12 +175,13 @@ export function MemberListPage() {
                   setPage(1);
                 }}
                 className={cn(
-                  "h-10 shrink-0 rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors",
+                  "flex h-10 items-center gap-1.5 rounded-[4px] px-3 text-sm font-medium whitespace-nowrap transition-colors duration-150",
                   filter === value
-                    ? "border-primary/30 bg-primary-soft text-primary"
-                    : "bg-card hover:border-primary/40",
+                    ? "bg-primary-soft text-primary"
+                    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                 )}
               >
+                {value === "birthday" && <Cake className="size-4" aria-hidden />}
                 {label}
               </button>
             ))}
@@ -201,15 +190,14 @@ export function MemberListPage() {
 
         {list.state.status === "loading" && <ListSkeleton />}
         {list.state.status === "error" && (
-          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-12 text-center">
+          <div className="flex flex-col items-center gap-3 rounded-lg border bg-card px-6 py-12 text-center">
             <CircleAlert className="size-8 text-destructive" aria-hidden />
             <p className="text-muted-foreground">{list.state.message}</p>
             <Button onClick={list.retry}>Coba lagi</Button>
           </div>
         )}
         {list.state.status === "success" && !rows.length && (
-          <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card px-6 py-12 text-center">
-            <Search className="size-8 text-muted-foreground" aria-hidden />
+          <div className="flex flex-col items-center gap-3 rounded-lg border bg-card px-6 py-12 text-center">
             <p className="max-w-sm text-muted-foreground">
               {query
                 ? "Member tidak ditemukan. Coba nama atau no. HP lain, atau tambah member baru."
@@ -227,9 +215,9 @@ export function MemberListPage() {
         )}
         {rows.length > 0 && (
           <>
-            <div className="hidden overflow-hidden rounded-xl border bg-card md:block">
+            <div className="hidden overflow-hidden rounded-lg border bg-card md:block">
               <table className="w-full text-sm">
-                <thead className="bg-surface-muted text-left text-xs text-muted-foreground">
+                <thead className="border-b text-left text-xs text-muted-foreground">
                   <tr>
                     <th className="px-4 py-3 font-medium">Nama</th>
                     <th className="px-4 py-3 font-medium">No. HP</th>
@@ -237,23 +225,23 @@ export function MemberListPage() {
                     <th className="px-4 py-3 font-medium">Ulang Tahun</th>
                     <th className="px-4 py-3 text-right font-medium">Kunjungan</th>
                     <th className="px-4 py-3 font-medium">Terakhir Datang</th>
-                    <th className="px-4 py-3">
-                      <span className="sr-only">Aksi</span>
-                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
                   {rows.map((customer) => (
                     <tr
                       key={customer.id}
-                      className="cursor-pointer transition-colors hover:bg-muted/50"
+                      className="group cursor-pointer transition-colors duration-150 hover:bg-muted/50"
                       onClick={() => navigate(`/member/${customer.id}`)}
                     >
                       <td className="px-4 py-3">
-                        <span className="flex items-center gap-3">
-                          <UserAvatar name={customer.name} className="size-8 text-xs" />
-                          <span className="font-medium">{customer.name}</span>
-                        </span>
+                        <Link
+                          to={`/member/${customer.id}`}
+                          onClick={(event) => event.stopPropagation()}
+                          className="font-medium underline-offset-4 decoration-foreground/30 group-hover:underline"
+                        >
+                          {customer.name}
+                        </Link>
                       </td>
                       <td className="px-4 py-3 tabular text-muted-foreground">
                         {maskPhone(customer.phoneNumber)}
@@ -271,30 +259,19 @@ export function MemberListPage() {
                       <td className="px-4 py-3 text-muted-foreground">
                         {lastVisitLabel(customer)}
                       </td>
-                      <td className="px-4 py-3 text-right">
-                        <Button variant="ghost" size="sm" asChild>
-                          <Link
-                            to={`/member/${customer.id}`}
-                            onClick={(event) => event.stopPropagation()}
-                          >
-                            Detail
-                          </Link>
-                        </Button>
-                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
 
-            <ul className="space-y-2.5 md:hidden">
+            <ul className="divide-y overflow-hidden rounded-lg border bg-card md:hidden">
               {rows.map((customer) => (
                 <li key={customer.id}>
                   <Link
                     to={`/member/${customer.id}`}
-                    className="flex items-center gap-3 rounded-xl border bg-card p-3.5 shadow-xs active:bg-muted"
+                    className="flex items-center gap-3 px-4 py-3 transition-colors active:bg-muted"
                   >
-                    <UserAvatar name={customer.name} />
                     <span className="min-w-0 flex-1 leading-tight">
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="truncate font-semibold">{customer.name}</span>
@@ -346,15 +323,6 @@ export function MemberListPage() {
         )}
       </div>
 
-      <Button
-        size="icon-lg"
-        className="fixed right-4 bottom-[calc(80px+env(safe-area-inset-bottom))] z-20 size-14 rounded-full shadow-lg md:hidden"
-        aria-label="Tambah Member"
-        onClick={() => setFormOpen(true)}
-      >
-        <Plus className="size-6" />
-      </Button>
-
       <MemberFormSheet
         open={formOpen}
         onOpenChange={setFormOpen}
@@ -364,44 +332,6 @@ export function MemberListPage() {
         }}
       />
       <BirthdayTemplateDialog open={templateOpen} onOpenChange={setTemplateOpen} />
-    </div>
-  );
-}
-
-function StatCard({
-  icon,
-  label,
-  value,
-  accent,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: number | null;
-  accent?: boolean;
-}) {
-  return (
-    <div
-      className={cn(
-        "flex items-center gap-3 rounded-xl border bg-card p-4",
-        accent && "border-brand-pink/30 bg-brand-pink-soft/60",
-      )}
-    >
-      <span
-        className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-lg",
-          accent ? "bg-card text-brand-pink-hover" : "bg-primary-soft text-primary",
-        )}
-      >
-        {icon}
-      </span>
-      <span className="min-w-0">
-        <span className="block text-xs text-muted-foreground">{label}</span>
-        {value === null ? (
-          <Skeleton className="mt-1 h-6 w-10" />
-        ) : (
-          <span className="block text-2xl font-bold tabular">{value}</span>
-        )}
-      </span>
     </div>
   );
 }
