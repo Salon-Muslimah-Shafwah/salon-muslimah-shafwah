@@ -33,7 +33,8 @@ src/
 │   ├── auth/          # SessionProvider (GET /me), LoginPage (/masuk), RequireAuth
 │   ├── kasir/         # KasirPage (/kasir): katalog, keranjang, voucher, pembayaran, komisi, struk 58mm
 │   ├── member/        # /member (daftar, form), /member/:id (detail, riwayat), voucher ulang tahun
-│   └── dashboard/     # /dashboard: KPI, wawasan 30 hari, tren omzet, metode bayar, stylist, PDF A4
+│   ├── dashboard/     # /dashboard: KPI, wawasan 30 hari, tren omzet, metode bayar, stylist, PDF A4
+│   └── komisi/        # /komisi: rekap komisi stylist, rincian kategori, detail item, slip A5, CSV
 ├── hooks/             # useRequest, useMediaQuery, useStoredBoolean
 ├── lib/               # api (Axios), format (Rupiah/tanggal), errors, avatar (inisial + tone)
 └── types/api.ts       # tipe respons backend (ID bigint = string)
@@ -91,13 +92,27 @@ src/
   - **Diskon final** dihitung server. Komisi tetap dari harga normal (R-04).
   - **Kode voucher** dari server berupa UUID, jadi layar menampilkan 8 karakter pertama dan struk memakai nama voucher.
 
+## Rekap Komisi (`/komisi`, SCRUM-8)
+
+- **Sumber data.** `GET /reports/commissions` memakai SQL komisi yang sama dengan leaderboard dashboard, jadi angkanya selalu sama. Aturannya dari SCRUM-19:
+  - tarif per menu
+  - paket 10% (sementara)
+  - komisi dihitung dari harga sebelum diskon voucher
+  - menu tanpa tarif ditahan Rp 0 dan ditandai "Perlu review"
+- **Isi halaman.**
+  - Ringkasan per stylist dengan total.
+  - Rincian per kategori dan detail item untuk stylist terpilih. Stylist yang dipilih disimpan di URL `?stylist=<id>`; periodenya sama dengan Dashboard.
+- **Slip komisi.** Dicetak A5 tegak lewat portal `.print-slip`, jadi hanya slip yang ikut tercetak.
+- **Unduh CSV.** Mengambil `GET /reports/commissions/export` (satu baris per item).
+- **Belum ada.** Status "sudah dibayar" dan penyesuaian manual belum dibuat, karena menunggu skema penyimpanan komisi SCRUM-20. Halaman ini tidak menampilkan tombolnya sama sekali.
+
 ## Pemeriksaan
 
 ```bash
 npm run typecheck -w frontend
 npm run lint
 npm run format:check
-npm test -w frontend      # tes unit: payload, komisi, struk, voucher, ulang tahun, riwayat
+npm test -w frontend      # tes unit: payload, komisi, rekap komisi, struk, voucher, ulang tahun, riwayat
 npm run build -w frontend
 ```
 
