@@ -1,19 +1,25 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/figtree";
+@import "@fontsource-variable/fraunces/opsz.css";
 @import "@fontsource/jetbrains-mono/400.css";
 
 /*
- * Token warna mengikuti design/DESIGN.md (paket desain SCRUM-6).
- * Variabel shadcn (--primary, --border, ...) dipetakan ke warna brand,
- * sedangkan warna tambahan (pink, status) tersedia sebagai utilitas
- * Tailwind: bg-brand-pink, text-success, bg-primary-soft, dst.
+ * Token mengikuti design/DESIGN.md (v2, redesign Des 2026).
+ * Tampilan 90–95% netral: kertas hangat, tinta hampir hitam, garis tipis.
+ * Hijau satu-satunya aksen (tombol utama, menu aktif, fokus, seri utama grafik).
+ * Pink hanya untuk status ulang tahun. Tanpa gradien.
+ * Fraunces (font-heading) untuk judul, total, dan angka besar; Figtree untuk UI.
  */
 @theme inline {
-  --font-sans: "Plus Jakarta Sans Variable", "Inter", system-ui, sans-serif;
-  --font-heading: var(--font-sans);
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --font-heading: "Fraunces Variable", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Batas bawah teks 13px: text-xs dipakai untuk label, tanggal, dan meta. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -49,7 +55,6 @@
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -61,43 +66,45 @@
 }
 
 :root {
-  --background: #fbf8f6;
-  --foreground: #1f2a27;
+  --background: #f6f4ef;
+  --foreground: #1d2420;
   --card: #ffffff;
-  --card-foreground: #1f2a27;
+  --card-foreground: #1d2420;
   --popover: #ffffff;
-  --popover-foreground: #1f2a27;
+  --popover-foreground: #1d2420;
   --primary: #2f6b57;
   --primary-foreground: #ffffff;
-  --secondary: #f5efec;
-  --secondary-foreground: #1f2a27;
-  --muted: #f5efec;
-  --muted-foreground: #6b7570;
-  /* shadcn memakai --accent untuk hover menu; pink brand ada di --brand-pink. */
-  --accent: #e6f0ec;
-  --accent-foreground: #1f2a27;
-  --destructive: #c8443f;
-  --border: #ece4e0;
-  --input: #e3d9d4;
+  --secondary: #eeebe4;
+  --secondary-foreground: #1d2420;
+  --muted: #eeebe4;
+  --muted-foreground: #5c635e;
+  /* shadcn memakai --accent untuk hover baris menu/opsi: netral, bukan hijau. */
+  --accent: #eeebe4;
+  --accent-foreground: #1d2420;
+  --destructive: #b4372f;
+  --border: #e2ded6;
+  --input: #d6d1c7;
   --ring: #2f6b57;
-  --radius: 0.75rem;
+  --radius: 0.5rem;
 
   --primary-hover: #24574a;
-  --primary-soft: #e6f0ec;
-  --brand-pink: #d9668a;
-  --brand-pink-hover: #c4527a;
-  --brand-pink-soft: #fbe8ee;
-  --surface-muted: #f5efec;
-  --success: #2e8b57;
-  --warning: #e0a030;
-  --danger: #c8443f;
-  --info: #3b7dbf;
+  --primary-soft: #e6eee9;
+  /* Pink khusus ulang tahun (badge, voucher, modal promo). */
+  --brand-pink: #a83e64;
+  --brand-pink-hover: #93355a;
+  --brand-pink-soft: #f8e9ee;
+  --surface-muted: #eeebe4;
+  /* Warna status aman untuk teks (≥4.5:1 di putih dan di tint /10-nya). */
+  --success: #2a7349;
+  --warning: #8a5a0b;
+  --danger: #b4372f;
+  --info: #2b6ca3;
 
+  /* Grafik: hijau, sage, abu hangat (periode lalu), pasir. */
   --chart-1: #2f6b57;
-  --chart-2: #d9668a;
-  --chart-3: #8fb9a8;
-  --chart-4: #b48aa6;
-  --chart-5: #d8b46a;
+  --chart-2: #8fb9a8;
+  --chart-3: #a39c90;
+  --chart-4: #c9b27c;
 }
 
 @layer base {
@@ -110,6 +117,11 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+  }
+  /* Fraunces memakai sumbu optical size: huruf besar lebih ramping, kecil lebih kokoh. */
+  .font-heading {
+    font-optical-sizing: auto;
+    letter-spacing: -0.01em;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
