@@ -24,6 +24,8 @@ import {
   type Preset,
   type Range,
 } from "@/features/dashboard/period";
+import { getPayrollPreview } from "@/features/gaji/api";
+import { payStatusBadges, wholeMonth, type PayStatusBadge } from "@/features/gaji/salary";
 import { todayJakarta } from "@/features/member/birthday";
 import { useRequest } from "@/hooks/use-request";
 import { errorMessage } from "@/lib/errors";
@@ -63,6 +65,15 @@ export function KomisiPage() {
   const [downloading, setDownloading] = useState(false);
 
   const recap = useRequest(`komisi-${key}`, (signal) => getCommissions(range, null, signal));
+  // Status gaji hanya untuk periode satu bulan; gagal (mis. bukan Owner) cukup diabaikan.
+  const payMonth = wholeMonth(range, today);
+  const payroll = useRequest(`komisi-gaji-${payMonth ?? "-"}`, (signal) =>
+    payMonth ? getPayrollPreview(payMonth, signal).catch(() => null) : Promise.resolve(null),
+  );
+  const payStatus =
+    payroll.state.status === "success" && payroll.state.data
+      ? payStatusBadges(payroll.state.data.rows)
+      : undefined;
   const detail = useRequest(`komisi-${key}-${stylistId ?? "-"}`, (signal) =>
     stylistId ? getCommissions(range, stylistId, signal) : Promise.resolve(null),
   );
@@ -168,6 +179,7 @@ export function KomisiPage() {
             onSelect={select}
             slipFor={slipFor}
             onSlip={setSlipFor}
+            payStatus={payStatus}
           />
         )}
       </div>
@@ -184,6 +196,7 @@ function Recap({
   onSelect,
   slipFor,
   onSlip,
+  payStatus,
 }: {
   data: CommissionReport;
   range: Range;
@@ -193,6 +206,7 @@ function Recap({
   onSelect: (id: Id | null) => void;
   slipFor: Id | null;
   onSlip: (id: Id | null) => void;
+  payStatus?: Map<Id, PayStatusBadge>;
 }) {
   const totals = commissionTotals(data.stylists);
   const selected = data.stylists.find((stylist) => stylist.id === stylistId) ?? null;
@@ -262,6 +276,7 @@ function Recap({
         selectedId={selected?.id ?? null}
         onSelect={(id) => onSelect(id === selected?.id ? null : id)}
         onSlip={onSlip}
+        payStatus={payStatus}
       />
 
       {selected && (

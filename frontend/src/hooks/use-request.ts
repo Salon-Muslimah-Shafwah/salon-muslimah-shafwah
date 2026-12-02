@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { errorMessage } from "@/lib/errors";
 
 export type RequestState<T> =
@@ -6,16 +6,19 @@ export type RequestState<T> =
 
 /**
  * Muat data sekali per `key`. Mengembalikan state loading/error/success
- * beserta `retry` untuk tombol "Coba lagi".
+ * beserta `retry` untuk tombol "Coba lagi" dan `refresh` untuk memuat ulang
+ * setelah menyimpan tanpa mengosongkan tampilan (data lama tetap tampil).
  */
 export function useRequest<T>(key: string, load: (signal: AbortSignal) => Promise<T>) {
   const [state, setState] = useState<RequestState<T>>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const silent = useRef(false);
   const run = useEffectEvent((signal: AbortSignal) => load(signal));
 
   useEffect(() => {
     const controller = new AbortController();
-    setState({ status: "loading" });
+    if (!silent.current) setState({ status: "loading" });
+    silent.current = false;
     run(controller.signal).then(
       (data) => {
         if (!controller.signal.aborted) setState({ status: "success", data });
@@ -27,5 +30,12 @@ export function useRequest<T>(key: string, load: (signal: AbortSignal) => Promis
     return () => controller.abort();
   }, [key, attempt]);
 
-  return { state, retry: () => setAttempt((value) => value + 1) };
+  return {
+    state,
+    retry: () => setAttempt((value) => value + 1),
+    refresh: () => {
+      silent.current = true;
+      setAttempt((value) => value + 1);
+    },
+  };
 }
