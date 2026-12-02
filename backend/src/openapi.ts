@@ -398,10 +398,17 @@ export const openapi = {
       get: op("100 catatan transaksi/payroll terbaru", { type: "array", items: object }),
     },
     "/api/v1/reports": {
-      get: op("Agregasi harian dan tren treatment", object, {
+      get: op("Agregasi dashboard owner", object, {
         parameters: period,
         description:
-          "Default 30 hari. Tren treatment mengecualikan kategori 14–19; omzet harian tetap seluruh transaksi. Tidak menghitung peak hour, RFM, churn atau market basket dari data buku lama.",
+          "Default 30 hari. Berisi ringkasan periode dan periode sebelumnya (panjang sama), omzet harian, metode bayar, omzet per kategori, kinerja dan komisi stylist (aturan SCRUM-19, paket 10%), serta tren treatment. Tren treatment dan kategori mengecualikan kategori 14–19; omzet harian tetap seluruh transaksi. Tidak menghitung peak hour, RFM, churn atau market basket dari data buku lama.",
+      }),
+    },
+    "/api/v1/reports/insights": {
+      get: op("Wawasan bisnis berbasis aturan", object, {
+        parameters: period,
+        description:
+          "3–5 insight Bahasa Indonesia dari aturan SCRUM-21 untuk 30 hari yang berakhir di `to` (default hari ini), dibanding 30 hari sebelumnya. `insufficientData` bernilai true bila hari bertransaksi kurang dari ambang.",
       }),
     },
     "/api/v1/export": {

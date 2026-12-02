@@ -26,7 +26,7 @@ export function BottomNav() {
   const rest = navItems.slice(BOTTOM_NAV_LIMIT);
 
   return (
-    <nav aria-label="Menu utama" className="flex border-t bg-card pb-safe md:hidden">
+    <nav aria-label="Menu utama" className="flex border-t bg-card pb-safe md:hidden print:hidden">
       {primary.map(({ to, label, icon: Icon }) => (
         <NavLink
           key={to}
