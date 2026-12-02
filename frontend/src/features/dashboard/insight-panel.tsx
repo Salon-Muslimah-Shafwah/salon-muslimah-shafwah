@@ -6,6 +6,8 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
+import { IconBadge, type Tone } from "@/components/stat-card";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { RequestState } from "@/hooks/use-request";
@@ -13,11 +15,14 @@ import { cn } from "@/lib/utils";
 import type { InsightLevel, InsightResult } from "@/types/api";
 import { rangeLabel } from "./period";
 
-/** Level wawasan selalu tampil sebagai ikon + teks, tidak hanya warna. */
-const LEVELS: Record<InsightLevel, { label: string; icon: LucideIcon; className: string }> = {
-  peringatan: { label: "Peringatan", icon: TriangleAlert, className: "text-warning" },
-  peluang: { label: "Peluang", icon: TrendingUp, className: "text-success" },
-  info: { label: "Info", icon: Info, className: "text-info" },
+/** Level wawasan selalu tampil sebagai ikon + label teks, tidak hanya warna. */
+const LEVELS: Record<
+  InsightLevel,
+  { label: string; icon: LucideIcon; tone: Tone; badge: "warning" | "success" | "info" }
+> = {
+  peringatan: { label: "Peringatan", icon: TriangleAlert, tone: "amber", badge: "warning" },
+  peluang: { label: "Peluang", icon: TrendingUp, tone: "green", badge: "success" },
+  info: { label: "Info", icon: Info, tone: "blue", badge: "info" },
 };
 
 const time = new Intl.DateTimeFormat("id-ID", {
@@ -43,12 +48,12 @@ export function InsightPanel({
   const items = data?.items ?? [];
 
   return (
-    <section aria-label="Wawasan 30 hari" className="rounded-lg border bg-card">
-      <header className="flex items-start gap-3 border-b px-4 py-3 md:px-5">
+    <section aria-label="Wawasan 30 hari" className="rounded-xl border bg-card shadow-card">
+      <header className="flex items-center gap-3 border-b px-4 py-3.5 md:px-5 print:py-2.5">
         <div className="min-w-0">
-          <h3 className="font-heading text-lg leading-snug font-medium">Wawasan 30 hari</h3>
+          <h3 className="text-base leading-snug font-semibold">Wawasan 30 hari</h3>
           {data && (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               s.d. {rangeLabel({ from: data.to, to: data.to })} · diperbarui{" "}
               {time.format(new Date(data.generatedAt))} · {data.label}
             </p>
@@ -101,24 +106,20 @@ export function InsightPanel({
         <ol className="divide-y">
           {items.map((item, index) => {
             const level = LEVELS[item.level];
-            const Icon = level.icon;
             return (
               <li
                 key={`${item.id}-${index}`}
-                className="grid gap-1 px-4 py-3.5 md:grid-cols-[8.5rem_minmax(0,1fr)] md:gap-4 md:px-5 print:grid-cols-[8.5rem_minmax(0,1fr)] print:gap-4 print:py-2.5 print:break-inside-avoid"
+                className="flex items-start gap-3.5 px-4 py-4 md:px-5 print:py-2 print:break-inside-avoid"
               >
-                <span
-                  className={cn(
-                    "flex items-center gap-1.5 self-start text-sm font-medium md:pt-px print:pt-px",
-                    level.className,
-                  )}
-                >
-                  <Icon className="size-4 shrink-0" aria-hidden />
-                  {level.label}
-                </span>
-                <div className="min-w-0">
-                  <p className="font-semibold">{item.headline}</p>
-                  <p className="mt-0.5 max-w-[72ch] text-foreground/80">{item.message}</p>
+                <IconBadge icon={level.icon} tone={level.tone} className="print:size-8" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    <p className="font-semibold">{item.headline}</p>
+                    <Badge variant={level.badge}>{level.label}</Badge>
+                  </div>
+                  <p className="mt-1 max-w-[80ch] text-sm text-muted-foreground print:mt-0.5 print:max-w-none">
+                    {item.message}
+                  </p>
                 </div>
               </li>
             );

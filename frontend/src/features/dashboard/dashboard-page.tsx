@@ -47,11 +47,15 @@ async function printReport() {
 function LoadingState() {
   return (
     <div className="space-y-4" aria-label="Memuat dashboard">
-      <Skeleton className="h-24" />
-      <Skeleton className="h-48" />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-32 rounded-xl" />
+        ))}
+      </div>
+      <Skeleton className="h-48 rounded-xl" />
       <div className="grid gap-4 lg:grid-cols-3">
-        <Skeleton className="h-80 lg:col-span-2" />
-        <Skeleton className="h-80" />
+        <Skeleton className="h-80 rounded-xl lg:col-span-2" />
+        <Skeleton className="h-80 rounded-xl" />
       </div>
     </div>
   );
@@ -72,38 +76,39 @@ export function DashboardPage() {
   return (
     <div className="h-full overflow-y-auto print:h-auto print:overflow-visible">
       <style>{"@media print { @page { size: A4 landscape; margin: 10mm; } }"}</style>
-      <div className="dashboard-print-root mx-auto max-w-7xl space-y-4 px-4 py-5 pb-28 md:space-y-5 md:px-6 md:pb-8 print:p-0">
-        <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
-          <div className="mr-auto min-w-0">
+      <div className="dashboard-print-root mx-auto max-w-7xl space-y-4 px-4 py-5 pb-28 md:space-y-5 md:px-6 md:pb-8 print:space-y-3 print:p-0">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+          <div className="min-w-0">
             <p className="text-sm text-muted-foreground">Assalamu'alaikum, {admin.name}</p>
-            <h2 className="mt-1 font-heading text-3xl font-medium tabular md:text-4xl">
+            <h2 className="mt-1 text-2xl font-bold tracking-tight tabular md:text-[1.75rem]">
               {rangeLabel(range)}
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
               Ringkasan bisnis Salon Shafwah · {SYNTHETIC_NOTICE}
             </p>
           </div>
-          <Button variant="outline" className="print:hidden" onClick={() => void printReport()}>
-            <FileDown data-icon="inline-start" />
-            Unduh Laporan (PDF)
-          </Button>
-        </div>
-
-        <div className="print:hidden">
-          <PeriodPicker
-            key={key}
-            preset={preset}
-            range={range}
-            today={today}
-            onPreset={(next) => choose(next)}
-            onCustom={(next) => choose("custom", next)}
-          />
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-3 md:w-auto print:hidden">
+            <div className="w-full min-w-0 md:w-auto">
+              <PeriodPicker
+                key={key}
+                preset={preset}
+                range={range}
+                today={today}
+                onPreset={(next) => choose(next)}
+                onCustom={(next) => choose("custom", next)}
+              />
+            </div>
+            <Button variant="outline" onClick={() => void printReport()}>
+              <FileDown data-icon="inline-start" />
+              Unduh PDF
+            </Button>
+          </div>
         </div>
 
         {report.state.status === "loading" && <LoadingState />}
 
         {report.state.status === "error" && (
-          <div className="flex flex-col items-center gap-3 rounded-lg border bg-card p-8 text-center">
+          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 shadow-card text-center">
             <CircleAlert className="size-6 text-danger" aria-hidden />
             <p className="text-sm">Laporan gagal dimuat. {report.state.message}</p>
             <Button variant="outline" onClick={report.retry}>
@@ -131,14 +136,14 @@ export function DashboardPage() {
                   previous={data.previousSummary}
                   previousLabel={previousLabel}
                 />
-                <p className="-mt-2 text-xs text-muted-foreground md:-mt-3">
+                <p className="-mt-1 text-xs text-muted-foreground md:-mt-2">
                   Perubahan dibanding periode sebelumnya dengan panjang sama ({previousLabel}).
                 </p>
 
                 <InsightPanel state={insights.state} onRetry={insights.retry} />
 
                 {empty ? (
-                  <div className="flex flex-col items-center gap-3 rounded-lg border bg-card p-8 text-center">
+                  <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 shadow-card text-center">
                     <p className="font-medium">Belum ada transaksi pada {rangeLabel(range)}.</p>
                     {latest ? (
                       <Button onClick={() => choose("custom", latest)}>

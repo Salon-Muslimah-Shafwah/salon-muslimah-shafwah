@@ -4,15 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { cn } from "@/lib/utils";
 import { PRESETS, type Preset, type Range } from "./period";
 
-const segment =
-  "inline-flex h-11 flex-1 shrink-0 items-center justify-center gap-1.5 rounded-[4px] px-2 sm:flex-none sm:px-3 md:h-10 text-sm font-medium whitespace-nowrap transition-colors duration-150";
-const segmentState = (selected: boolean) =>
-  selected
-    ? "bg-primary-soft text-primary"
-    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground";
+/** Di HP tiap pilihan melebar rata supaya kelima pilihan muat. */
+const segment = (selected: boolean) =>
+  segmentedItem(selected, "flex-1 px-1.5 sm:flex-none sm:px-3");
 
 export function PeriodPicker({
   preset,
@@ -32,18 +30,14 @@ export function PeriodPicker({
   const invalid = !draft.from || !draft.to || draft.from > draft.to;
 
   return (
-    <div
-      role="group"
-      aria-label="Periode"
-      className="flex max-w-full overflow-x-auto rounded-md border border-input bg-card p-0.5 scrollbar-none md:inline-flex"
-    >
+    <div role="group" aria-label="Periode" className={cn(segmentedGroup, "md:inline-flex")}>
       {PRESETS.filter((p) => p.id !== "custom").map((p) => (
         <button
           key={p.id}
           type="button"
           aria-pressed={preset === p.id}
           onClick={() => onPreset(p.id as Exclude<Preset, "custom">)}
-          className={cn(segment, segmentState(preset === p.id))}
+          className={segment(preset === p.id)}
         >
           {/* Di HP label dipendekkan ("Minggu ini" → "Minggu") supaya kelima pilihan muat. */}
           <span className="sm:hidden">
@@ -63,7 +57,7 @@ export function PeriodPicker({
           <button
             type="button"
             aria-pressed={preset === "custom"}
-            className={cn(segment, segmentState(preset === "custom"))}
+            className={segment(preset === "custom")}
           >
             <CalendarRange className="size-4" aria-hidden />
             Custom

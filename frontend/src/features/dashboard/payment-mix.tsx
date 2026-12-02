@@ -33,13 +33,13 @@ export function PaymentMix({
         <EmptyNote>Belum ada pembayaran di periode ini.</EmptyNote>
       ) : (
         <>
-          <div className="flex h-3 gap-0.5" role="img" aria-label="Porsi transaksi per metode">
+          <div className="flex h-2.5 gap-0.5" role="img" aria-label="Porsi transaksi per metode">
             {slices
               .filter((slice) => slice.transaksi > 0)
               .map((slice) => (
                 <div
                   key={slice.metode}
-                  className="h-full first:rounded-l-sm last:rounded-r-sm"
+                  className="h-full first:rounded-l-full last:rounded-r-full"
                   style={{
                     flexGrow: slice.transaksi,
                     background: COLORS[slice.metode] ?? "var(--chart-3)",
@@ -65,7 +65,7 @@ export function PaymentMix({
                   <td className="py-2.5">
                     <span className="flex items-center gap-2">
                       <span
-                        className="size-2.5 shrink-0 rounded-[2px]"
+                        className="size-2.5 shrink-0 rounded-full"
                         style={{ background: COLORS[slice.metode] ?? "var(--chart-3)" }}
                         aria-hidden
                       />
