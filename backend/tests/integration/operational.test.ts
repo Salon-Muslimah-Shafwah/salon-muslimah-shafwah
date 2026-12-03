@@ -674,6 +674,27 @@ test("API operasional menggunakan tabel PDF dan satu admin", async (t) => {
     });
     assert.equal(logged.status, "CONFIRMED", "reservasi WA dari kasir langsung dikonfirmasi");
     assert.equal(logged.source, "WHATSAPP");
+    assert.equal(logged.customerId, member.id, "tanpa pilihan kasir tetap tertaut lewat nomor");
+    const other = await saved("/customers", {
+      name: `Member Pilihan ${prefix}`,
+      address: "Bogor",
+      phoneNumber: `0858${digits}`,
+    });
+    const chosen = await saved("/appointments", {
+      ...details,
+      time: "10:45",
+      source: "PHONE",
+      customerId: other.id,
+    });
+    assert.equal(chosen.customerId, other.id, "member pilihan kasir dipakai walau nomornya beda");
+    const missing = await request("/appointments", "POST", {
+      ...details,
+      time: "11:15",
+      source: "PHONE",
+      customerId: "999999999999",
+    });
+    assert.equal(missing.status, 422);
+    assert.match((await missing.json()).message, /Member tidak ditemukan/);
 
     await db.rateLimit.deleteMany();
     const statuses = [];

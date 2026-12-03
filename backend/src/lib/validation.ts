@@ -143,6 +143,8 @@ export const staffAppointmentSchema = z.strictObject({
     .string()
     .regex(/^(0[7-9]|1\d|20):(00|15|30|45)$/, "Jam antara 07.00–20.45, kelipatan 15 menit."),
   source: z.enum(["WHATSAPP", "GOOGLE_MAPS", "PHONE"]),
+  /** Member yang dipilih kasir. Tanpa ini, reservasi ditautkan lewat nomor yang sama. */
+  customerId: idSchema.nullable().optional(),
 });
 export const appointmentStatusSchema = z.discriminatedUnion("status", [
   z.strictObject({ status: z.literal("CONFIRMED") }),
