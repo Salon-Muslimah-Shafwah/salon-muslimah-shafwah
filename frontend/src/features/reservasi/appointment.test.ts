@@ -179,6 +179,25 @@ describe("daftar dan formulir", () => {
     assert.ok(!staff.ok && staff.errors.time && !staff.errors.consent);
     assert.ok(appointmentInput({ ...draft, consent: false, time: "10:30" }, "staff").ok);
   });
+
+  it("Catat Reservasi mengirim member yang dipilih; formulir publik tidak", () => {
+    const draft = {
+      ...emptyDraft("2026-12-04"),
+      customerId: "42",
+      customerName: "Zahra",
+      phone: "0812-3456-7890",
+      time: "10:30",
+      keys: ["t-5"],
+    };
+    const staff = appointmentInput(draft, "staff");
+    assert.ok(staff.ok);
+    assert.equal(staff.input.customerId, "42");
+    assert.equal(staff.input.phoneNumber, "081234567890");
+    const fresh = appointmentInput({ ...draft, customerId: "" }, "staff");
+    assert.ok(fresh.ok && !("customerId" in fresh.input));
+    const publik = appointmentInput({ ...draft, consent: true, time: "10:00" }, "public");
+    assert.ok(publik.ok && !("customerId" in publik.input));
+  });
 });
 
 describe("mulai transaksi dari reservasi", () => {

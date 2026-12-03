@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import { phoneSearchTerm } from "@/lib/phone";
 import type { Catalog, Customer, Page, Staff } from "@/types/api";
 
 export const GENERAL_CUSTOMER_NAME = "Pelanggan Umum";
@@ -21,7 +22,7 @@ export async function loadKasirData(signal: AbortSignal) {
 
 export async function searchCustomers(q: string, signal?: AbortSignal) {
   const { data } = await api.get<Page<Customer>>("/customers", {
-    params: { q: q || undefined, limit: 8 },
+    params: { q: phoneSearchTerm(q) || undefined, limit: 8 },
     signal,
   });
   return data.data;

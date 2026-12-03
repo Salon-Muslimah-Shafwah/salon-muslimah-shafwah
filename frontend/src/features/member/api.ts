@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import { phoneSearchTerm } from "@/lib/phone";
 import { BIRTHDAY_TEMPLATE_NAME } from "@/features/kasir/voucher";
 import type {
   Customer,
@@ -24,7 +25,11 @@ export interface CustomerInput {
 
 export async function listCustomers(params: { q?: string; page: number }, signal?: AbortSignal) {
   const { data } = await api.get<Page<Customer>>("/customers", {
-    params: { q: params.q || undefined, page: params.page, limit: MEMBER_PAGE_SIZE },
+    params: {
+      q: (params.q && phoneSearchTerm(params.q)) || undefined,
+      page: params.page,
+      limit: MEMBER_PAGE_SIZE,
+    },
     signal,
   });
   return data;

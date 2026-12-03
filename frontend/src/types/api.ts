@@ -478,6 +478,8 @@ export interface AppointmentInput {
   staffId: Id | null;
   notes: string | null;
   items: AppointmentChoice[];
+  /** Catat Reservasi: member yang dipilih kasir. Tanpa ini, backend menautkan lewat nomor yang sama. */
+  customerId?: Id;
 }
 
 /** Ringkasan yang dikembalikan ke pelanggan setelah mengirim formulir publik. */

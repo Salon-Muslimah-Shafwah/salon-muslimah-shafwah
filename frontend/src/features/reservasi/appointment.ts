@@ -262,6 +262,8 @@ export function choiceTitle(key: string, options: Priced) {
 // Form (publik dan kasir)
 
 export interface AppointmentDraft {
+  /** Member yang dipilih kasir di Catat Reservasi; "" = pelanggan baru / formulir publik. */
+  customerId: Id | "";
   customerName: string;
   phone: string;
   date: string;
@@ -288,6 +290,7 @@ export const FIELD_ORDER: DraftField[] = [
 
 export function emptyDraft(date = ""): AppointmentDraft {
   return {
+    customerId: "",
     customerName: "",
     phone: "",
     date,
@@ -330,6 +333,8 @@ export function appointmentInput(
       staffId: draft.staffId || null,
       notes: draft.notes.trim() || null,
       items: choicesFromKeys([...new Set(draft.keys)]),
+      // Hanya Catat Reservasi; skema publik menolak field ini.
+      ...(mode === "staff" && draft.customerId ? { customerId: draft.customerId } : {}),
     },
   };
 }

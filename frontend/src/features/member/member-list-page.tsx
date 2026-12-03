@@ -21,6 +21,7 @@ import { UserAvatar } from "@/components/user-avatar";
 import { findGeneralCustomer, isGeneralCustomer } from "@/features/kasir/api";
 import { useRequest } from "@/hooks/use-request";
 import { formatDate, maskPhone } from "@/lib/format";
+import { phoneDigits, phoneSearchTerm } from "@/lib/phone";
 import type { Customer } from "@/types/api";
 import { listCustomers, MEMBER_PAGE_SIZE, upcomingBirthdays } from "./api";
 import {
@@ -84,13 +85,13 @@ export function MemberListPage() {
 
   const list = useRequest(`member-list-${filter}-${query}-${page}-${version}`, async (signal) => {
     if (filter === "birthday") {
-      const term = query.toLowerCase();
+      const term = phoneSearchTerm(query).toLowerCase();
       const data = (await upcomingBirthdays(today, signal))
         .filter(
           (customer) =>
             !term ||
             customer.name.toLowerCase().includes(term) ||
-            customer.phoneNumber.includes(term),
+            phoneDigits(customer.phoneNumber).includes(term),
         )
         .sort((a, b) => birthdayOffset(a.birthDate!, today) - birthdayOffset(b.birthDate!, today));
       return { data, total: data.length, page: 1, limit: data.length || 1 };

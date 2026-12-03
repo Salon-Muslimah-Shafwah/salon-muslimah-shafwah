@@ -24,6 +24,7 @@ import { saleDateParts } from "@/features/kasir/receipt";
 import { shortVoucherCode, toAppliedVoucher, voucherValueLabel } from "@/features/kasir/voucher";
 import { useRequest } from "@/hooks/use-request";
 import { formatDate, formatRupiah } from "@/lib/format";
+import { formatPhone } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 import type { MemberVoucher } from "@/types/api";
 import { customerHistory, customerVouchers, getCustomer } from "./api";
@@ -109,7 +110,7 @@ function MemberDetail({
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
               <span className="flex items-center gap-1.5 tabular">
                 <Phone className="size-3.5" aria-hidden />
-                {customer.phoneNumber}
+                {formatPhone(customer.phoneNumber)}
               </span>
               <span className="flex items-center gap-1.5">
                 <MapPin className="size-3.5" aria-hidden />

@@ -4,6 +4,7 @@ import { CalendarCheck, CircleAlert, LoaderCircle, MessageCircle } from "lucide-
 import { BrandMark, Wordmark } from "@/components/brand";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PhoneInput } from "@/components/phone-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -200,15 +201,14 @@ function PublicForm({
             >
               +62
             </span>
-            <Input
+            <PhoneInput
               id="rsv-phone-input"
-              type="tel"
-              inputMode="numeric"
+              national
               autoComplete="tel-national"
               placeholder="812-3456-7890"
               className="h-12 pl-16 md:h-12"
               value={draft.phone}
-              onChange={(event) => update({ phone: event.target.value })}
+              onValueChange={(phone) => update({ phone })}
               onBlur={() => setPhoneTouched(true)}
               aria-invalid={!!phoneError || undefined}
               aria-describedby={phoneError ? "rsv-phone-error" : "rsv-phone-hint"}
