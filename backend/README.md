@@ -87,6 +87,12 @@ Recurring expense menyimpan jadwal dan tidak membayar otomatis. Rekonsiliasi men
 
 Data buku lama tidak mendukung analisis jam sibuk, retensi/churn/RFM pelanggan, atau market basket. API mengembalikan catatan batas tersebut bersama laporan. Baca [catatan kamus data](../docs/database-dictionary.md).
 
+`GET /reports/insights` menjalankan aturan `src/insights/aturan_insight.json` (SCRUM-21 v1.2). Ambang, template dan status aktif diubah di file itu, bukan di kode. Urutannya peringatan > peluang > info, dan di tingkat yang sama mengikuti urutan aturan di file, maksimal 2 per topik dan 5 total.
+
+- INS-10/13/14 memakai segmen RFM member (`src/services/rfm.ts`), yang mereplikasi notebook SCRUM-24: skor persentil R/F/M 1–5 lalu lima segmen Champions, Loyal, Potensial, At Risk, Tidak Aktif. Datanya kunjungan (tanggal unik) dan belanja item member pada 180 hari terakhir, tanpa Pelanggan Umum dan kategori teknis 14–19.
+- INS-12 membandingkan komisi sebagai persen omzet item 30 hari terakhir dengan 3 bulan sebelumnya; paket memakai asumsi 10%.
+- INS-08 (prakiraan permintaan) belum dijalankan karena menunggu model forecast SCRUM-28.
+
 ## Konfigurasi dan pengujian
 
 | Environment                        | Kegunaan                                                   |

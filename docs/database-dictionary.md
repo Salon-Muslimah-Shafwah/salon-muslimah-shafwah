@@ -28,7 +28,7 @@ Ada 24 tabel domain termasuk pengganti `admin`. Dua tabel aplikasi tambahan, `po
 
 PDF melaporkan 771 transaksi/item pada 1 April–16 Mei 2026, omzet Rp47.441.100, tetapi tidak menyertakan baris transaksinya. Angka itu merupakan keterangan sumber dan tidak dibuat sebagai seed/fixture aplikasi.
 
-Jam data buku lama adalah jam input batch. Pelanggan umum/dummy tidak mewakili identitas pelanggan individual. Satu transaksi merepresentasikan satu pekerjaan staf. Karena itu laporan hanya memakai tanggal; tidak menyajikan peak hours, retensi/churn/RFM, atau market basket.
+Jam data buku lama adalah jam input batch. Pelanggan umum/dummy tidak mewakili identitas pelanggan individual. Satu transaksi merepresentasikan satu pekerjaan staf. Karena itu laporan hanya memakai tanggal; tidak menyajikan peak hours, retensi/churn/RFM, atau market basket. Pengecualiannya adalah segmen RFM untuk wawasan dashboard: segmen ini hanya memakai transaksi member yang tercatat lewat aplikasi, tanpa Pelanggan Umum dan tanpa entri teknis buku lama.
 
 Treatment kategori 14–19 merupakan entri teknis "Transaksi Buku". Tren menu mengecualikannya, sedangkan omzet harian tetap mencakup transaksi tersebut. Data kosong pada voucher, budget dan rekonsiliasi tidak diisi dengan data historis rekaan.
 
