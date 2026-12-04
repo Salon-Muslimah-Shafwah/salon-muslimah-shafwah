@@ -4,12 +4,14 @@ import {
   defaultInsightConfig,
   evaluateInsights,
   fill,
+  implementedRules,
   insights,
   type InsightConfig,
   type InsightMetrics,
 } from "../src/services/insights.js";
 import { previousPeriod } from "../src/services/reports.js";
 import type { Actor } from "../src/lib/rules.js";
+import { summarizeSegments, type Segment } from "../src/services/rfm.js";
 
 /** 30 hari Oktober 2026 dengan omzet datar, tanpa satu pun aturan terpicu kecuali yang diatur. */
 function metrics(overrides: Partial<InsightMetrics> = {}): InsightMetrics {
@@ -29,6 +31,8 @@ function metrics(overrides: Partial<InsightMetrics> = {}): InsightMetrics {
     items: { total: 100, packages: 10, topPackage: "Paket Shafwah 2" },
     payments: { total: 100, cash: 50 },
     upcomingBirthdays: 0,
+    segments: null,
+    commission: { current: null, previous: null },
     ...overrides,
   };
 }
@@ -128,6 +132,68 @@ test("INS-09 menandai hari anjlok dan mengabaikan hari berjalan", () => {
   assert.equal(hit?.headline, "Omzet 22 Okt jauh di bawah biasanya");
   assert.match(hit!.message, /Kamis, 22 Oktober 2026 sebesar Rp 100\.000/);
   assert.ok(!ids(metrics({ daily, today: daily[20].date })).includes("INS-09"));
+});
+
+/** Ringkasan segmen dengan jumlah member dan belanja per segmen. */
+function segments(spec: Partial<Record<Segment, [count: number, spend: number]>>) {
+  return summarizeSegments(
+    Object.entries(spec).flatMap(([segment, [count, spend]]) =>
+      Array.from({ length: count }, () => ({
+        segment: segment as Segment,
+        monetary: spend / count,
+      })),
+    ),
+  );
+}
+
+test("aturan v1.2 dimuat dan semua aturan berjalan kecuali INS-08 (menunggu forecast)", () => {
+  assert.equal((defaultInsightConfig as unknown as { versi: string }).versi, "1.2-draft");
+  assert.deepEqual(
+    defaultInsightConfig.aturan.map((r) => r.id).filter((id) => !implementedRules().includes(id)),
+    ["INS-08"],
+  );
+});
+
+test("INS-10 At Risk minimal 5 member, INS-13 Potensial minimal 10 member", () => {
+  const hit = evaluateInsights(
+    metrics({ segments: segments({ "At Risk": [5, 500], Potensial: [10, 100] }) }),
+  ).items;
+  const atRisk = hit.find((i) => i.id === "INS-10");
+  assert.equal(atRisk?.level, "peluang");
+  assert.equal(atRisk?.headline, "5 member berisiko pergi");
+  assert.match(atRisk!.message, /^5 member berstatus At Risk/);
+  assert.equal(hit.find((i) => i.id === "INS-13")?.headline, "10 member masih jarang datang");
+  const none = ids(metrics({ segments: segments({ "At Risk": [4, 400], Potensial: [9, 90] }) }));
+  assert.ok(!none.includes("INS-10") && !none.includes("INS-13"));
+  assert.ok(!ids(metrics()).some((id) => ["INS-10", "INS-13", "INS-14"].includes(id)));
+});
+
+test("INS-14 Champions menyumbang minimal 30% belanja member", () => {
+  const hit = evaluateInsights(
+    metrics({ segments: segments({ Champions: [49, 33_700], Loyal: [201, 66_300] }) }),
+  ).items.find((i) => i.id === "INS-14");
+  assert.equal(hit?.level, "info");
+  assert.equal(hit?.headline, "Champions menyumbang 33,7% belanja member");
+  assert.equal(
+    hit?.message,
+    "Member Champions (49 orang, 19,6% member) menyumbang 33,7% belanja member.",
+  );
+  const below = metrics({ segments: segments({ Champions: [10, 29], Loyal: [10, 71] }) });
+  assert.ok(!ids(below).includes("INS-14"));
+});
+
+test("INS-12 rasio komisi naik lebih dari 1 poin dari rata-rata 3 bulan sebelumnya", () => {
+  const hit = evaluateInsights(metrics({ commission: { current: 26.5, previous: 25.4 } }));
+  const komisi = hit.items.find((i) => i.id === "INS-12");
+  assert.equal(komisi?.level, "peringatan");
+  assert.equal(komisi?.headline, "Komisi naik ke 26,5% dari omzet");
+  assert.match(komisi!.message, /^Komisi mencapai 26,5% dari omzet, naik dari 25,4%\./);
+  for (const commission of [
+    { current: 26.4, previous: 25.4 },
+    { current: 20, previous: 25 },
+    { current: 30, previous: null },
+  ])
+    assert.ok(!ids(metrics({ commission })).includes("INS-12"), JSON.stringify(commission));
 });
 
 test("urutan peringatan > peluang > info, maksimal 2 per topik dan 5 total", () => {
