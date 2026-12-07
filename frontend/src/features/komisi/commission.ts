@@ -1,5 +1,5 @@
 import { shortCategory } from "@/features/dashboard/aggregate";
-import type { CommissionCategory, CommissionStylist, Id } from "@/types/api";
+import type { CommissionCategory, CommissionItem, CommissionStylist, Id } from "@/types/api";
 
 const percent = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 });
 
@@ -65,4 +65,27 @@ export function itemTime(tanggal: string) {
 /** Komisi sebagai persen omzet, untuk keterangan kartu. */
 export function shareOf(part: number, whole: number) {
   return whole ? `${percent.format((part / whole) * 100)}%` : "0%";
+}
+
+/** Item dari menu tanpa tarif komisi (ditahan Rp 0) yang perlu dicek Owner. */
+export function reviewItems(items: CommissionItem[]) {
+  return items.filter((item) => item.persen === null);
+}
+
+/**
+ * Stylist yang dibuka saat Owner menekan "Tampilkan item": tetap stylist yang sedang dipilih
+ * bila ia punya item perlu review, selain itu stylist dengan item perlu review terbanyak.
+ */
+export function firstReviewStylist(
+  stylists: Pick<CommissionStylist, "id" | "perluReview">[],
+  currentId: Id | null,
+): Id | null {
+  const current = stylists.find((stylist) => stylist.id === currentId);
+  if (current && current.perluReview > 0) return current.id;
+  const top = stylists.reduce<(typeof stylists)[number] | null>(
+    (best, stylist) =>
+      stylist.perluReview > 0 && (!best || stylist.perluReview > best.perluReview) ? stylist : best,
+    null,
+  );
+  return top?.id ?? null;
 }

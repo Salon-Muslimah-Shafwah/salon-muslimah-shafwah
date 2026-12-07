@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { CommissionCategory } from "@/types/api";
+import type { CommissionCategory, CommissionItem } from "@/types/api";
 import {
   categoryTarif,
   commissionTotals,
+  firstReviewStylist,
   itemTime,
+  reviewItems,
   shareOf,
   slipRows,
   stylistCategories,
@@ -70,5 +72,49 @@ describe("rekap komisi", () => {
     assert.equal(itemTime("2026-10-31T20:47:27"), "20.47");
     assert.equal(shareOf(3108900, 35126000), "8,9%");
     assert.equal(shareOf(1, 0), "0%");
+  });
+});
+
+const item = (id: string, persen: number | null): CommissionItem => ({
+  id,
+  transaksiId: id,
+  tanggal: "2026-10-01T10:00:00",
+  staffId: "2",
+  stylist: "Eli",
+  menu: "Creambath B",
+  kategori: "Perawatan Rambut",
+  harga: 55000,
+  persen,
+  komisi: persen === null ? 0 : Math.round((55000 * persen) / 100),
+});
+
+describe("reviewItems", () => {
+  it("hanya menyisakan item tanpa tarif", () => {
+    const rows = [item("1", 10), item("2", null), item("3", 0), item("4", null)];
+    assert.deepEqual(
+      reviewItems(rows).map((row) => row.id),
+      ["2", "4"],
+    );
+  });
+});
+
+describe("firstReviewStylist", () => {
+  const stylists = [
+    { id: "1", perluReview: 0 },
+    { id: "2", perluReview: 3 },
+    { id: "3", perluReview: 5 },
+  ];
+
+  it("tetap di stylist terpilih bila ia punya item perlu review", () => {
+    assert.equal(firstReviewStylist(stylists, "2"), "2");
+  });
+
+  it("pindah ke stylist dengan item perlu review terbanyak", () => {
+    assert.equal(firstReviewStylist(stylists, "1"), "3");
+    assert.equal(firstReviewStylist(stylists, null), "3");
+  });
+
+  it("null bila tidak ada item perlu review", () => {
+    assert.equal(firstReviewStylist([{ id: "1", perluReview: 0 }], null), null);
   });
 });

@@ -80,7 +80,8 @@ export function PaymentSuccess({
                   Komisi stylist
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  Dihitung dari harga normal sebelum diskon (aturan R-01–R-05).
+                  Tarif dikunci saat transaksi; dihitung dari harga normal sebelum diskon (aturan
+                  R-01–R-05).
                 </p>
               </header>
               <ul className="divide-y">
