@@ -3,6 +3,7 @@ import { BIRTHDAY_TEMPLATE_NAME } from "@/features/kasir/voucher";
 import type {
   Customer,
   CustomerDetail,
+  CustomerSegments,
   Id,
   MemberVoucher,
   Page,
@@ -27,6 +28,12 @@ export async function listCustomers(params: { q?: string; page: number }, signal
     params: { q: params.q || undefined, page: params.page, limit: MEMBER_PAGE_SIZE },
     signal,
   });
+  return data;
+}
+
+/** Segmen RFM semua member yang datang dalam 180 hari terakhir (SCRUM-24). */
+export async function getSegments(signal?: AbortSignal) {
+  const { data } = await api.get<CustomerSegments>("/customers/segments", { signal });
   return data;
 }
 
