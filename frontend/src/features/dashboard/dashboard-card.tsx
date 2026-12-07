@@ -6,17 +6,20 @@ export function DashboardCard({
   title,
   description,
   action,
+  id,
   className,
   children,
 }: {
   title: string;
   description?: ReactNode;
   action?: ReactNode;
+  id?: string;
   className?: string;
   children: ReactNode;
 }) {
   return (
     <section
+      id={id}
       aria-label={title}
       className={cn(
         "flex min-w-0 flex-col rounded-xl border bg-card shadow-card print:break-inside-avoid",

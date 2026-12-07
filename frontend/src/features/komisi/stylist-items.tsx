@@ -1,14 +1,16 @@
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, CircleAlert } from "lucide-react";
+import { Link } from "react-router";
+import { ChevronLeft, ChevronRight, CircleAlert, Tags } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardCard, EmptyNote } from "@/features/dashboard/dashboard-card";
 import { receiptNumber } from "@/features/kasir/receipt";
 import type { RequestState } from "@/hooks/use-request";
 import { formatDate, formatRupiah } from "@/lib/format";
 import type { CommissionItem, CommissionReport } from "@/types/api";
-import { itemTime, tarifLabel } from "./commission";
+import { itemTime, reviewItems, tarifLabel } from "./commission";
 
 const PAGE_SIZE = 10;
 
@@ -16,31 +18,81 @@ function ItemNumber({ item }: { item: CommissionItem }) {
   return <>{receiptNumber({ id: item.transaksiId, date: item.tanggal })}</>;
 }
 
-/** Detail item yang dikerjakan satu stylist, terbaru dulu, 10 per halaman. */
+/**
+ * Detail item yang dikerjakan satu stylist, terbaru dulu, 10 per halaman.
+ * Mode "Perlu review" hanya menampilkan item dari menu tanpa tarif (ditahan Rp 0).
+ */
 export function StylistItems({
   state,
   onRetry,
+  reviewOnly,
+  onReviewOnly,
+  id,
   className,
 }: {
   state: RequestState<CommissionReport | null>;
   onRetry: () => void;
+  reviewOnly: boolean;
+  onReviewOnly: (review: boolean) => void;
+  id?: string;
   className?: string;
 }) {
   const [page, setPage] = useState(1);
-  const items = state.status === "success" ? (state.data?.items ?? []) : [];
+  const all = state.status === "success" ? (state.data?.items ?? []) : [];
+  const review = reviewItems(all);
+  const items = reviewOnly ? review : all;
   const pages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
   const current = Math.min(page, pages);
   const first = (current - 1) * PAGE_SIZE;
   const rows = items.slice(first, first + PAGE_SIZE);
+  const showFilter = state.status === "success" && (review.length > 0 || reviewOnly);
 
   return (
     <DashboardCard
+      id={id}
       title="Detail transaksi"
       description={
-        state.status === "success" ? `${items.length} item · terbaru di atas` : "Memuat item…"
+        state.status === "success"
+          ? `${items.length} item${reviewOnly ? " perlu review" : ""} · terbaru di atas`
+          : "Memuat item…"
+      }
+      action={
+        showFilter && (
+          <div className={segmentedGroup} role="group" aria-label="Saring item">
+            {[
+              { value: false, label: "Semua" },
+              { value: true, label: `Perlu review (${review.length})` },
+            ].map((option) => (
+              <button
+                key={option.label}
+                type="button"
+                aria-pressed={reviewOnly === option.value}
+                className={segmentedItem(reviewOnly === option.value)}
+                onClick={() => onReviewOnly(option.value)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        )
       }
       className={className}
     >
+      {state.status === "success" && reviewOnly && review.length > 0 && (
+        <p className="mb-4 flex items-start gap-2 rounded-lg bg-tone-amber-soft px-3 py-2 text-xs text-foreground md:mb-5">
+          <Tags className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
+          <span>
+            Isi tarif menunya di{" "}
+            <Link
+              to="/menu"
+              className="font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              Menu &amp; Harga
+            </Link>
+            ; item ini otomatis ikut tarif baru.
+          </span>
+        </p>
+      )}
       {state.status === "loading" && (
         <div className="space-y-2" aria-label="Memuat detail transaksi">
           {Array.from({ length: 6 }, (_, i) => (
@@ -57,8 +109,16 @@ export function StylistItems({
           </Button>
         </div>
       )}
-      {state.status === "success" && items.length === 0 && (
+      {state.status === "success" && items.length === 0 && !reviewOnly && (
         <EmptyNote>Belum ada item pada periode ini.</EmptyNote>
+      )}
+      {state.status === "success" && items.length === 0 && reviewOnly && (
+        <div className="flex flex-col items-center gap-3 py-4 text-center">
+          <EmptyNote>Tidak ada item perlu review untuk stylist ini.</EmptyNote>
+          <Button variant="outline" onClick={() => onReviewOnly(false)}>
+            Tampilkan semua
+          </Button>
+        </div>
       )}
       {rows.length > 0 && (
         <>

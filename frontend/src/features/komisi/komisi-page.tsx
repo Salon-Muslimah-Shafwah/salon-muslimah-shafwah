@@ -33,7 +33,7 @@ import { formatRupiah } from "@/lib/format";
 import type { CommissionReport, Id } from "@/types/api";
 import { downloadCommissionCsv, getCommissions } from "./api";
 import { CommissionSlip } from "./commission-slip";
-import { commissionTotals, shareOf, stylistCategories } from "./commission";
+import { commissionTotals, firstReviewStylist, shareOf, stylistCategories } from "./commission";
 import { StylistBreakdown } from "./stylist-breakdown";
 import { StylistItems } from "./stylist-items";
 import { StylistSummary } from "./stylist-summary";
@@ -61,6 +61,7 @@ export function KomisiPage() {
   const { preset, range } = readPeriod(params, today);
   const key = `${range.from}_${range.to}`;
   const stylistId = params.get("stylist");
+  const reviewOnly = params.get("review") === "1";
   const [slipFor, setSlipFor] = useState<Id | null>(null);
   const [downloading, setDownloading] = useState(false);
 
@@ -78,13 +79,24 @@ export function KomisiPage() {
     stylistId ? getCommissions(range, stylistId, signal) : Promise.resolve(null),
   );
 
-  function update(next: Record<string, string>, stylist: Id | null) {
-    setParams(stylist ? { ...next, stylist } : next);
+  function update(next: Record<string, string>, stylist: Id | null, review = reviewOnly) {
+    setParams({ ...next, ...(stylist ? { stylist } : {}), ...(review ? { review: "1" } : {}) });
   }
   const currentPeriod = () =>
-    Object.fromEntries([...params].filter(([name]) => name !== "stylist"));
+    Object.fromEntries([...params].filter(([name]) => name !== "stylist" && name !== "review"));
   const choose = (next: Preset, custom?: Range) => update(periodParams(next, custom), stylistId);
   const select = (id: Id | null) => update(currentPeriod(), id);
+  const setReviewOnly = (review: boolean) => update(currentPeriod(), stylistId, review);
+
+  /** "Tampilkan item" di kartu Perlu review: buka stylist yang punya item ditahan. */
+  function showReview(stylists: CommissionReport["stylists"]) {
+    update(currentPeriod(), firstReviewStylist(stylists, stylistId), true);
+    requestAnimationFrame(() =>
+      document
+        .getElementById("komisi-detail")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    );
+  }
 
   async function download() {
     setDownloading(true);
@@ -180,6 +192,9 @@ export function KomisiPage() {
             slipFor={slipFor}
             onSlip={setSlipFor}
             payStatus={payStatus}
+            reviewOnly={reviewOnly}
+            onReviewOnly={setReviewOnly}
+            onShowReview={() => showReview(data.stylists)}
           />
         )}
       </div>
@@ -197,6 +212,9 @@ function Recap({
   slipFor,
   onSlip,
   payStatus,
+  reviewOnly,
+  onReviewOnly,
+  onShowReview,
 }: {
   data: CommissionReport;
   range: Range;
@@ -207,6 +225,9 @@ function Recap({
   slipFor: Id | null;
   onSlip: (id: Id | null) => void;
   payStatus?: Map<Id, PayStatusBadge>;
+  reviewOnly: boolean;
+  onReviewOnly: (review: boolean) => void;
+  onShowReview: () => void;
 }) {
   const totals = commissionTotals(data.stylists);
   const selected = data.stylists.find((stylist) => stylist.id === stylistId) ?? null;
@@ -242,7 +263,20 @@ function Recap({
           icon={CircleAlert}
           tone="amber"
           footer={
-            totals.perluReview ? "Menu tanpa tarif, ditahan Rp 0" : "Semua menu sudah punya tarif"
+            totals.perluReview ? (
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                Menu tanpa tarif, ditahan Rp 0
+                <button
+                  type="button"
+                  className="font-semibold text-primary underline-offset-4 hover:underline"
+                  onClick={onShowReview}
+                >
+                  Tampilkan item
+                </button>
+              </span>
+            ) : (
+              "Semua menu sudah punya tarif"
+            )
           }
         />
       </div>
@@ -288,10 +322,13 @@ function Recap({
             onSlip={() => onSlip(selected.id)}
           />
           <StylistItems
-            key={`${range.from}_${range.to}_${selected.id}`}
-            className="lg:col-span-3"
+            key={`${range.from}_${range.to}_${selected.id}_${reviewOnly}`}
+            id="komisi-detail"
+            className="lg:col-span-3 scroll-mt-4"
             state={detail.state}
             onRetry={detail.retry}
+            reviewOnly={reviewOnly}
+            onReviewOnly={onReviewOnly}
           />
         </div>
       )}
