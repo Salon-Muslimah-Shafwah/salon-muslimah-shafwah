@@ -71,9 +71,10 @@ src/
   - R-04: dihitung dari harga sebelum diskon.
   - R-05: menu tidak dikenal = Rp 0 + "Perlu review".
 - **Struk 58mm** disusun `buildReceiptLines` (`receipt.ts`): 32 karakter per baris, nomor `TRX-YYYYMMDD-<id>`.
+  - Struk tidak dicetak otomatis setelah "Simpan Pembayaran". Struk tampil di layar sukses, dan kasir menekan "Cetak Struk" bila perlu.
   - Cetak memakai dialog print browser (`window.print`). Hanya `.print-receipt` yang tercetak, dengan area 48mm dan tinggi kertas mengikuti panjang struk.
   - Pilih printer thermal 58mm yang terpasang di OS. Di Android bisa lewat print service seperti RawBT.
-  - Uang diterima dan kembalian tidak disimpan backend, jadi hanya muncul di struk yang dicetak saat transaksi.
+  - Uang diterima dan kembalian tidak disimpan backend, jadi hanya muncul di struk pada layar sukses transaksi itu.
 
 ## Member dan voucher ulang tahun
 

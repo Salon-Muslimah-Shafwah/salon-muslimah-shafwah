@@ -19,7 +19,6 @@ import type { Sale } from "@/types/api";
 import type { CartState } from "./cart";
 import { PaymentForm } from "./payment-form";
 import { PaymentSuccess } from "./payment-success";
-import { printReceipt } from "./receipt-preview";
 
 type Phase = { name: "form" } | { name: "success"; sale: Sale; received: number | null };
 
@@ -73,11 +72,8 @@ export function PaymentDialog({
       requestKey={requestKey}
       onBack={onClose}
       onSavingChange={setSaving}
-      onSaved={(sale, received) => {
-        setPhase({ name: "success", sale, received });
-        // "Simpan & Cetak Struk": buka dialog cetak setelah struk ter-render.
-        window.setTimeout(printReceipt, 300);
-      }}
+      // Struk tidak dicetak otomatis; kasir menekan "Cetak Struk" di layar sukses bila perlu.
+      onSaved={(sale, received) => setPhase({ name: "success", sale, received })}
     />
   );
 
