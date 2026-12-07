@@ -11,7 +11,7 @@ const COLORS: Record<string, string> = {
 };
 
 /**
- * Porsi metode bayar sebagai satu batang 100% bersegmen (celah 2px) dan tabel kecil.
+ * Porsi omzet per metode bayar sebagai satu batang 100% bersegmen (celah 2px) dan tabel kecil.
  * Tabel memberi label dan angka, jadi warna tidak menjadi satu-satunya penanda.
  */
 export function PaymentMix({
@@ -23,28 +23,29 @@ export function PaymentMix({
 }) {
   const slices = paymentSlices(payments);
   const total = slices.reduce((sum, slice) => sum + slice.transaksi, 0);
+  const omzet = slices.reduce((sum, slice) => sum + slice.omzet, 0);
   return (
     <DashboardCard
       title="Metode Pembayaran"
-      description={`${total.toLocaleString("id-ID")} transaksi`}
+      description={`Porsi menurut omzet · ${total.toLocaleString("id-ID")} transaksi`}
       className={className}
     >
-      {total === 0 ? (
+      {total === 0 || omzet === 0 ? (
         <EmptyNote>Belum ada pembayaran di periode ini.</EmptyNote>
       ) : (
         <>
-          <div className="flex h-2.5 gap-0.5" role="img" aria-label="Porsi transaksi per metode">
+          <div className="flex h-2.5 gap-0.5" role="img" aria-label="Porsi omzet per metode">
             {slices
-              .filter((slice) => slice.transaksi > 0)
+              .filter((slice) => slice.omzet > 0)
               .map((slice) => (
                 <div
                   key={slice.metode}
                   className="h-full first:rounded-l-full last:rounded-r-full"
                   style={{
-                    flexGrow: slice.transaksi,
+                    flexGrow: slice.omzet,
                     background: COLORS[slice.metode] ?? "var(--chart-3)",
                   }}
-                  title={`${slice.label}: ${slice.transaksi} transaksi (${formatPercent(slice.percent)})`}
+                  title={`${slice.label}: ${formatRupiah(slice.omzet)} (${formatPercent(slice.percent)})`}
                 />
               ))}
           </div>
@@ -52,10 +53,10 @@ export function PaymentMix({
             <thead className="text-left text-xs text-muted-foreground">
               <tr className="border-b">
                 <th className="pb-2 font-medium">Metode</th>
-                <th className="pb-2 text-right font-medium">Transaksi</th>
+                <th className="pb-2 text-right font-medium">Omzet</th>
                 <th className="pb-2 text-right font-medium">Porsi</th>
                 <th className="hidden pb-2 text-right font-medium sm:table-cell print:table-cell">
-                  Omzet
+                  Transaksi
                 </th>
               </tr>
             </thead>
@@ -72,14 +73,15 @@ export function PaymentMix({
                       {slice.label}
                     </span>
                   </td>
-                  <td className="py-2.5 text-right tabular">
-                    {slice.transaksi.toLocaleString("id-ID")}
-                  </td>
+                  <td className="py-2.5 text-right tabular">{formatRupiah(slice.omzet)}</td>
                   <td className="py-2.5 text-right font-medium tabular">
                     {formatPercent(slice.percent)}
                   </td>
-                  <td className="hidden py-2.5 text-right text-muted-foreground tabular sm:table-cell print:table-cell">
-                    {formatRupiah(slice.omzet)}
+                  <td
+                    className="hidden py-2.5 text-right text-muted-foreground tabular sm:table-cell print:table-cell"
+                    title={`${formatPercent(slice.transaksiPercent)} dari transaksi`}
+                  >
+                    {slice.transaksi.toLocaleString("id-ID")}
                   </td>
                 </tr>
               ))}

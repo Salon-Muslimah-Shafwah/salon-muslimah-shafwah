@@ -1,9 +1,9 @@
-import { ChartColumn, HandCoins, Receipt, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { ChartColumn, PiggyBank, Receipt, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { StatCard } from "@/components/stat-card";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { ReportSummary } from "@/types/api";
-import { formatPercent } from "./aggregate";
+import type { Report, ReportSummary } from "@/types/api";
+import { commissionRatio, formatPercent, netAfterCommission } from "./aggregate";
 import { percentChange } from "./period";
 
 /** Perubahan vs periode lalu: badge berwarna dengan ikon dan angka, tidak hanya warna. */
@@ -38,15 +38,18 @@ export function KpiTiles({
   summary,
   previous,
   previousLabel,
+  staff,
 }: {
   summary: ReportSummary;
   previous: ReportSummary;
   previousLabel: string;
+  /** Untuk rasio komisi terhadap omzet kotor (jumlah omzet dikerjakan stylist). */
+  staff: Report["staff"];
 }) {
-  const commissionShare = summary.omzet ? (summary.komisi / summary.omzet) * 100 : 0;
   const omzet = formatRupiah(summary.omzet);
   const average = formatRupiah(summary.rataRataTiket);
-  const commission = formatRupiah(summary.komisi);
+  const net = netAfterCommission(summary);
+  const ratio = commissionRatio(summary.komisi, staff);
   return (
     <section
       aria-label="Metrik utama"
@@ -84,15 +87,22 @@ export function KpiTiles({
         }
       />
       <StatCard
-        label="Komisi stylist"
-        value={commission}
-        title={commission}
-        icon={HandCoins}
+        label="Pendapatan setelah komisi"
+        value={formatRupiah(net)}
+        title={`Omzet ${omzet} dikurangi komisi stylist ${formatRupiah(summary.komisi)}`}
+        icon={PiggyBank}
         tone="violet"
         footer={
-          <span className="tabular">
-            <span className="font-semibold text-foreground">{formatPercent(commissionShare)}</span>{" "}
-            dari omzet
+          <span className="flex flex-col gap-1.5">
+            <Trend current={net} previous={netAfterCommission(previous)} label={previousLabel} />
+            <span
+              className="tabular"
+              title="Rasio komisi dihitung dari omzet kotor: harga item sebelum diskon voucher"
+            >
+              Komisi stylist{" "}
+              <span className="font-semibold text-foreground">{formatRupiah(summary.komisi)}</span>
+              {ratio !== null && <> ({formatPercent(ratio)} dari omzet kotor)</>}
+            </span>
           </span>
         }
       />

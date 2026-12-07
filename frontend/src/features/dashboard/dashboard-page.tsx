@@ -5,13 +5,23 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAdmin } from "@/features/auth/session";
 import { todayJakarta } from "@/features/member/birthday";
 import { useRequest } from "@/hooks/use-request";
-import { categoryRows, formatPercent, topMenus, trendSeries } from "./aggregate";
+import {
+  categoryRows,
+  formatPercent,
+  granularityParam,
+  readGranularity,
+  recapGranularity,
+  topMenus,
+  trendSeries,
+  type Granularity,
+} from "./aggregate";
 import { formatRupiah } from "@/lib/format";
 import { getInsights, getReport } from "./api";
 import { BarList, DashboardCard, EmptyNote } from "./dashboard-card";
 import { InsightPanel } from "./insight-panel";
 import { KpiTiles } from "./kpi-tiles";
 import { PaymentMix } from "./payment-mix";
+import { PeriodRecap } from "./period-recap";
 import { PeriodPicker } from "./period-picker";
 import {
   monthRange,
@@ -67,11 +77,26 @@ export function DashboardPage() {
   const [params, setParams] = useSearchParams();
   const { preset, range } = readPeriod(params, today);
   const key = `${range.from}_${range.to}`;
+  const requested = readGranularity(params);
 
   const report = useRequest(`report-${key}`, (signal) => getReport(range, signal));
   const insights = useRequest(`insights-${range.to}`, (signal) => getInsights(range, signal));
 
-  const choose = (next: Preset, custom?: Range) => setParams(periodParams(next, custom));
+  // Pilihan tren ikut terbawa saat periode berganti; dipakai lagi bila tersedia untuk rentang baru.
+  const choose = (next: Preset, custom?: Range) =>
+    setParams({
+      ...periodParams(next, custom),
+      ...(requested ? { tren: granularityParam(requested) } : {}),
+    });
+  const chooseGranularity = (next: Granularity) =>
+    setParams(
+      (current) => {
+        const updated = new URLSearchParams(current);
+        updated.set("tren", granularityParam(next));
+        return updated;
+      },
+      { replace: true },
+    );
 
   return (
     <div className="h-full overflow-y-auto print:h-auto print:overflow-visible">
@@ -120,7 +145,11 @@ export function DashboardPage() {
         {report.state.status === "success" &&
           (() => {
             const data = report.state.data;
-            const trend = trendSeries(data);
+            const trend = trendSeries(data, requested);
+            const recap = trendSeries(data, recapGranularity(trend.granularity));
+            // Rekap baru berarti kalau ada minimal dua periode untuk dibandingkan.
+            const showRecap =
+              recap.granularity === recapGranularity(trend.granularity) && recap.points.length >= 2;
             const previousLabel = rangeLabel({ from: data.previousFrom, to: data.previousTo });
             const empty = data.summary.transaksi === 0;
             // Periode kosong tapi DB punya transaksi: tawarkan bulan transaksi terakhir.
@@ -135,6 +164,7 @@ export function DashboardPage() {
                   summary={data.summary}
                   previous={data.previousSummary}
                   previousLabel={previousLabel}
+                  staff={data.staff}
                 />
                 <p className="-mt-1 text-xs text-muted-foreground md:-mt-2">
                   Perubahan dibanding periode sebelumnya dengan panjang sama ({previousLabel}).
@@ -163,10 +193,15 @@ export function DashboardPage() {
                         className="lg:col-span-2 print:col-span-2"
                         points={trend.points}
                         granularity={trend.granularity}
+                        options={trend.options}
+                        onGranularity={chooseGranularity}
                         currentLabel={rangeLabel(range)}
                       />
                       <PaymentMix payments={data.payments} />
                     </div>
+                    {showRecap && (
+                      <PeriodRecap points={recap.points} granularity={recap.granularity} />
+                    )}
                     <div className="grid gap-4 lg:grid-cols-2 print:grid-cols-2">
                       <DashboardCard
                         title="Menu Terlaris"

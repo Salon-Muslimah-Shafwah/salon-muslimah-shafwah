@@ -9,9 +9,23 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { formatRupiah } from "@/lib/format";
-import { formatCompactRupiah, type TrendPoint } from "./aggregate";
+import { cn } from "@/lib/utils";
+import {
+  formatCompactRupiah,
+  type Granularity,
+  type granularityOptions,
+  type TrendPoint,
+} from "./aggregate";
 import { DashboardCard } from "./dashboard-card";
+
+const DESCRIPTIONS: Record<Granularity, string> = {
+  day: "Per hari, dibanding periode lalu",
+  week: "Per minggu (Senin–Minggu)",
+  month: "Per bulan",
+};
+const UNITS: Record<Granularity, string> = { day: "hari", week: "minggu", month: "bulan" };
 
 function TrendTooltip({
   active,
@@ -27,7 +41,9 @@ function TrendTooltip({
   return (
     <div className="rounded-lg border bg-card px-3 py-2 text-xs shadow-md tabular">
       <p className="font-medium">
-        {point.title} · {formatRupiah(point.omzet)} · {point.transaksi} transaksi
+        {point.title}
+        {point.partial && " (tidak penuh)"} · {formatRupiah(point.omzet)} · {point.transaksi}{" "}
+        transaksi
       </p>
       {showPrevious && point.previous !== null && (
         <p className="mt-0.5 text-muted-foreground">Periode lalu: {formatRupiah(point.previous)}</p>
@@ -75,28 +91,59 @@ function LegendItem({
 export function RevenueTrendChart({
   points,
   granularity,
+  options,
+  onGranularity,
   currentLabel,
   className,
 }: {
   points: TrendPoint[];
-  granularity: "day" | "month";
+  granularity: Granularity;
+  options: ReturnType<typeof granularityOptions>;
+  onGranularity: (next: Granularity) => void;
   currentLabel: string;
   className?: string;
 }) {
   const showPrevious = granularity === "day";
   const gradientId = `omzet-${useId().replace(/:/g, "")}`;
+  const choices = options.filter((option) => !option.disabledReason);
   return (
     <DashboardCard
       className={className}
-      title={granularity === "day" ? "Tren Omzet Harian" : "Tren Omzet Bulanan"}
-      description={granularity === "month" ? "Rentang panjang dikelompokkan per bulan." : undefined}
+      title="Tren Omzet"
+      description={DESCRIPTIONS[granularity]}
       action={
-        <div className="flex items-center gap-3 text-xs text-muted-foreground">
-          <LegendItem bar color="var(--chart-1)" label={currentLabel} />
-          {showPrevious && <LegendItem dashed color="var(--chart-3)" label="Periode lalu" />}
-        </div>
+        choices.length > 1 && (
+          <div
+            className={cn(segmentedGroup, "print:hidden")}
+            role="group"
+            aria-label="Kelompokkan tren"
+          >
+            {options.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={option.value === granularity}
+                aria-disabled={option.disabledReason ? true : undefined}
+                title={option.disabledReason ?? undefined}
+                className={segmentedItem(
+                  option.value === granularity,
+                  option.disabledReason
+                    ? "cursor-not-allowed opacity-45 hover:bg-transparent hover:text-muted-foreground"
+                    : undefined,
+                )}
+                onClick={() => !option.disabledReason && onGranularity(option.value)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        )
       }
     >
+      <div className="-mt-1 flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-xs text-muted-foreground">
+        <LegendItem bar color="var(--chart-1)" label={currentLabel} />
+        {showPrevious && <LegendItem dashed color="var(--chart-3)" label="Periode lalu" />}
+      </div>
       <div
         className="h-60 md:h-64"
         role="img"
@@ -156,10 +203,12 @@ export function RevenueTrendChart({
         </ResponsiveContainer>
       </div>
       <table className="sr-only">
-        <caption>Omzet per {granularity === "day" ? "hari" : "bulan"}</caption>
+        <caption>Omzet per {UNITS[granularity]}</caption>
         <thead>
           <tr>
-            <th scope="col">{granularity === "day" ? "Tanggal" : "Bulan"}</th>
+            <th scope="col">
+              {granularity === "day" ? "Tanggal" : granularity === "week" ? "Minggu" : "Bulan"}
+            </th>
             <th scope="col">Omzet</th>
             <th scope="col">Transaksi</th>
           </tr>

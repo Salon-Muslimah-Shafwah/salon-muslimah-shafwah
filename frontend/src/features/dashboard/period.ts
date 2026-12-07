@@ -33,14 +33,18 @@ function earlier(a: string, b: string) {
   return a < b ? a : b;
 }
 
+/** Senin dari minggu ISO-8601 yang memuat `date` (minggu = Senin s.d. Minggu). */
+export function isoWeekStart(date: string) {
+  return addDays(date, -((utc(date).getUTCDay() + 6) % 7));
+}
+
 /** Periode berjalan sampai hari ini (tidak melewati hari ini). Minggu dimulai Senin. */
 export function presetRange(preset: Exclude<Preset, "custom">, today: string): Range {
-  const date = utc(today);
   switch (preset) {
     case "today":
       return { from: today, to: today };
     case "week":
-      return { from: addDays(today, -((date.getUTCDay() + 6) % 7)), to: today };
+      return { from: isoWeekStart(today), to: today };
     case "month":
       return { from: `${today.slice(0, 7)}-01`, to: today };
     case "year":

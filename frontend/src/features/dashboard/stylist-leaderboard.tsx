@@ -18,6 +18,9 @@ export function StylistLeaderboard({
       title="Kinerja Stylist"
       className={className}
       description="Komisi mengikuti tarif tiap menu; paket 10% (asumsi, menunggu konfirmasi Owner)."
+      action={
+        staff.length > 0 && <Badge variant="secondary">{staff.length} stylist bertugas</Badge>
+      }
     >
       {staff.length === 0 ? (
         <EmptyNote>Belum ada pekerjaan stylist di periode ini.</EmptyNote>

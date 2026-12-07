@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   dayCount,
+  isoWeekStart,
   monthRange,
   percentChange,
   periodParams,
@@ -64,4 +65,11 @@ test("periode dibaca dari query string dan kembali ke Bulan ini bila tidak valid
     dari: "2026-10-01",
     sampai: "2026-10-31",
   });
+});
+
+test("awal minggu ISO selalu Senin, termasuk lintas bulan dan tahun", () => {
+  assert.equal(isoWeekStart("2026-12-02"), "2026-11-30"); // Rabu
+  assert.equal(isoWeekStart("2026-11-30"), "2026-11-30"); // Senin
+  assert.equal(isoWeekStart("2026-12-06"), "2026-11-30"); // Minggu
+  assert.equal(isoWeekStart("2027-01-03"), "2026-12-28"); // Minggu, minggu ISO 2026-W53
 });
