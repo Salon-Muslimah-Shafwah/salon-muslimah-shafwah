@@ -35,7 +35,8 @@ src/
 │   ├── member/        # /member (daftar, form), /member/:id (detail, riwayat), voucher ulang tahun
 │   ├── dashboard/     # /dashboard: KPI, wawasan 30 hari, tren omzet, metode bayar, stylist, PDF A4
 │   ├── komisi/        # /komisi: rekap komisi stylist, rincian kategori, detail item, slip A5, CSV
-│   └── gaji/          # /gaji: penggajian stylist, pengaturan gaji, rekap bulanan, kasbon, bayar, slip A5
+│   ├── gaji/          # /gaji: penggajian stylist, pengaturan gaji, rekap bulanan, kasbon, bayar, slip A5
+│   └── menu/          # /menu: kelola menu satuan, kategori, paket, harga dan tarif komisi
 ├── hooks/             # useRequest, useMediaQuery, useStoredBoolean
 ├── lib/               # api (Axios), format (Rupiah/tanggal), errors, avatar (inisial + tone)
 └── types/api.ts       # tipe respons backend (ID bigint = string)
@@ -64,7 +65,7 @@ src/
   - QRIS/Transfer: kasir wajib mencentang "Saya sudah cek mutasi masuk" (`verified: true`).
   - Payload disusun `buildSalePayload` (`payment.ts`). Header `employeeId` = stylist item pertama, `notes` = sumber kunjungan.
 - **Idempotensi.** `requestKey` dibuat sekali per transaksi dan dipakai ulang saat retry. Server mengembalikan transaksi yang sama, sehingga klik ganda atau koneksi putus tidak mencatat dua kali. Kunci baru dibuat saat "Transaksi Baru".
-- **Komisi** di layar sukses dihitung frontend (`commission.ts`), karena backend belum menyimpan komisi. Aturannya mengikuti SCRUM-19:
+- **Komisi** di layar sukses dihitung frontend (`commission.ts`) dari katalog saat itu. Server membekukan tarif yang sama di setiap item (`commissionPercent`) untuk rekap komisi. Aturannya mengikuti SCRUM-19:
   - R-01: tarif per menu.
   - R-02: paket 10% (sementara).
   - R-04: dihitung dari harga sebelum diskon.
@@ -99,7 +100,7 @@ src/
 ## Rekap Komisi (`/komisi`, SCRUM-8)
 
 - **Sumber data.** `GET /reports/commissions` memakai SQL komisi yang sama dengan leaderboard dashboard, jadi angkanya selalu sama. Aturannya dari SCRUM-19:
-  - tarif per menu
+  - tarif per menu, dibekukan per item saat transaksi (mengubah tarif di halaman Menu & Harga tidak menggeser rekap lama)
   - paket 10% (sementara)
   - komisi dihitung dari harga sebelum diskon voucher
   - menu tanpa tarif ditahan Rp 0 dan ditandai "Perlu review"
@@ -120,6 +121,20 @@ Halaman Owner untuk gaji bulanan stylist dengan rumus SCRUM-19: **komisi + gaji 
 - Status: Belum diatur → Draf → Direkap → Dibayar. Slip gaji A5 memakai `components/print-sheet.tsx` (sama dengan slip komisi).
 - Halaman Komisi menampilkan badge "Masuk rekap gaji" / "Gaji dibayar …" bila periodenya tepat satu bulan.
 - Nominal pengaturan di demo adalah contoh; nilai sebenarnya dikonfirmasi Owner.
+
+## Menu & Harga (`/menu`, SCRUM-50)
+
+Halaman Owner untuk katalog yang dipakai Kasir (mockup 10). Data dari `GET /catalog` (termasuk yang nonaktif); simpan lewat `POST`/`PATCH` `/categories`, `/services`, `/packages`. Aturan form ada di `features/menu/catalog.ts` (diuji di `catalog.test.ts`).
+
+- **Menu satuan.** Daftar kategori di kiri (xl) atau chip yang bisa digulir; kategori terpilih disimpan di URL `?kategori=<id>`. Tabel di tablet/laptop, daftar ketuk-untuk-edit di HP. Cari nama dan centang "Tampilkan nonaktif".
+- **Form menu** (drawer kanan, layar penuh di HP):
+  - Jenis harga Tetap (1 harga), Pilihan (minimal 2 harga berbeda, diurutkan) atau Rentang (minimum < maksimum).
+  - Komisi wajib diisi (boleh 0%, chip cepat 0/5/10/15%). Bila tarif diubah, form menjelaskan bahwa tarif baru hanya berlaku untuk transaksi berikutnya.
+  - "Aktif di kasir": menu nonaktif hilang dari Kasir, riwayatnya tetap.
+- **Nonaktifkan** dari tabel meminta konfirmasi; mengaktifkan lagi langsung. API tidak punya DELETE, dan `PATCH` memakai skema lengkap, jadi status dikirim bersama seluruh data baris.
+- **Kategori.** Tambah dan ubah nama (belum bisa dihapus). Kategori baru langsung terpilih.
+- **Paket.** Kartu dengan harga, komisi paket 10% (R-02, konstanta yang sama dengan Kasir), dan isi paket. Form paket memilih isi dari menu aktif (menu nonaktif yang sudah ada di paket tetap tampil).
+- Ringkasan "Komisi belum diisi" menghitung menu aktif tanpa tarif, yang di Rekap Komisi tampil sebagai "Perlu review".
 
 ## Pemeriksaan
 

@@ -513,6 +513,39 @@ test("API operasional menggunakan tabel PDF dan satu admin", async (t) => {
     assert.match(csv.headers.get("content-type")!, /text\/csv/);
     assert.match(await csv.text(), /Waktu WIB/);
   });
+  await t.test("tarif komisi dibekukan per item saat transaksi", async () => {
+    const stylist = await saved("/staff", { name: `Staf tarif ${prefix}`, active: true });
+    const rated = { ...treatmentInput, title: `Tarif ${prefix}`, staffCommissionValue: 10 };
+    const menu = await saved("/services", rated);
+    const unrated = { ...rated, title: `Tanpa tarif ${prefix}`, staffCommissionValue: null };
+    const pending = await saved("/services", unrated);
+    const sell = (treatmentId: string) =>
+      saved("/sales", {
+        requestKey: randomUUID(),
+        customerId: customer2.id,
+        employeeId: stylist.id,
+        paymentMethod: "CASH",
+        items: [{ treatmentType: "SINGLE", treatmentId, employeeId: stylist.id }],
+      });
+    const before = await sell(menu.id);
+    assert.equal(before.items[0].commissionPercent, 10);
+    assert.equal((await sell(pending.id)).items[0].commissionPercent, null);
+    await saved(`/services/${menu.id}`, { ...rated, staffCommissionValue: 20 }, "PATCH");
+    await saved(`/services/${pending.id}`, { ...unrated, staffCommissionValue: 15 }, "PATCH");
+    const after = await sell(menu.id);
+    assert.equal(after.items[0].commissionPercent, 20);
+    const day = before.date.slice(0, 10);
+    const recap = await (
+      await request(`/reports/commissions?from=${day}&to=${day}&staffId=${stylist.id}`)
+    ).json();
+    const rates = (title: string) =>
+      recap.items
+        .filter((v: { menu: string }) => v.menu === title)
+        .map((v: { persen: number | null }) => v.persen)
+        .sort();
+    assert.deepEqual(rates(menu.title), [10, 20], "transaksi lama tetap memakai tarif lamanya");
+    assert.deepEqual(rates(pending.title), [15], "item tanpa tarif mengikuti tarif menu terbaru");
+  });
   await t.test(
     "penggantian password mencabut sesi admin lama dan logout mencabut sesi baru",
     async () => {

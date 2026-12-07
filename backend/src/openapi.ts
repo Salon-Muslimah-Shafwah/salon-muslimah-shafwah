@@ -51,6 +51,7 @@ const sale = z.object({
       treatmentId: id.nullable(),
       treatmentPackageId: id.nullable(),
       employeeId: id,
+      commissionPercent: z.number().nullable(),
     }),
   ),
 });

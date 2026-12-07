@@ -17,6 +17,10 @@ const KomisiPage = lazy(() =>
   import("@/features/komisi/komisi-page").then((m) => ({ default: m.KomisiPage })),
 );
 
+const MenuPage = lazy(() =>
+  import("@/features/menu/menu-page").then((m) => ({ default: m.MenuPage })),
+);
+
 const GajiPage = lazy(() =>
   import("@/features/gaji/gaji-page").then((m) => ({ default: m.GajiPage })),
 );
@@ -43,6 +47,14 @@ export function App() {
             element={
               <Suspense fallback={<FullPageLoader label="Memuat penggajian…" />}>
                 <GajiPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/menu"
+            element={
+              <Suspense fallback={<FullPageLoader label="Memuat menu & harga…" />}>
+                <MenuPage />
               </Suspense>
             }
           />

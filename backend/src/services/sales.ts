@@ -7,6 +7,7 @@ import {
   cents,
   DomainError,
   operations,
+  PACKAGE_COMMISSION_PERCENT,
   treatmentPrice,
   treatmentPrices,
   voucherDiscount,
@@ -72,6 +73,7 @@ export async function createSale(actor: Actor, data: z.infer<typeof saleSchema>)
       const items = [];
       for (const item of data.items) {
         let price: number;
+        let commissionPercent: number | null;
         if (item.treatmentType === "SINGLE") {
           const treatment = await tx.treatment.findUniqueOrThrow({
             where: { id: BigInt(item.treatmentId) },
@@ -82,6 +84,7 @@ export async function createSale(actor: Actor, data: z.infer<typeof saleSchema>)
             treatmentPrices(treatment.prices),
             item.price,
           );
+          commissionPercent = treatment.staffCommissionValue;
         } else {
           const pack = await tx.treatmentPackage.findUniqueOrThrow({
             where: { id: BigInt(item.treatmentPackageId) },
@@ -89,6 +92,7 @@ export async function createSale(actor: Actor, data: z.infer<typeof saleSchema>)
           if (!pack.active || (item.price !== undefined && item.price !== pack.price))
             throw new DomainError("Harga paket tidak sesuai atau paket tidak aktif.", 422);
           price = pack.price;
+          commissionPercent = PACKAGE_COMMISSION_PERCENT;
         }
         cents(price);
         items.push({
@@ -98,6 +102,7 @@ export async function createSale(actor: Actor, data: z.infer<typeof saleSchema>)
           treatmentId: item.treatmentType === "SINGLE" ? BigInt(item.treatmentId) : null,
           treatmentPackageId:
             item.treatmentType === "PACKAGE" ? BigInt(item.treatmentPackageId) : null,
+          commissionPercent,
         });
       }
       const subtotal = items.reduce((sum, item) => sum + cents(item.price), 0) / 100;

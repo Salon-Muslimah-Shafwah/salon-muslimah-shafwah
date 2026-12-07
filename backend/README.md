@@ -67,6 +67,8 @@ Daftar pelanggan menerima `q`, `birthdayMonth`, `birthdayDay`, `page`, `limit`. 
 
 Harga dihitung server dari katalog. Tarif `Fixed` memerlukan satu harga. `Option` memerlukan pilihan `price` yang terdaftar jika ada lebih dari satu pilihan. `Range` memerlukan `price` di antara minimum dan maksimum. Paket selalu menggunakan harga paket. `TRANSFER`/`QRIS` memerlukan `verified:true`; verifikasi dilakukan admin secara manual. API tidak menerima total transaksi atau diskon buatan klien.
 
+**Tarif komisi dibekukan per item.** Saat transaksi dibuat, setiap item menyimpan `commission_percent`: tarif menu untuk `SINGLE`, dan tarif paket R-02 (10%) untuk `PACKAGE`. Rekap komisi, dashboard, ekspor CSV dan snapshot gaji memakai angka ini, sehingga mengubah tarif menu (`PATCH /services/:id`) hanya berlaku untuk transaksi berikutnya. Item yang menunya belum bertarif tersimpan `NULL` (R-05, "perlu review") dan mengikuti tarif menu saat ini sampai Owner mengisinya. Migrasi `202612030001_item_commission_percent` mengisi item lama dengan tarif yang berlaku saat migrasi, jadi total rekap tidak berubah; trigger append-only `customer_transaction_item` hanya dimatikan selama `UPDATE` itu di dalam migrasi yang sama, dan `tests/database-integrity.sql` memastikan trigger aktif kembali.
+
 `requestKey` UUID wajib dan harus dipertahankan saat retry. Transaksi, item, pemakaian voucher, penghitung kunjungan dan audit ditulis dalam satu transaksi database. Pengunci mencegah retry/pemakaian voucher bersamaan mencatat dua transaksi. Key sama dengan payload berbeda ditolak. Riwayat transaksi/item/audit dilindungi dari perubahan dan penghapusan. Model PDF tidak menyediakan refund, jadi tidak ada endpoint refund.
 
 ## Voucher, payroll dan keuangan
