@@ -29,6 +29,7 @@ import { cn } from "@/lib/utils";
 import type { MemberVoucher } from "@/types/api";
 import { customerHistory, customerVouchers, getCustomer } from "./api";
 import { formatBirthday, todayJakarta } from "./birthday";
+import { HabitsCard } from "./habits-card";
 import { groupVisits, memberStats } from "./history";
 import { MemberFormSheet } from "./member-form";
 import { BirthdayBadge, lastVisitLabel } from "./member-list-page";
@@ -220,6 +221,7 @@ function MemberDetail({
           </section>
 
           <div className="space-y-5 self-start">
+            <HabitsCard visits={visits} />
             <SideCard title="Menu Favorit">
               <RankList items={stats.favoriteMenus} unit="x" empty="Belum ada data." />
             </SideCard>

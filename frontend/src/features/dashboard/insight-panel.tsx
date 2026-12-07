@@ -1,6 +1,7 @@
 import {
   CircleAlert,
   Info,
+  ListChecks,
   RefreshCw,
   TrendingUp,
   TriangleAlert,
@@ -13,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { RequestState } from "@/hooks/use-request";
 import { cn } from "@/lib/utils";
 import type { InsightLevel, InsightResult } from "@/types/api";
+import { insightSteps } from "./insight-action";
 import { rangeLabel } from "./period";
 
 /** Level wawasan selalu tampil sebagai ikon + label teks, tidak hanya warna. */
@@ -106,6 +108,7 @@ export function InsightPanel({
         <ol className="divide-y">
           {items.map((item, index) => {
             const level = LEVELS[item.level];
+            const steps = insightSteps(item);
             return (
               <li
                 key={`${item.id}-${index}`}
@@ -120,6 +123,14 @@ export function InsightPanel({
                   <p className="mt-1 max-w-[80ch] text-sm text-muted-foreground print:mt-0.5 print:max-w-none">
                     {item.message}
                   </p>
+                  {steps && (
+                    <p className="mt-1.5 flex max-w-[80ch] items-start gap-1.5 text-sm print:mt-0.5 print:max-w-none">
+                      <ListChecks className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                      <span>
+                        <span className="font-medium">Langkah:</span> {steps}
+                      </span>
+                    </p>
+                  )}
                 </div>
               </li>
             );

@@ -2,6 +2,7 @@ import { api } from "@/lib/api";
 import { phoneSearchTerm } from "@/lib/phone";
 import { BIRTHDAY_TEMPLATE_NAME } from "@/features/kasir/voucher";
 import type {
+  Category,
   Customer,
   CustomerDetail,
   Id,
@@ -118,5 +119,11 @@ export async function saveBirthdayTemplate(input: VoucherTemplateInput, id?: Id)
 
 export async function issueVoucher(customerId: Id, templateId: Id) {
   const { data } = await api.post<MemberVoucher>("/vouchers", { customerId, templateId });
+  return data;
+}
+
+/** Kategori menu, untuk menamai kategori di riwayat member. */
+export async function listCategories(signal?: AbortSignal) {
+  const { data } = await api.get<Category[]>("/categories", { signal });
   return data;
 }

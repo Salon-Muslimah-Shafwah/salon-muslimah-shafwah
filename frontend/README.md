@@ -93,6 +93,10 @@ src/
 - **Detail `/member/:id`.**
   - Riwayat per kunjungan dari `GET /customers/:id/treatments`, dikelompokkan per transaksi (`history.ts`).
   - Total belanja, rata-rata, menu favorit, stylist langganan, dan voucher.
+  - **Kebiasaan Kunjungan** (`habits-card.tsx`, `memberHabits` di `history.ts`). Kunjungan = tanggal WIB unik, sama seperti analisis RFM SCRUM-24.
+    - Isi: jarak kunjungan (median dan rata-rata), hari favorit (maks. 2 bila seri), porsi Sabtu–Minggu, kategori favorit (paket dihitung "Paket").
+    - Pola hari dan jarak baru tampil mulai 2 hari kunjungan.
+    - Nama kategori dari `GET /categories`. Kalau gagal dimuat, baris kategori saja yang hilang.
   - "Buat Transaksi" membuka Kasir dengan member terpilih.
 - **Voucher ulang tahun.**
   - **Template.** Template bernama "Voucher Ulang Tahun" diatur dari tombol "Atur Voucher Ulang Tahun": persen/nominal, minimal transaksi, masa berlaku. Nilainya masih menunggu konfirmasi Owner.
@@ -100,6 +104,15 @@ src/
   - **Estimasi di keranjang.** Diskon di keranjang dihitung `estimateVoucherDiscount` (`voucher.ts`) dengan rumus yang sama seperti backend. Kalau minimal transaksi belum terpenuhi, `voucherId` tidak dikirim, supaya transaksi tidak ditolak.
   - **Diskon final** dihitung server. Komisi tetap dari harga normal (R-04).
   - **Kode voucher** dari server berupa UUID, jadi layar menampilkan 8 karakter pertama dan struk memakai nama voucher.
+
+## Wawasan di Dashboard (SCRUM-21)
+
+- Panel "Wawasan 30 hari" menampilkan `GET /reports/insights`: judul, level (ikon + label), dan pesan.
+- Baris **Langkah** berisi `action` (kolom `tindakan` di `aturan_insight.json`), disaring oleh `insightSteps` (`insight-action.ts`):
+  - kalimat yang separuh katanya atau lebih sudah ada di pesan dibuang, supaya saran tidak terbaca dua kali;
+  - kalimat bersyarat ("Jika naik…/Jika turun…") dibuang, karena pesan sudah memuat saran sesuai arah;
+  - kode aturan (INS-xx) tidak ditampilkan.
+- Bila semua kalimat terbuang, baris Langkah tidak muncul.
 
 ## Rekap Komisi (`/komisi`, SCRUM-8)
 
