@@ -62,7 +62,7 @@ src/
   - QRIS/Transfer: kasir wajib mencentang "Saya sudah cek mutasi masuk" (`verified: true`).
   - Payload disusun `buildSalePayload` (`payment.ts`). Header `employeeId` = stylist item pertama, `notes` = sumber kunjungan.
 - **Idempotensi.** `requestKey` dibuat sekali per transaksi dan dipakai ulang saat retry. Server mengembalikan transaksi yang sama, sehingga klik ganda atau koneksi putus tidak mencatat dua kali. Kunci baru dibuat saat "Transaksi Baru".
-- **Komisi** di layar sukses dihitung frontend (`commission.ts`) dari katalog saat itu. Server membekukan tarif yang sama di setiap item (`commissionPercent`) untuk rekap komisi. Aturannya mengikuti SCRUM-19:
+- **Komisi** di layar sukses dihitung frontend (`commission.ts`) dari tarif yang dibekukan server di setiap item (`commissionPercent`), jadi angkanya sama dengan Rekap Komisi. Item tanpa tarif tersimpan ikut tarif menu saat ini, sama seperti laporan. Aturannya mengikuti SCRUM-19:
   - R-01: tarif per menu.
   - R-02: paket 10% (sementara).
   - R-04: dihitung dari harga sebelum diskon.
@@ -104,6 +104,7 @@ src/
 - **Isi halaman.**
   - Ringkasan per stylist dengan total.
   - Rincian per kategori dan detail item untuk stylist terpilih. Stylist yang dipilih disimpan di URL `?stylist=<id>`; periodenya sama dengan Dashboard.
+  - Filter **Perlu review** (`?review=1`) di detail item hanya menampilkan item dari menu tanpa tarif. Tombol "Tampilkan item" di kartu Perlu review langsung membuka stylist dengan item ditahan terbanyak. Begitu tarif menunya diisi di Menu & Harga, item tersebut ikut tarif baru.
 - **Slip komisi.** Dicetak A5 tegak lewat portal `.print-slip`, jadi hanya slip yang ikut tercetak.
 - **Unduh CSV.** Mengambil `GET /reports/commissions/export` (satu baris per item).
 - **Status gaji.** Bila periode tepat satu bulan, kolom Status menampilkan "Masuk rekap gaji" atau "Gaji dibayar …" dari halaman Penggajian. Penyesuaian manual komisi per item belum ada (menunggu skema SCRUM-20).
