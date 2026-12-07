@@ -253,6 +253,13 @@ export const openapi = {
       }),
       post: op("Tambah pelanggan tanpa akun login", ref("Customer"), { input: "CustomerInput" }),
     },
+    "/api/v1/customers/segments": {
+      get: op("Segmen RFM per member", object, {
+        parameters: [period[1]],
+        description:
+          "Segmen RFM SCRUM-24 (Champions, Loyal, Potensial, At Risk, Tidak Aktif) untuk member yang berkunjung dalam 180 hari sebelum `to` (default hari ini WIB). Kunjungan = tanggal unik; belanja = harga item tanpa kategori buku lama; Pelanggan Umum dikecualikan. Skor R/F/M relatif terhadap member lain. Sama dengan perhitungan wawasan INS-10/13/14. `members` urut segmen lalu belanja terbesar.",
+      }),
+    },
     "/api/v1/customers/{id}": {
       get: op("Profil pelanggan", ref("Customer"), { parameters: [pathId] }),
       patch: op("Ubah profil pelanggan", ref("Customer"), {

@@ -103,6 +103,7 @@ export const pageSchema = z.strictObject({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   q: z.string().trim().max(255).optional(),
 });
+export const customerSegmentsSchema = z.strictObject({ to: day.optional() });
 export const periodSchema = z
   .strictObject({ from: day.optional(), to: day.optional() })
   .refine((v) => !v.from || !v.to || v.from <= v.to, "Rentang tanggal tidak valid.");
