@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { APPOINTMENT_SLOTS, jakartaParts, normalizePhone } from "./rules.js";
+import { APPOINTMENT_SLOTS, CASH_DENOMINATIONS, jakartaParts, normalizePhone } from "./rules.js";
 z.config(z.locales.id());
 export const idSchema = z
   .string()
@@ -153,6 +153,54 @@ export const appointmentStatusSchema = z.discriminatedUnion("status", [
 ]);
 export const appointmentDaySchema = z.strictObject({ date: day.optional() });
 export const appointmentMonthSchema = z.strictObject({ month });
+const denominationKeys = CASH_DENOMINATIONS.map(String) as [string, ...string[]];
+/** Rincian hitungan uang: lembar per pecahan + total koin. Jumlahnya harus sama dengan uang di laci. */
+const denominations = z.strictObject({
+  counts: z.partialRecord(z.enum(denominationKeys), z.number().int().min(0).max(10000)),
+  coins: moneySchema.default(0),
+});
+export function denominationTotal(value: z.infer<typeof denominations>) {
+  const notes = Object.entries(value.counts).reduce(
+    (sum, [key, count]) => sum + Number(key) * (count ?? 0),
+    0,
+  );
+  return notes + Math.round(value.coins * 100) / 100;
+}
+const closingValues = z.strictObject({
+  openingCashMode: z.enum(["AUTO", "MANUAL"]),
+  openingCash: moneySchema.nullable().optional(),
+  cashOut: moneySchema.default(0),
+  cashOutNote: z.string().trim().max(500).nullable().optional(),
+  actualCash: moneySchema,
+  denominations: denominations.nullable().optional(),
+  qrisChecked: z.boolean().default(false),
+  transferChecked: z.boolean().default(false),
+  notes: z.string().trim().max(1000).nullable().optional(),
+});
+function checkClosing(value: z.infer<typeof closingValues>, ctx: z.RefinementCtx) {
+  if (value.openingCashMode === "MANUAL" && value.openingCash == null)
+    ctx.addIssue({ code: "custom", path: ["openingCash"], message: "Isi modal awal." });
+  if (value.cashOut > 0 && !value.cashOutNote)
+    ctx.addIssue({
+      code: "custom",
+      path: ["cashOutNote"],
+      message: "Isi keterangan kas keluar.",
+    });
+  if (
+    value.denominations &&
+    Math.round(denominationTotal(value.denominations) * 100) !== Math.round(value.actualCash * 100)
+  )
+    ctx.addIssue({
+      code: "custom",
+      path: ["denominations"],
+      message: "Jumlah pecahan tidak sama dengan uang di laci.",
+    });
+}
+/** Tutup Kasir (SCRUM-52). Kas seharusnya dan selisih dihitung server. */
+export const cashClosingSchema = closingValues.extend({ date: day }).superRefine(checkClosing);
+/** Koreksi di hari yang sama; tanggal tidak bisa diubah. */
+export const cashClosingUpdateSchema = closingValues.superRefine(checkClosing);
+export const cashClosingDaySchema = z.strictObject({ date: day.optional() });
 export const pageSchema = z.strictObject({
   page: z.coerce.number().int().min(1).max(100000).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),

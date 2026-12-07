@@ -27,6 +27,7 @@ API Express berada pada `/api/v1`. Instalasi, migrasi dan pembuatan **satu admin
 | `POST /finance/budgets`, `PATCH /finance/budgets/{id}`         | Anggaran bulanan                                                |
 | `POST /finance/recurring`, `PATCH /finance/recurring/{id}`     | Template tagihan rutin                                          |
 | `POST /finance/reconciliations`                                | Rekonsiliasi; server menghitung selisih/status                  |
+| `GET/POST /cash-closings`, `PATCH /cash-closings/{id}`         | Tutup kasir harian: ringkasan, simpan sekali per hari, koreksi  |
 | `GET/POST /payroll`                                            | Rekap payroll dan daftar pengaturan; POST dihitung server       |
 | `GET /payroll/preview?month=`                                  | Pratinjau gaji bulanan per stylist (komisi, hari bertransaksi)  |
 | `POST /payroll/settings`, `PATCH /payroll/settings/{id}`       | Konfigurasi payroll staf                                        |
@@ -120,9 +121,39 @@ Pengaturan payroll menyimpan tarif/acuan per staf (satu pengaturan per staf; POS
 
 `GET /payroll/preview?month=YYYY-MM` memberi pratinjau per staf aktif (dan staf yang bekerja/direkap bulan itu): pengaturan, item, omzet dikerjakan, komisi, item perlu review, `hariBertransaksi` (hari dengan minimal satu item, saran hari kerja), draf hitungan dan rekap yang sudah ada beserta `total`. Pembayaran memakai rumus total yang sama, mengembalikan payroll yang sama bila diulang dan tidak membuat pengeluaran kedua; payroll dibayar tidak menerima bonus/potongan baru.
 
-Recurring expense menyimpan jadwal dan tidak membayar otomatis. Rekonsiliasi menerima `expectedCash` dari perhitungan saldo pembukaan/pergerakan kas admin, lalu menghitung `difference` dan `MATCH`/`SURPLUS`/`DEFICIT`. Tidak ada asumsi bahwa jumlah penjualan harian adalah saldo laci kas.
+Recurring expense menyimpan jadwal dan tidak membayar otomatis. Rekonsiliasi menerima `expectedCash` dari perhitungan saldo pembukaan/pergerakan kas admin, lalu menghitung `difference` dan `MATCH`/`SURPLUS`/`DEFICIT`. Tidak ada asumsi bahwa jumlah penjualan harian adalah saldo laci kas. Tutup kasir harian dari kasir memakai `/cash-closings` (bagian berikut), dan server yang menghitung kas seharusnya.
 
 `GET /finance` memuat 100 pengeluaran, anggaran dan rekonsiliasi terbaru; `GET /payroll` memuat 100 rekap terbaru. Daftar master dimuat seluruhnya untuk skala salon ini.
+
+## Tutup kasir harian
+
+**`GET /cash-closings?date=YYYY-MM-DD`** (default hari ini WIB; tanggal mendatang 422) memberi:
+
+- `sales`: jumlah dan total `actual_price` (setelah voucher) per metode `CASH`/`QRIS`/`TRANSFER`, plus `transactionCount` dan `total`.
+- `closing` bila tanggal itu sudah ditutup, dan `canCorrect`.
+- `lateSales {count, cash}`: transaksi yang masuk setelah kasir ditutup, dihitung dari selisih terhadap snapshot (bukan perbandingan jam).
+- `lastOpening {amount, date}`: modal awal dari tutup kasir terakhir sebelum tanggal itu, untuk mode Otomatis.
+- `firstDate` (batas 30 hari ke belakang) dan `history` 7 hari (jumlah transaksi, total, penjualan tunai, tutup kasir bila ada).
+
+**`POST /cash-closings`.** Klien hanya mengirim isian kasir; server menghitung sisanya.
+
+- **Kas seharusnya = modal awal + penjualan tunai − kas keluar.** `difference = actualCash − expectedCash`, status `MATCH`/`SURPLUS`/`DEFICIT`.
+- `openingCashMode`: `AUTO` memakai modal awal dari tutup kasir terakhir (422 bila belum ada); `MANUAL` wajib `openingCash`.
+- `cashOut` > 0 wajib `cashOutNote`. Selisih ≠ 0 wajib `notes`. Kas seharusnya negatif ditolak 422.
+- `denominations {counts, coins}` opsional (pecahan 100.000–1.000 dan koin); jumlahnya harus sama dengan `actualCash`.
+- `qrisChecked`/`transferChecked` mencatat apakah kasir sudah mencocokkan notifikasi QRIS/mutasi bank.
+- Satu tutup kasir per tanggal (advisory lock per tanggal; yang kedua 409). Tanggal lebih dari 30 hari lalu ditolak 422.
+- `cashier_name` diambil dari profil admin. Audit `CASH_CLOSING_CREATED` di `pos_audit`.
+
+**`PATCH /cash-closings/{id}` (Koreksi)** menerima isian yang sama tanpa `date`. Hanya bisa di hari yang sama dengan saat kasir ditutup (WIB); setelah itu 409. Penjualan dihitung ulang, jadi transaksi setelah tutup ikut masuk. Audit `CASH_CLOSING_UPDATED`.
+
+**Penyimpanan.** Migrasi `202612050001_cash_closing` menambah kolom di tabel lama `cash_reconciliation`, supaya `GET /finance` tetap melihat semua rekonsiliasi:
+
+- `opening_cash`, `opening_cash_source` (`AUTO`/`MANUAL`), `cash_out`, `cash_out_note`
+- snapshot `cash_sales`/`qris_sales`/`transfer_sales` dan `cash_count`/`qris_count`/`transfer_count`
+- `qris_checked`, `transfer_checked`, `denominations` (jsonb), `updated_at`
+
+Baris lama dan `POST /finance/reconciliations` tidak berubah (kolom baru `NULL`). CHECK `cash_reconciliation_closing_check` hanya berlaku bila `opening_cash` terisi. Batas satu per tanggal dijaga advisory lock dan diperiksa `tests/database-integrity.sql`; repo mencerminkan semua index di `schema.prisma`, jadi tidak memakai partial unique index.
 
 ## Laporan dan batas historis
 

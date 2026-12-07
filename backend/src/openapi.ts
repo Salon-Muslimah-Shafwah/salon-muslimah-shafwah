@@ -84,6 +84,30 @@ const appointment = z.object({
     }),
   ),
 });
+const methodTotals = z.object({ count: z.number().int(), total: z.number() });
+const cashClosing = z.object({
+  id,
+  date: z.iso.date(),
+  openingCash: z.number().describe("Modal awal"),
+  openingCashSource: z.enum(["AUTO", "MANUAL"]).describe("AUTO = dari tutup kasir terakhir"),
+  cashSales: z.number().describe("Penjualan tunai saat ditutup (setelah voucher)"),
+  cashOut: z.number().describe("Kas keluar dari laci"),
+  cashOutNote: nullableText,
+  expectedCash: z.number().describe("openingCash + cashSales - cashOut"),
+  actualCash: z.number().describe("Uang fisik di laci"),
+  difference: z.number().describe("actualCash - expectedCash"),
+  status: z.enum(["MATCH", "SURPLUS", "DEFICIT"]),
+  notes: nullableText,
+  sales: z.object({ CASH: methodTotals, QRIS: methodTotals, TRANSFER: methodTotals }),
+  qrisChecked: z.boolean(),
+  transferChecked: z.boolean(),
+  denominations: z
+    .object({ counts: z.record(z.string(), z.number().int()), coins: z.number() })
+    .nullable(),
+  cashierName: nullableText,
+  createdAt: date,
+  updatedAt: date,
+});
 const paged = (row: z.ZodType) =>
   z.object({
     data: z.array(row),
@@ -115,6 +139,8 @@ const inputs = {
   PublicAppointmentInput: v.publicAppointmentSchema,
   StaffAppointmentInput: v.staffAppointmentSchema,
   AppointmentStatusInput: v.appointmentStatusSchema,
+  CashClosingInput: v.cashClosingSchema,
+  CashClosingUpdate: v.cashClosingUpdateSchema,
 };
 const outputs = {
   Error: z.object({ message: z.string() }),
@@ -127,6 +153,7 @@ const outputs = {
   CustomerPage: paged(customer),
   SalePage: paged(sale),
   Appointment: appointment,
+  CashClosing: cashClosing,
 };
 const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
 const array = (name: string) => ({ type: "array", items: ref(name) });
@@ -366,6 +393,26 @@ export const openapi = {
         parameters: [pathId],
         description:
           "NEW → CONFIRMED, NEW/CONFIRMED → CANCELLED (alasan wajib). Mengirim status yang sama tidak mengubah apa pun. DONE hanya lewat POST /sales dengan appointmentId.",
+      }),
+    },
+    "/api/v1/cash-closings": {
+      get: op("Ringkasan tutup kasir satu tanggal", object, {
+        parameters: [{ in: "query", name: "date", schema: { type: "string", format: "date" } }],
+        description:
+          "Default hari ini (WIB); tanggal mendatang ditolak. `sales` per metode (CASH/QRIS/TRANSFER: count, total setelah voucher) + `transactionCount`/`total`, `closing` (CashClosing atau null), `canCorrect`, `lateSales` (transaksi setelah ditutup: count, cash), `lastOpening` (modal awal tutup kasir terakhir sebelum tanggal ini: amount, date), `firstDate` (batas 30 hari ke belakang) dan `history` 7 hari (date, transactionCount, total, cashSales, closing).",
+      }),
+      post: op("Tutup kasir", ref("CashClosing"), {
+        input: "CashClosingInput",
+        description:
+          "Satu kali per tanggal (409 bila sudah ditutup); tanggal hari ini sampai 30 hari ke belakang. Server mengambil penjualan hari itu dan menghitung expectedCash = modal awal + penjualan tunai - kas keluar, difference dan status. openingCashMode AUTO memakai modal awal tutup kasir terakhir (422 bila belum ada); MANUAL wajib openingCash. Kas keluar > 0 wajib keterangan; selisih ≠ 0 wajib notes; jumlah denominations harus sama dengan actualCash.",
+      }),
+    },
+    "/api/v1/cash-closings/{id}": {
+      patch: op("Koreksi tutup kasir", ref("CashClosing"), {
+        input: "CashClosingUpdate",
+        parameters: [pathId],
+        description:
+          "Hanya di hari yang sama saat kasir ditutup (WIB), lalu 409. Penjualan diambil ulang sehingga transaksi setelah tutup ikut terhitung. Aturan isian sama dengan POST.",
       }),
     },
     "/api/v1/staff": {

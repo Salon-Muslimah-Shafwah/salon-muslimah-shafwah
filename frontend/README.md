@@ -33,6 +33,7 @@ src/
 │   ├── auth/          # SessionProvider (GET /me), LoginPage (/masuk), RequireAuth
 │   ├── kasir/         # KasirPage (/kasir): katalog, keranjang, voucher, pembayaran, komisi, struk 58mm
 │   ├── reservasi/     # /reservasi (daftar janji temu kasir) dan /janji-temu (formulir publik)
+│   ├── tutup-kasir/   # /tutup-kasir: ringkasan harian, hitung uang fisik, selisih, koreksi, laporan 58mm
 │   ├── member/        # /member (daftar, form), /member/:id (detail, riwayat), voucher ulang tahun
 │   ├── dashboard/     # /dashboard: KPI, wawasan 30 hari, tren omzet, metode bayar, stylist, PDF A4
 │   ├── komisi/        # /komisi: rekap komisi stylist, rincian kategori, detail item, slip A5, CSV
@@ -163,6 +164,25 @@ Aturan bersama (label status/sumber, nomor WhatsApp, tanggal, pesan WhatsApp, is
   - Banner "Dari reservasi RSV-…" tampil selama transaksi; "Lepas" melepas tautannya.
   - `buildSalePayload` menyertakan `appointmentId`, sehingga server menandai reservasi Selesai bersama transaksinya. Reservasi yang sudah Selesai/Dibatalkan tidak bisa dibuka lagi di Kasir.
 - **Belum ada:** batas kapasitas per stylist/slot (aturannya belum ditentukan Owner), badge jumlah reservasi Baru di navigasi, dan notifikasi otomatis. Konfirmasi ke pelanggan masih lewat WhatsApp manual.
+
+## Tutup Kasir (`/tutup-kasir`, SCRUM-52)
+
+Mockup 14 dan R6. Tanggal disimpan di `?tanggal=` (default hari ini; bisa mundur sampai 30 hari). Aturan form (hitungan, validasi, payload, laporan 58mm) ada di `features/tutup-kasir/closing.ts` dan diuji di `closing.test.ts`; server tetap menghitung ulang semuanya.
+
+- **Ringkasan Penjualan.** Kartu Tunai/QRIS/Transfer (daftar ringkas di HP) dengan jumlah transaksi dan nominal setelah voucher. "Lihat N transaksi" membuka sheet daftar transaksi hari itu.
+- **Kas Seharusnya di Laci** = modal awal + penjualan tunai − kas keluar.
+  - Modal awal **Otomatis | Manual**. Otomatis langsung menampilkan nominal dan sumbernya ("Dari tutup kasir Rab, 2 Des"); Manual diketik. Pilihan terakhir diingat per perangkat (`useStoredBoolean`). Otomatis nonaktif sampai ada tutup kasir pertama.
+  - Kas keluar opsional; bila diisi, keterangan wajib.
+- **Cocokkan Non-Tunai.** Centang QRIS/Transfer hanya untuk metode yang ada transaksinya. Bila belum dicentang, simpan meminta konfirmasi.
+- **Hitung Uang Fisik.** Nominal uang di laci, atau "Bantu hitung pecahan" (stepper 100.000–1.000 + koin) yang mengisinya. Kotak hasil Sesuai (hijau) / Lebih (biru) / Kurang (merah); catatan wajib bila ada selisih.
+- **Draf otomatis.** Isian disimpan per tanggal di `localStorage` setelah kasir mengubah sesuatu, menggantikan tombol "Simpan Draf" di mockup. Draf dihapus setelah tersimpan.
+- **Setelah ditutup:**
+  - Ringkasan tersimpan (modal dan sumbernya, kas keluar, seharusnya, fisik, selisih, catatan, status pencocokan).
+  - Peringatan bila ada transaksi setelah kasir ditutup. **Koreksi** hanya di hari yang sama.
+  - "Cetak Laporan Harian" (struk 58mm lewat `PrintReceipt`, dengan pratinjau di xl) dan "Kembali ke Kasir".
+- **Riwayat 7 Hari.** Tabel di md+, kartu di HP. Hari bertransaksi yang belum ditutup bisa dibuka dari sini.
+- **Layout.** Ringkasan selebar halaman, lalu dua kolom mulai xl (1280). Di bawah xl satu kolom, dengan tombol simpan 56px yang menempel di bawah (di atas bottom nav di HP).
+- **Navigasi.** Tutup Kasir ada di grup Operasional. Bottom nav HP memakai daftar path eksplisit (`BOTTOM_NAV_PATHS`), jadi tetap Kasir · Reservasi · Member · Dashboard; Tutup Kasir ada di "Lainnya".
 
 ## Pemeriksaan
 

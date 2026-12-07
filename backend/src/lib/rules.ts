@@ -28,6 +28,10 @@ export const APPOINTMENT_SLOTS = [
 export const APPOINTMENT_MAX_DAYS = 30;
 /** Batas reservasi aktif (Baru/Dikonfirmasi, hari ini ke depan) per nomor WhatsApp. */
 export const APPOINTMENT_ACTIVE_LIMIT = 3;
+/** Pecahan uang kertas untuk "Bantu hitung pecahan" di Tutup Kasir (SCRUM-52); koin dijumlah terpisah. */
+export const CASH_DENOMINATIONS = [100000, 50000, 20000, 10000, 5000, 2000, 1000] as const;
+/** Tutup kasir boleh dicatat untuk hari ini sampai 30 hari ke belakang (lupa menutup). */
+export const CASH_CLOSING_BACKDAYS = 30;
 /** "+62 812-3456-789", "62812…", "812…" → "0812…". */
 export function normalizePhone(value: string) {
   const digits = value.replace(/\D/g, "");

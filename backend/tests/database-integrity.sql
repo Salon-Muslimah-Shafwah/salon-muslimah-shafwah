@@ -77,6 +77,42 @@ BEGIN
     RAISE EXCEPTION 'Appointment item without service was accepted';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
+  -- Tutup Kasir (SCRUM-52): baris dengan opening_cash adalah tutup kasir.
+  IF EXISTS (
+    SELECT 1 FROM cash_reconciliation WHERE opening_cash IS NOT NULL
+    GROUP BY date HAVING COUNT(*) > 1
+  ) THEN
+    RAISE EXCEPTION 'More than one cash closing for a date';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM cash_reconciliation
+    WHERE opening_cash IS NOT NULL AND (
+      round((opening_cash + cash_sales - cash_out)::numeric, 2) <> round(expected_cash::numeric, 2)
+      OR round((actual_cash - expected_cash)::numeric, 2) <> round(difference::numeric, 2)
+      OR status IS DISTINCT FROM CASE WHEN difference = 0 THEN 'MATCH'
+        WHEN difference > 0 THEN 'SURPLUS' ELSE 'DEFICIT' END
+    )
+  ) THEN
+    RAISE EXCEPTION 'Cash closing totals or status are inconsistent';
+  END IF;
+  BEGIN
+    INSERT INTO cash_reconciliation (id, actual_cash, date, difference, expected_cash, status,
+      opening_cash, opening_cash_source, cash_out, cash_sales, qris_sales, transfer_sales,
+      cash_count, qris_count, transfer_count, qris_checked, transfer_checked, updated_at)
+      VALUES (-1, 95000, '2030-01-01', -5000, 100000, 'DEFICIT', 100000, 'MANUAL', 0, 0, 0, 0,
+        0, 0, 0, false, false, now());
+    RAISE EXCEPTION 'Cash closing difference without a note was accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    INSERT INTO cash_reconciliation (id, actual_cash, date, difference, expected_cash, status,
+      opening_cash, opening_cash_source, cash_out, cash_sales, qris_sales, transfer_sales,
+      cash_count, qris_count, transfer_count, qris_checked, transfer_checked, updated_at)
+      VALUES (-1, 80000, '2030-01-01', 0, 80000, 'MATCH', 100000, 'MANUAL', 20000, 0, 0, 0,
+        0, 0, 0, false, false, now());
+    RAISE EXCEPTION 'Cash out without a note was accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
   IF NOT EXISTS (
     SELECT 1 FROM pg_trigger
     WHERE tgname = 'immutable_customer_transaction_items' AND tgenabled = 'O'

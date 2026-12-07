@@ -32,6 +32,10 @@ const PublicReservationPage = lazy(() =>
   })),
 );
 
+const TutupKasirPage = lazy(() =>
+  import("@/features/tutup-kasir/tutup-kasir-page").then((m) => ({ default: m.TutupKasirPage })),
+);
+
 const GajiPage = lazy(() =>
   import("@/features/gaji/gaji-page").then((m) => ({ default: m.GajiPage })),
 );
@@ -60,6 +64,14 @@ export function App() {
             }
           />
           <Route path="/member" element={<MemberListPage />} />
+          <Route
+            path="/tutup-kasir"
+            element={
+              <Suspense fallback={<FullPageLoader label="Memuat tutup kasir…" />}>
+                <TutupKasirPage />
+              </Suspense>
+            }
+          />
           <Route path="/member/:id" element={<MemberDetailPage />} />
           <Route
             path="/komisi"

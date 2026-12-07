@@ -4,22 +4,22 @@ import { paymentLabel } from "./payment";
 /** Kertas thermal 58mm memuat 32 karakter monospace per baris. */
 export const RECEIPT_WIDTH = 32;
 
-const amount = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 });
-const divider = "-".repeat(RECEIPT_WIDTH);
+export const receiptAmount = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 });
+export const divider = "-".repeat(RECEIPT_WIDTH);
 
-function center(text: string) {
+export function center(text: string) {
   const clipped = text.slice(0, RECEIPT_WIDTH);
   return " ".repeat(Math.floor((RECEIPT_WIDTH - clipped.length) / 2)) + clipped;
 }
 
 /** Teks kiri dan nominal rata kanan dalam satu baris. */
-function row(left: string, right: string) {
+export function row(left: string, right: string) {
   const room = RECEIPT_WIDTH - right.length - 1;
   const clipped = left.length > room ? left.slice(0, room) : left;
   return clipped + " ".repeat(RECEIPT_WIDTH - clipped.length - right.length) + right;
 }
 
-function wrap(text: string, width: number) {
+export function wrap(text: string, width: number) {
   const lines: string[] = [];
   let current = "";
   for (const word of text.split(/\s+/).filter(Boolean)) {
@@ -71,21 +71,21 @@ export function buildReceiptLines(sale: Sale, { received, cashier }: ReceiptExtr
   ];
   for (const item of sale.items) {
     const title = item.package?.title ?? item.treatment?.title ?? "Menu";
-    const price = amount.format(item.price);
+    const price = receiptAmount.format(item.price);
     const [first, ...rest] = wrap(title, RECEIPT_WIDTH - price.length - 1);
     lines.push(row(first, price), ...rest);
     lines.push(row(`  Stylist: ${item.staff?.name ?? "-"}`, ""));
   }
-  lines.push(divider, row("Subtotal", amount.format(subtotal)));
+  lines.push(divider, row("Subtotal", receiptAmount.format(subtotal)));
   if (sale.voucherDiscountAmount > 0) {
     // Kode voucher dari server berupa UUID; struk memakai nama voucher.
     const name = sale.usedVouchers[0]?.snapshotName ?? "Voucher";
-    lines.push(row(name, `-${amount.format(sale.voucherDiscountAmount)}`));
+    lines.push(row(name, `-${receiptAmount.format(sale.voucherDiscountAmount)}`));
   }
-  lines.push(row("TOTAL", amount.format(sale.actualPrice)));
+  lines.push(row("TOTAL", receiptAmount.format(sale.actualPrice)));
   if (sale.paymentMethod === "CASH" && received !== null) {
-    lines.push(row("Tunai", amount.format(received)));
-    lines.push(row("Kembali", amount.format(Math.max(0, received - sale.actualPrice))));
+    lines.push(row("Tunai", receiptAmount.format(received)));
+    lines.push(row("Kembali", receiptAmount.format(Math.max(0, received - sale.actualPrice))));
   } else {
     lines.push(row("Bayar", paymentLabel(sale.paymentMethod)));
   }
