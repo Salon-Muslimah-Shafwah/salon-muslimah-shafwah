@@ -420,6 +420,121 @@ test("API operasional menggunakan tabel PDF dan satu admin", async (t) => {
     assert.equal((await request("/finance")).status, 200);
     assert.equal((await request("/payroll")).status, 200);
   });
+  await t.test("segmen RFM per member: kunjungan tanggal unik, tanpa Pelanggan Umum", async () => {
+    // Data di 2031 supaya jendela 180 hari tidak tercampur subtest lain.
+    const member = await saved("/customers", {
+      name: `Member RFM ${prefix}`,
+      address: "Bogor",
+      phoneNumber: `rfm-${prefix}`,
+    });
+    const general = await db.customer.create({
+      data: {
+        name: `Pelanggan Umum ${prefix}`,
+        address: "-",
+        phoneNumber: `umum-${prefix}`,
+        lastVisitDate: new Date("2031-01-01T00:00:00Z"),
+        totalVisitCount: 0,
+        visitCount: 0,
+      },
+    });
+    const legacyOnly = await saved("/customers", {
+      name: `Member buku ${prefix}`,
+      address: "Bogor",
+      phoneNumber: `buku-${prefix}`,
+    });
+    const outside = await saved("/customers", {
+      name: `Member lama ${prefix}`,
+      address: "Bogor",
+      phoneNumber: `lama-${prefix}`,
+    });
+    const technical = await db.treatmentCategory.upsert({
+      where: { id: 14n },
+      create: { id: 14n, title: "Transaksi Buku Uji" },
+      update: {},
+    });
+    const book = await db.treatment.create({
+      data: {
+        title: `Buku RFM ${prefix}`,
+        active: true,
+        categoryId: technical.id,
+        priceType: "Fixed",
+        prices: "[1000]",
+      },
+    });
+    const visit = (customerId: string, date: string, price: number, treatmentId = treatment.id) =>
+      db.customerTransaction.create({
+        data: {
+          customerId: BigInt(customerId),
+          employeeId: BigInt(staff.id),
+          actualPrice: price,
+          paymentMethod: "CASH",
+          date: new Date(date),
+          items: {
+            create: {
+              price,
+              treatmentType: "SINGLE",
+              treatmentId: BigInt(treatmentId),
+              employeeId: BigInt(staff.id),
+            },
+          },
+        },
+      });
+    // Dua transaksi di hari yang sama = satu kunjungan.
+    await visit(member.id, "2031-03-10T10:00:00Z", 50000);
+    await visit(member.id, "2031-03-10T15:00:00Z", 30000);
+    await visit(member.id, "2031-05-01T09:00:00Z", 20000);
+    await visit(general.id.toString(), "2031-05-02T09:00:00Z", 40000);
+    await visit(legacyOnly.id, "2031-05-03T09:00:00Z", 1000, book.id.toString());
+    await visit(outside.id, "2030-12-02T09:00:00Z", 60000);
+
+    const response = await request("/customers/segments?to=2031-05-31");
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.from, "2030-12-03");
+    assert.equal(result.to, "2031-05-31");
+    assert.equal(result.lookbackDays, 180);
+    const row = result.members.find((v: { id: string }) => v.id === member.id);
+    assert.deepEqual(
+      {
+        name: row.name,
+        phoneNumber: row.phoneNumber,
+        frequency: row.frequency,
+        lastVisit: row.lastVisit,
+        recencyDays: row.recencyDays,
+        monetary: row.monetary,
+      },
+      {
+        name: `Member RFM ${prefix}`,
+        phoneNumber: `rfm-${prefix}`,
+        frequency: 2,
+        lastVisit: "2031-05-01",
+        recencyDays: 30,
+        monetary: 100000,
+      },
+    );
+    const ids = new Set(result.members.map((v: { id: string }) => v.id));
+    assert.ok(!ids.has(general.id.toString()), "Pelanggan Umum bukan member");
+    assert.ok(!ids.has(legacyOnly.id), "item kategori buku lama tidak dihitung");
+    assert.ok(!ids.has(outside.id), "kunjungan di luar 180 hari tidak dihitung");
+    assert.equal(result.summary.members, result.members.length);
+    const counted = Object.values(result.summary.counts as Record<string, number>);
+    assert.equal(
+      counted.reduce((sum, count) => sum + count, 0),
+      result.members.length,
+    );
+    const order = ["Champions", "Loyal", "Potensial", "At Risk", "Tidak Aktif"];
+    const ranks = result.members.map((v: { segment: string }) => order.indexOf(v.segment));
+    assert.ok(!ranks.includes(-1));
+    assert.deepEqual(
+      ranks,
+      [...ranks].sort((a, b) => a - b),
+      "urut per segmen",
+    );
+
+    assert.equal((await request("/customers/segments?to=2031-02-30")).status, 422);
+    assert.equal((await request("/customers/segments?from=2031-01-01")).status, 422);
+    assert.equal((await request("/customers/segments", "GET", undefined, "")).status, 401);
+  });
   await t.test("laporan mengecualikan kategori buku hanya dari tren menu", async () => {
     const technical = await db.treatmentCategory.upsert({
       where: { id: 14n },

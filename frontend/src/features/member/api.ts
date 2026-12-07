@@ -5,6 +5,7 @@ import type {
   Category,
   Customer,
   CustomerDetail,
+  CustomerSegments,
   Id,
   MemberVoucher,
   Page,
@@ -33,6 +34,12 @@ export async function listCustomers(params: { q?: string; page: number }, signal
     },
     signal,
   });
+  return data;
+}
+
+/** Segmen RFM semua member yang datang dalam 180 hari terakhir (SCRUM-24). */
+export async function getSegments(signal?: AbortSignal) {
+  const { data } = await api.get<CustomerSegments>("/customers/segments", { signal });
   return data;
 }
 

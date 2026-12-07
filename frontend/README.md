@@ -110,6 +110,18 @@ Angka mengikuti spesifikasi agregasi finansial SCRUM-25. Semuanya dihitung di fr
   - No. HP dicek ke `GET /customers?q=` sebelum simpan, karena backend belum punya constraint unik.
   - No. HP memakai `PhoneInput` (lihat "Format No. HP" di bawah); detail member menampilkan nomor dengan format yang sama.
   - Dipakai juga dari pemilih pelanggan di Kasir ("Tambah member baru").
+- **Segmen RFM (SCRUM-24)** dari `GET /customers/segments`. Datanya sama dengan wawasan INS-10/13/14.
+  - Daftar `/member`:
+    - Kolom Segmen; "—" bila member tidak datang dalam 180 hari.
+    - Kartu **Perlu disapa** (At Risk + Potensial).
+    - Filter **Perlu disapa**: At Risk dulu, lalu Potensial, belanja terbesar dulu.
+    - Pilihan **Segmen** untuk melihat satu segmen.
+  - Daftar segmen (`segment-list.tsx`) menampilkan hari datang dan belanja 180 hari terakhir, saran per segmen, dan tombol **WhatsApp**.
+    - Tombol membuka `wa.me` dengan pesan sapaan ramah tanpa janji promo (`segment.ts`).
+    - Nomor yang tidak valid membuat tombolnya nonaktif.
+  - Detail member: badge segmen. Untuk At Risk/Potensial juga ada catatan saran dan tombol "Sapa via WhatsApp".
+  - Segmen dimuat terpisah. Kalau gagal, halaman tetap tampil tanpa segmen.
+  - "Kunjungan" di daftar tetap berarti jumlah transaksi sepanjang waktu. Angka RFM selalu diberi label "180 hr".
 - **Detail `/member/:id`.**
   - Riwayat per kunjungan dari `GET /customers/:id/treatments`, dikelompokkan per transaksi (`history.ts`).
   - Total belanja, rata-rata, menu favorit, stylist langganan, dan voucher.

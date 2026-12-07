@@ -4,14 +4,9 @@ import { db } from "../db.js";
 import { allow, wallTime, type Actor } from "../lib/rules.js";
 import type { periodSchema } from "../lib/validation.js";
 import rulesFile from "../insights/aturan_insight.json" with { type: "json" };
-import { period, stylistCommissions, wall, type Range } from "./reports.js";
-import {
-  RFM_LOOKBACK_DAYS,
-  scoreMembers,
-  summarizeSegments,
-  type MemberActivity,
-  type SegmentSummary,
-} from "./rfm.js";
+import { period, stylistCommissions, wall } from "./reports.js";
+import { summarizeSegments, type SegmentSummary } from "./rfm.js";
+import { scoredMembers } from "./segments.js";
 
 /**
  * Smart Business Insight (SCRUM-30) berbasis aturan SCRUM-21 v1.2
@@ -24,7 +19,6 @@ import {
 const DAY = 86400000;
 const LEGACY_CATEGORIES = Prisma.sql`(14, 15, 16, 17, 18, 19)`;
 /** Sama dengan `isGeneralCustomer` di frontend: walk-in tanpa member tidak ikut segmentasi. */
-const GENERAL_CUSTOMER_PREFIX = "pelanggan umum";
 
 export type InsightLevel = "peringatan" | "peluang" | "info";
 export interface RuleConfig {
@@ -369,21 +363,6 @@ function upcomingMonthDays(today: Date, days: number) {
   );
 }
 
-/** Kunjungan member (tanggal unik) dan belanja item non-teknis per member, seperti notebook SCRUM-24. */
-function memberActivity({ start, end }: Range) {
-  return db.$queryRaw<MemberActivity[]>(Prisma.sql`
-    SELECT c.customer_id::text AS id, MAX(c.date::date)::text AS "lastVisit",
-      COUNT(DISTINCT c.date::date)::int AS frequency, SUM(i.price)::float8 AS monetary
-    FROM customer_transaction_item i
-    JOIN customer_transaction c ON c.id = i.transaction_id
-    JOIN customer k ON k.id = c.customer_id
-    LEFT JOIN treatment t ON t.id = i.treatment_id
-    WHERE c.date >= ${wall(start)} AND c.date < ${wall(end)}
-      AND lower(k.name) NOT LIKE ${`${GENERAL_CUSTOMER_PREFIX}%`}
-      AND (t.category_id IS NULL OR t.category_id NOT IN ${LEGACY_CATEGORIES})
-    GROUP BY c.customer_id`);
-}
-
 function commissionRatio(rows: { omzet: number; komisi: number }[]) {
   const omzet = rows.reduce((sum, row) => sum + row.omzet, 0);
   return omzet > 0 ? (rows.reduce((sum, row) => sum + row.komisi, 0) / omzet) * 100 : null;
@@ -402,7 +381,6 @@ export async function insights(actor: Actor, filters: z.infer<typeof periodSchem
   const dailyStart = new Date(end.getTime() - Math.max(anomalyDays, 2 * windowDays) * DAY);
   const anomalyStart = new Date(end.getTime() - anomalyDays * DAY);
   const today = new Date(`${wallTime().toISOString().slice(0, 10)}T00:00:00Z`);
-  const rfmStart = new Date(end.getTime() - RFM_LOOKBACK_DAYS * DAY);
   const commissionStart = new Date(windowStart.getTime() - commissionMonths * 30 * DAY);
 
   const [
@@ -462,7 +440,7 @@ export async function insights(actor: Actor, filters: z.infer<typeof periodSchem
     db.$queryRaw<{ count: number }[]>`
         SELECT COUNT(*)::int AS count FROM customer
         WHERE birth_date IS NOT NULL AND to_char(birth_date, 'MM-DD') = ANY(${upcomingMonthDays(today, birthdayDays)})`,
-    memberActivity({ start: rfmStart, end }),
+    scoredMembers(end),
     stylistCommissions({ start: windowStart, end }),
     stylistCommissions({ start: commissionStart, end: windowStart }),
   ]);
@@ -485,9 +463,7 @@ export async function insights(actor: Actor, filters: z.infer<typeof periodSchem
     items: { ...items[0], topPackage: topPackage[0]?.title ?? null },
     payments: payments[0],
     upcomingBirthdays: birthdays[0].count,
-    segments: members.length
-      ? summarizeSegments(scoreMembers(members, toDay(new Date(end.getTime() - DAY))))
-      : null,
+    segments: members.members.length ? summarizeSegments(members.members) : null,
     commission: {
       current: commissionRatio(commissionNow),
       previous: commissionRatio(commissionBefore),

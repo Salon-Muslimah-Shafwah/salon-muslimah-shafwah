@@ -20,6 +20,7 @@ import {
   updateCustomer,
   treatmentHistory,
 } from "./services/customers.js";
+import { customerSegments } from "./services/segments.js";
 import { listSales, getSale, createSale } from "./services/sales.js";
 import { listStaff, saveStaff } from "./services/staff.js";
 import {
@@ -129,6 +130,13 @@ api.get(
 api.post(
   "/customers",
   route(async (r) => createCustomer(await requireActor(r), input(r, v.customerSchema))),
+);
+// Harus sebelum "/customers/:id"; kalau tidak, "segments" terbaca sebagai id.
+api.get(
+  "/customers/segments",
+  route(async (r) =>
+    customerSegments(await requireActor(r), v.customerSegmentsSchema.parse(r.query)),
+  ),
 );
 api.get(
   "/customers/:id",

@@ -79,6 +79,19 @@ export function scoreMembers(rows: MemberActivity[], refDate: string): ScoredMem
   }));
 }
 
+/** Urutan daftar: segmen (Champions → Tidak Aktif), lalu belanja terbesar, lalu kunjungan terbaru. */
+export function sortSegmentMembers<
+  T extends Pick<ScoredMember, "segment" | "monetary" | "recencyDays" | "id">,
+>(rows: T[]) {
+  return [...rows].sort(
+    (a, b) =>
+      SEGMENTS.indexOf(a.segment) - SEGMENTS.indexOf(b.segment) ||
+      b.monetary - a.monetary ||
+      a.recencyDays - b.recencyDays ||
+      Number(a.id) - Number(b.id),
+  );
+}
+
 export function summarizeSegments(rows: Pick<ScoredMember, "segment" | "monetary">[]) {
   const zero = () => Object.fromEntries(SEGMENTS.map((s) => [s, 0])) as Record<Segment, number>;
   const summary: SegmentSummary = {

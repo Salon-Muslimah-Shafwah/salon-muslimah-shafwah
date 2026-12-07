@@ -32,7 +32,10 @@ import { formatBirthday, todayJakarta } from "./birthday";
 import { HabitsCard } from "./habits-card";
 import { groupVisits, memberStats } from "./history";
 import { MemberFormSheet } from "./member-form";
+import { SegmentBadge } from "./segment-badge";
 import { BirthdayBadge, lastVisitLabel } from "./member-list-page";
+import { SegmentNote } from "./segment-note";
+import { useMemberSegment } from "./use-segments";
 
 export function MemberDetailPage() {
   const { id = "" } = useParams();
@@ -82,6 +85,7 @@ function MemberDetail({
   const visits = useMemo(() => groupVisits(history.items), [history.items]);
   const stats = useMemo(() => memberStats(visits), [visits]);
   const startTransaction = () => navigate("/kasir", { state: { customerId: customer.id } });
+  const segment = useMemberSegment(customer.id);
 
   return (
     <div className="h-full overflow-y-auto">
@@ -106,6 +110,13 @@ function MemberDetail({
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h2 className="text-2xl font-bold tracking-tight">{customer.name}</h2>
               <Badge variant="success">Member</Badge>
+              {segment.member && (
+                <SegmentBadge
+                  segment={segment.member.segment}
+                  member={segment.member}
+                  lookbackDays={segment.lookbackDays}
+                />
+              )}
               <BirthdayBadge customer={customer} today={today} />
             </div>
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
@@ -136,6 +147,10 @@ function MemberDetail({
             </Button>
           </div>
         </section>
+
+        {segment.member && (
+          <SegmentNote member={segment.member} lookbackDays={segment.lookbackDays} />
+        )}
 
         <section aria-label="Statistik member" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <StatCard

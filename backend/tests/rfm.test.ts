@@ -1,6 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rfmScores, scoreMembers, segmentOf, summarizeSegments } from "../src/services/rfm.js";
+import {
+  rfmScores,
+  scoreMembers,
+  segmentOf,
+  sortSegmentMembers,
+  summarizeSegments,
+} from "../src/services/rfm.js";
 
 test("skor persentil 1..5, nilai kembar memakai rank rata-rata", () => {
   assert.deepEqual(rfmScores([10, 20, 30, 40, 50]), [1, 2, 3, 4, 5]);
@@ -67,4 +73,19 @@ test("ringkasan segmen menjumlah member dan belanja per segmen", () => {
     "Tidak Aktif": 0,
   });
   assert.equal(summary.spendBySegment.Champions, 500);
+});
+
+test("daftar segmen urut segmen, lalu belanja terbesar, lalu kunjungan terbaru", () => {
+  const rows = sortSegmentMembers([
+    { id: "1", segment: "Tidak Aktif" as const, monetary: 900, recencyDays: 100 },
+    { id: "2", segment: "At Risk" as const, monetary: 100, recencyDays: 60 },
+    { id: "3", segment: "Champions" as const, monetary: 200, recencyDays: 3 },
+    { id: "4", segment: "At Risk" as const, monetary: 500, recencyDays: 90 },
+    { id: "5", segment: "Champions" as const, monetary: 200, recencyDays: 1 },
+    { id: "6", segment: "Loyal" as const, monetary: 50, recencyDays: 10 },
+  ]);
+  assert.deepEqual(
+    rows.map((row) => row.id),
+    ["5", "3", "6", "4", "2", "1"],
+  );
 });

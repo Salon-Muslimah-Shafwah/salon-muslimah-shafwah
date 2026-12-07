@@ -235,6 +235,40 @@ export interface Report {
 export type InsightLevel = "peringatan" | "peluang" | "info";
 
 /** GET /reports/insights — wawasan berbasis aturan SCRUM-21. */
+/** Segmen RFM SCRUM-24, urutan dari terbaik. */
+export type MemberSegment = "Champions" | "Loyal" | "Potensial" | "At Risk" | "Tidak Aktif";
+
+export interface SegmentMember {
+  id: Id;
+  name: string;
+  phoneNumber: string;
+  segment: MemberSegment;
+  /** Tanggal kunjungan terakhir (YYYY-MM-DD) dalam jendela. */
+  lastVisit: string;
+  recencyDays: number;
+  /** Jumlah hari berbeda member datang dalam jendela. */
+  frequency: number;
+  /** Total harga item dalam jendela (sebelum diskon voucher). */
+  monetary: number;
+  r: number;
+  f: number;
+  m: number;
+}
+
+/** GET /customers/segments — segmen RFM per member, jendela `lookbackDays` hari s.d. `to`. */
+export interface CustomerSegments {
+  from: string;
+  to: string;
+  lookbackDays: number;
+  summary: {
+    members: number;
+    spend: number;
+    counts: Record<MemberSegment, number>;
+    spendBySegment: Record<MemberSegment, number>;
+  };
+  members: SegmentMember[];
+}
+
 export interface InsightResult {
   generatedAt: string;
   from: string;
