@@ -13,6 +13,7 @@ API Express berada pada `/api/v1`. Instalasi, migrasi dan pembuatan **satu admin
 | `GET /catalog`                                                 | Semua kategori, treatment dan paket                             |
 | `GET/POST /packages`, `PATCH /packages/{id}`                   | Paket dan komposisi treatment                                   |
 | `GET/POST /customers`, `GET/PATCH /customers/{id}`             | Pelanggan tanpa akun login                                      |
+| `GET /customers/segments?to=`                                  | Segmen RFM per member (180 hari), sama dengan INS-10/13/14      |
 | `GET /customers/{id}/treatments`                               | Riwayat pekerjaan SINGLE/PACKAGE                                |
 | `GET /customers/{id}/vouchers`                                 | Voucher dan status pemakaian/kedaluwarsa                        |
 | `GET/POST /sales`, `GET /sales/{id}`                           | Transaksi kasir dan item pekerjaan                              |
@@ -90,6 +91,9 @@ Data buku lama tidak mendukung analisis jam sibuk, retensi/churn/RFM pelanggan, 
 `GET /reports/insights` menjalankan aturan `src/insights/aturan_insight.json` (SCRUM-21 v1.2). Ambang, template dan status aktif diubah di file itu, bukan di kode. Urutannya peringatan > peluang > info, dan di tingkat yang sama mengikuti urutan aturan di file, maksimal 2 per topik dan 5 total.
 
 - INS-10/13/14 memakai segmen RFM member (`src/services/rfm.ts`), yang mereplikasi notebook SCRUM-24: skor persentil R/F/M 1–5 lalu lima segmen Champions, Loyal, Potensial, At Risk, Tidak Aktif. Datanya kunjungan (tanggal unik) dan belanja item member pada 180 hari terakhir, tanpa Pelanggan Umum dan kategori teknis 14–19.
+  - Data per member tersedia di `GET /customers/segments?to=YYYY-MM-DD` (`src/services/segments.ts`). Isinya `from`/`to`, `lookbackDays`, `summary`, dan `members[]`: id, nama, no. HP, segmen, kunjungan terakhir, `recencyDays`, `frequency`, `monetary`, skor R/F/M.
+  - Wawasan dan endpoint ini memakai `scoredMembers` yang sama, jadi jumlah per segmen selalu cocok.
+  - Route ini didaftarkan sebelum `/customers/:id`.
 - INS-12 membandingkan komisi sebagai persen omzet item 30 hari terakhir dengan 3 bulan sebelumnya; paket memakai asumsi 10%.
 - INS-08 (prakiraan permintaan) belum dijalankan karena menunggu model forecast SCRUM-28.
 
