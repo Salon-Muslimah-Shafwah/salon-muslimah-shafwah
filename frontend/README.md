@@ -71,6 +71,26 @@ src/
   - Pilih printer thermal 58mm yang terpasang di OS. Di Android bisa lewat print service seperti RawBT.
   - Uang diterima dan kembalian tidak disimpan backend, jadi hanya muncul di struk yang dicetak saat transaksi.
 
+## Dashboard keuangan (`/dashboard`, SCRUM-25)
+
+Angka mengikuti spesifikasi agregasi finansial SCRUM-25. Semuanya dihitung di frontend dari `GET /reports`, tanpa endpoint baru.
+
+- **Omzet** = omzet bersih (`summary.omzet`, uang yang dibayar setelah diskon voucher).
+- **Pendapatan setelah komisi** = omzet bersih − komisi stylist (`netAfterCommission`). Trennya dibanding `previousSummary`.
+- **Rasio komisi** = komisi ÷ omzet kotor (`commissionRatio`). Omzet kotor = jumlah `staff[].omzet`, yaitu harga item sebelum diskon.
+- **Tren Omzet**: Harian / Mingguan / Bulanan, disimpan di `?tren=harian|mingguan|bulanan` dan ikut terbawa saat periode diganti.
+  - Minggu memakai ISO (Senin–Minggu).
+  - Harian hanya sampai 92 hari. Mingguan butuh minimal 2 minggu; bulanan butuh minimal 2 bulan.
+  - Pilihan yang tidak tersedia kembali ke bawaan: harian, atau bulanan bila rentangnya lebih dari 92 hari.
+  - Garis "periode lalu" hanya di mode harian.
+- **Rekap per Periode** (`period-recap.tsx`):
+  - Mengikuti grafik; grafik harian direkap per minggu.
+  - Baris minggu/bulan yang terpotong rentang ditandai "tidak penuh" dan tidak diberi pertumbuhan.
+  - Total dijumlah dari ember yang sama dengan grafik, jadi selalu sama dengan KPI.
+  - Komisi per periode belum ada di laporan.
+- **Metode Pembayaran**: porsi menurut omzet, bukan jumlah transaksi. Tunai/QRIS/Transfer selalu tampil walau 0.
+- **Unduh PDF**: tabel rekap boleh berlanjut ke halaman berikutnya. Header tabel diulang di tiap halaman, baris Total hanya sekali.
+
 ## Member dan voucher ulang tahun
 
 - **Daftar `/member`.**
