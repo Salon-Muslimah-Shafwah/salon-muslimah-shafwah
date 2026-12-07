@@ -16,8 +16,14 @@ import {
 import { MemberFormSheet } from "@/features/member/member-form";
 import { breakpoints, useMediaQuery } from "@/hooks/use-media-query";
 import { useRequest } from "@/hooks/use-request";
+import { errorMessage } from "@/lib/errors";
 import type { Catalog, Customer, Id, Staff } from "@/types/api";
-import { findGeneralCustomer, isGeneralCustomer, loadKasirData } from "./api";
+import {
+  createGeneralCustomer,
+  findGeneralCustomer,
+  isGeneralCustomer,
+  loadKasirData,
+} from "./api";
 import { BirthdayModal } from "./birthday-modal";
 import { CartBar } from "./cart-bar";
 import { CartPanel } from "./cart-panel";
@@ -53,7 +59,8 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
   const [paying, setPaying] = useState(false);
   // Satu kunci idempotensi per transaksi; dipakai ulang saat retry, diganti saat Transaksi Baru.
   const [requestKey, setRequestKey] = useState(newRequestKey);
-  const [generalCustomer, setGeneralCustomer] = useState<Customer | null>(null);
+  // undefined = masih dimuat, null = baris Pelanggan Umum belum ada di data.
+  const [generalCustomer, setGeneralCustomer] = useState<Customer | null | undefined>(undefined);
   const [birthdayOpen, setBirthdayOpen] = useState(false);
   const [memberFormOpen, setMemberFormOpen] = useState(false);
   const admin = useAdmin();
@@ -89,11 +96,12 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
     const controller = new AbortController();
     findGeneralCustomer(controller.signal).then(
       (customer) => {
-        if (!customer) return;
         setGeneralCustomer(customer);
-        if (!initialCustomerId) dispatch({ type: "setCustomer", customer });
+        if (customer && !initialCustomerId) dispatch({ type: "setCustomer", customer });
       },
-      () => undefined,
+      () => {
+        if (!controller.signal.aborted) setGeneralCustomer(null);
+      },
     );
     if (initialCustomerId)
       getCustomer(initialCustomerId, controller.signal).then(
@@ -108,6 +116,18 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
     return () => controller.abort();
     // Hanya saat halaman dibuka.
   }, []);
+
+  /** Pelanggan tanpa member; baris Pelanggan Umum dibuat sekali bila data belum punya. */
+  async function chooseGeneral() {
+    if (generalCustomer) return void dispatch({ type: "setCustomer", customer: generalCustomer });
+    try {
+      const customer = (await findGeneralCustomer()) ?? (await createGeneralCustomer());
+      setGeneralCustomer(customer);
+      dispatch({ type: "setCustomer", customer });
+    } catch (error) {
+      toast.error(`Pelanggan Umum gagal disiapkan. ${errorMessage(error)}`);
+    }
+  }
 
   function add(item: MenuItem, price: number | null, staffId: Id | null) {
     dispatch({ type: "add", item, price, staffId });
@@ -135,20 +155,22 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
     setPaying(false);
     setShowErrors(false);
     setRequestKey(newRequestKey());
-    dispatch({ type: "reset", customer: generalCustomer });
+    dispatch({ type: "reset", customer: generalCustomer ?? null });
   }
 
   const cartProps = { cart, dispatch, staff, showErrors, onPay: pay };
 
   return (
     <div className="flex h-full flex-col overflow-y-auto lg:overflow-hidden">
-      <div className="flex shrink-0 flex-col gap-3 border-b bg-card px-4 py-3 md:flex-row md:items-center md:px-6">
+      <div className="flex shrink-0 flex-col gap-3 border-b bg-card px-4 py-3 md:px-6 xl:flex-row xl:items-center">
         <CustomerPicker
           value={cart.customer}
           onChange={selectCustomer}
+          general={generalCustomer}
+          onChooseGeneral={() => void chooseGeneral()}
           onCreateNew={() => setMemberFormOpen(true)}
           invalid={showErrors && !cart.customer}
-          className="md:max-w-md md:flex-1"
+          className="xl:max-w-md xl:flex-1"
         />
         <SourceChips
           value={cart.source}

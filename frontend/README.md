@@ -56,6 +56,9 @@ src/
 
 ## Pembayaran dan struk
 
+- **Pelanggan tanpa member.** Kasir memakai baris pelanggan "Pelanggan Umum" (dikenali dari namanya, `kasir/api.ts`) sebagai default saat dibuka dan setelah tiap transaksi.
+  - Di pemilih pelanggan, "Tanpa member" selalu ada paling atas; tombol di sampingnya mengembalikan pilihan dari member ke tanpa member.
+  - Bila data belum punya baris Pelanggan Umum, baris itu dibuat sekali (`phoneNumber`/`address` "-") saat "Tanpa member" dipilih.
 - **Alur.** Bayar → dialog Pembayaran (`payment-form.tsx`) → `POST /sales` → layar sukses (`payment-success.tsx`).
   - Tunai: uang diterima + tombol uang cepat + kembalian.
   - QRIS/Transfer: kasir wajib mencentang "Saya sudah cek mutasi masuk" (`verified: true`).
