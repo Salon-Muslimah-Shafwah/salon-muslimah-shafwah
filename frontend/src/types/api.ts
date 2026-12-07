@@ -118,6 +118,8 @@ export interface SaleInput {
   verified: boolean;
   notes?: string | null;
   voucherId?: Id;
+  /** Reservasi yang dilayani; backend menandainya Selesai saat transaksi tersimpan. */
+  appointmentId?: Id;
   items: (
     | { treatmentType: "SINGLE"; treatmentId: Id; employeeId: Id; price?: number }
     | { treatmentType: "PACKAGE"; treatmentPackageId: Id; employeeId: Id; price?: number }
@@ -392,4 +394,99 @@ export interface PayrollPreview {
   started: boolean;
   finished: boolean;
   rows: PayrollPreviewRow[];
+}
+
+// ---------------------------------------------------------------------------
+// Reservasi janji temu (SCRUM-51)
+
+export type AppointmentStatus = "NEW" | "CONFIRMED" | "DONE" | "CANCELLED";
+export type AppointmentSource = "FORM" | "CHATBOT" | "WHATSAPP" | "GOOGLE_MAPS" | "PHONE";
+
+export interface AppointmentItem {
+  treatmentType: "SINGLE" | "PACKAGE";
+  refId: Id;
+  title: string;
+  priceType: PriceType | null;
+  prices: number[] | null;
+  active: boolean;
+}
+
+export interface Appointment {
+  id: Id;
+  /** "RSV-0012" */
+  code: string;
+  customerName: string;
+  /** Format 08… */
+  phoneNumber: string;
+  customerId: Id | null;
+  customer: { id: Id; name: string } | null;
+  /** YYYY-MM-DD */
+  date: string;
+  /** HH:MM jam dinding WIB */
+  time: string;
+  /** null = stylist bebas */
+  staffId: Id | null;
+  staff: { id: Id; name: string } | null;
+  notes: string | null;
+  source: AppointmentSource;
+  status: AppointmentStatus;
+  cancelReason: string | null;
+  transactionId: Id | null;
+  transaction: { id: Id; date: string; actualPrice: number } | null;
+  createdAt: string;
+  items: AppointmentItem[];
+}
+
+export interface AppointmentDay {
+  date: string;
+  appointments: Appointment[];
+  counts: Record<AppointmentStatus, number>;
+  perStaff: { staffId: Id | null; name: string; count: number }[];
+  pendingNew: { total: number; nextDate: string | null };
+}
+
+export interface AppointmentCalendar {
+  month: string;
+  days: { date: string; total: number; newCount: number }[];
+}
+
+export interface AppointmentOptions {
+  categories: { id: Id; title: string }[];
+  treatments: {
+    id: Id;
+    title: string;
+    categoryId: Id | null;
+    priceType: PriceType | null;
+    prices: number[] | null;
+  }[];
+  packages: { id: Id; title: string; price: number; contents: string[] }[];
+  staff: { id: Id; name: string }[];
+  slots: string[];
+  /** Hari ini dan jam sekarang (WIB) menurut server. */
+  today: string;
+  now: string;
+  lastDate: string;
+}
+
+export type AppointmentChoice = { treatmentId: Id } | { treatmentPackageId: Id };
+
+export interface AppointmentInput {
+  customerName: string;
+  phoneNumber: string;
+  date: string;
+  time: string;
+  staffId: Id | null;
+  notes: string | null;
+  items: AppointmentChoice[];
+}
+
+/** Ringkasan yang dikembalikan ke pelanggan setelah mengirim formulir publik. */
+export interface AppointmentReceipt {
+  code: string;
+  customerName: string;
+  date: string;
+  time: string;
+  status: AppointmentStatus;
+  staff: string | null;
+  items: string[];
 }

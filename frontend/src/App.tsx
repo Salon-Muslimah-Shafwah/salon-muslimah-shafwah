@@ -21,6 +21,17 @@ const MenuPage = lazy(() =>
   import("@/features/menu/menu-page").then((m) => ({ default: m.MenuPage })),
 );
 
+const ReservasiPage = lazy(() =>
+  import("@/features/reservasi/reservasi-page").then((m) => ({ default: m.ReservasiPage })),
+);
+
+// Formulir publik dimuat terpisah supaya pelanggan tidak mengunduh kode Kasir/Dashboard.
+const PublicReservationPage = lazy(() =>
+  import("@/features/reservasi/public-page").then((m) => ({
+    default: m.PublicReservationPage,
+  })),
+);
+
 const GajiPage = lazy(() =>
   import("@/features/gaji/gaji-page").then((m) => ({ default: m.GajiPage })),
 );
@@ -29,9 +40,25 @@ export function App() {
   return (
     <Routes>
       <Route path="/masuk" element={<LoginPage />} />
+      <Route
+        path="/janji-temu"
+        element={
+          <Suspense fallback={<FullPageLoader label="Memuat formulir reservasi…" />}>
+            <PublicReservationPage />
+          </Suspense>
+        }
+      />
       <Route element={<RequireAuth />}>
         <Route element={<AppShell />}>
           <Route path="/kasir" element={<KasirPage />} />
+          <Route
+            path="/reservasi"
+            element={
+              <Suspense fallback={<FullPageLoader label="Memuat reservasi…" />}>
+                <ReservasiPage />
+              </Suspense>
+            }
+          />
           <Route path="/member" element={<MemberListPage />} />
           <Route path="/member/:id" element={<MemberDetailPage />} />
           <Route

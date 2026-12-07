@@ -17,6 +17,10 @@ API Express berada pada `/api/v1`. Instalasi, migrasi dan pembuatan **satu admin
 | `GET /customers/{id}/vouchers`                                 | Voucher dan status pemakaian/kedaluwarsa                        |
 | `GET/POST /sales`, `GET /sales/{id}`                           | Transaksi kasir dan item pekerjaan                              |
 | `GET/POST /staff`, `PATCH /staff/{id}`                         | Staf/kapster, tanpa akun login                                  |
+| `GET /public/appointment-options`, `POST /public/appointments` | Formulir reservasi publik (tanpa login)                         |
+| `GET/POST /appointments`, `GET /appointments/{id}`             | Daftar reservasi per tanggal dan pencatatan oleh kasir          |
+| `GET /appointments/calendar?month=`                            | Jumlah reservasi per hari dalam sebulan                         |
+| `PATCH /appointments/{id}/status`                              | Konfirmasi atau batalkan reservasi (alasan wajib)               |
 | `GET /finance`                                                 | Kategori, pengeluaran, recurring, anggaran dan rekonsiliasi     |
 | `POST /finance/categories`, `PATCH /finance/categories/{id}`   | Kategori pengeluaran                                            |
 | `POST /finance/expenses`                                       | Pengeluaran kas                                                 |
@@ -33,7 +37,7 @@ API Express berada pada `/api/v1`. Instalasi, migrasi dan pembuatan **satu admin
 | `GET /reports`, `GET /export`                                  | Agregasi harian/tren treatment dan CSV                          |
 | `GET /audit`                                                   | 100 catatan transaksi/payroll terbaru                           |
 
-`GET /categories` dan `GET /services` adalah katalog publik. Endpoint operasional lain memerlukan admin, kecuali endpoint auth untuk memulai/mengakhiri/membaca sesi. PATCH kategori, layanan, paket, staf, keuangan, konfigurasi payroll dan template voucher menerima seluruh field wajib seperti POST. PATCH pelanggan/admin menerima field yang ingin diubah saja. Field nullable dapat dihapus dengan `null`. Pada PATCH dengan payload lengkap, kirim juga nilai opsional yang ingin dipertahankan; default POST tetap diterapkan.
+`GET /categories`, `GET /services` dan dua endpoint `/public/…` reservasi bisa diakses tanpa login. Endpoint operasional lain memerlukan admin, kecuali endpoint auth untuk memulai/mengakhiri/membaca sesi. PATCH kategori, layanan, paket, staf, keuangan, konfigurasi payroll dan template voucher menerima seluruh field wajib seperti POST. PATCH pelanggan/admin menerima field yang ingin diubah saja. Field nullable dapat dihapus dengan `null`. Pada PATCH dengan payload lengkap, kirim juga nilai opsional yang ingin dipertahankan; default POST tetap diterapkan.
 
 ## Pelanggan dan transaksi
 
@@ -71,6 +75,43 @@ Harga dihitung server dari katalog. Tarif `Fixed` memerlukan satu harga. `Option
 
 `requestKey` UUID wajib dan harus dipertahankan saat retry. Transaksi, item, pemakaian voucher, penghitung kunjungan dan audit ditulis dalam satu transaksi database. Pengunci mencegah retry/pemakaian voucher bersamaan mencatat dua transaksi. Key sama dengan payload berbeda ditolak. Riwayat transaksi/item/audit dilindungi dari perubahan dan penghapusan. Model PDF tidak menyediakan refund, jadi tidak ada endpoint refund.
 
+## Reservasi janji temu
+
+Tabel baru `appointment` dan `appointment_item` (migrasi `202612040001_appointments`). Model lama `Reservation` dari aplikasi sebelumnya tidak dipakai. Kode tampilan `RSV-0012` dibentuk dari id, tanpa kolom tersendiri.
+
+**Alur status.**
+
+- Formulir publik dan chatbot masuk sebagai `NEW`.
+- Kasir mengonfirmasi (`CONFIRMED`) lalu mengabari pelanggan lewat WhatsApp.
+- Saat transaksi dibuat dengan `appointmentId`, reservasi menjadi `DONE`.
+- `NEW`/`CONFIRMED` bisa dibatalkan (`CANCELLED`) dengan alasan wajib.
+- Constraint database menjaga bahwa `DONE` ⇔ `transaction_id` terisi dan `CANCELLED` ⇔ `cancel_reason` terisi.
+- Mengirim status yang sama lagi tidak mengubah apa pun. Mengubah reservasi `DONE`/`CANCELLED` ditolak 409.
+
+**Formulir publik** (`POST /public/appointments`). Pemeriksaan Origin + JSON tetap berlaku seperti mutasi lain.
+
+- `consent: true` wajib; `source` hanya `FORM` atau `CHATBOT`.
+- Tanggal hari ini sampai +30 hari (WIB).
+- Jam dalam `APPOINTMENT_SLOTS` (`lib/rules.ts`): `09:00`–`16:00` per jam. **Ini asumsi; jam buka belum dikonfirmasi Owner.** Slot hari ini yang sudah lewat ditolak.
+- Menu, paket dan stylist harus aktif (422).
+- Nomor dinormalisasi ke `08…`. Bila tepat satu pelanggan memakai nomor yang sama (format apa pun), `customer_id` ditautkan.
+- Respons hanya ringkasan (kode, nama, tanggal, jam, judul layanan, nama stylist). Status member dan id internal tidak dikirim balik.
+- `GET /public/appointment-options` memberi kategori, menu dan paket aktif (tanpa tarif komisi), stylist aktif (id dan nama), slot, `today`, `now` dan `lastDate`.
+
+**Batas penyalahgunaan.**
+
+- 10 permintaan per IP per 15 menit, dihitung sebelum validasi (429).
+- Reservasi aktif dengan nomor, tanggal dan jam yang sama ditolak 409.
+- Maksimal 3 reservasi aktif mendatang per nomor (409).
+- IP diambil dari `req.ip`. Express belum memakai `trust proxy`, jadi bila API dipasang di belakang reverse proxy, semua pelanggan terbaca sebagai satu IP dan berbagi batas yang sama. Atur `app.set("trust proxy", …)` sesuai proxy sebelum produksi.
+
+**Kasir** (login).
+
+- `POST /appointments` untuk janji dari WhatsApp, Google Maps atau telepon (`WHATSAPP`/`GOOGLE_MAPS`/`PHONE`). Langsung `CONFIRMED`, tanggal sampai +90 hari, jam `07:00`–`20:45` kelipatan 15 menit, tanpa `consent`.
+- `GET /appointments?date=` memberi daftar satu tanggal (urut jam), `counts` per status, `perStaff` (tanpa yang dibatalkan) dan `pendingNew` (jumlah `NEW` mendatang + tanggal terdekat).
+- `GET /appointments/calendar?month=YYYY-MM` memberi `{date,total,newCount}` per hari.
+- `POST /sales` menerima `appointmentId` opsional. Baris reservasi dikunci `FOR UPDATE`, harus `NEW`/`CONFIRMED` (selain itu 409), lalu ditandai `DONE` dengan `transaction_id` di transaksi database yang sama. Retry dengan `requestKey` yang sama tetap mengembalikan transaksi yang sama.
+
 ## Voucher, payroll dan keuangan
 
 Voucher terbit menyimpan snapshot aturan dan ID treatment/paket yang berlaku. Perubahan template tidak mengubah voucher yang sudah terbit. Pemakaian menguji pemilik, status, masa berlaku, minimum transaksi dan item yang memenuhi syarat. Diskon hanya diterapkan pada item yang memenuhi syarat dan tidak melebihi nilainya.
@@ -102,4 +143,4 @@ Data buku lama tidak mendukung analisis jam sibuk, retensi/churn/RFM pelanggan, 
 
 Login admin dibatasi 10 percobaan total per 15 menit. Password baru minimal 12 karakter, maksimal 72 byte UTF-8. CORS tidak memakai wildcard. Header Origin wajib pada mutasi.
 
-Setelah mengubah kontrak, jalankan `npm run docs:export`. Tes memeriksa kesesuaian route, OpenAPI dan artifact. Tes integrasi menguji constraint satu admin, bcrypt/session, transaksi dan retry serentak, voucher snapshot, payroll, laporan, ID besar dan kalender WIB pada database khusus `_test`.
+Setelah mengubah kontrak, jalankan `npm run docs:export`. Tes memeriksa kesesuaian route, OpenAPI dan artifact. Tes integrasi menguji constraint satu admin, bcrypt/session, transaksi dan retry serentak, voucher snapshot, payroll, reservasi (formulir publik, batas, konfirmasi, transaksi), laporan, ID besar dan kalender WIB pada database khusus `_test`.

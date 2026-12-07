@@ -19,12 +19,21 @@ export interface CartLine {
   staffId: Id | null;
 }
 
+/** Reservasi yang sedang dilayani ("Mulai Transaksi"); ditandai Selesai saat transaksi tersimpan. */
+export interface CartAppointment {
+  id: Id;
+  code: string;
+  customerName: string;
+  time: string;
+}
+
 export interface CartState {
   lines: CartLine[];
   customer: Customer | null;
   source: VisitSource;
   /** Voucher member yang dipakai (mis. voucher ulang tahun). */
   voucher: AppliedVoucher | null;
+  appointment: CartAppointment | null;
 }
 
 export type CartAction =
@@ -33,6 +42,15 @@ export type CartAction =
   | { type: "setPrice"; key: string; price: number | null }
   | { type: "setStaff"; key: string; staffId: Id }
   | { type: "setCustomer"; customer: Customer | null }
+  /** Pelanggan awal (Pelanggan Umum): hanya dipasang bila belum ada pelanggan terpilih. */
+  | { type: "fallbackCustomer"; customer: Customer }
+  | {
+      type: "loadAppointment";
+      appointment: CartAppointment;
+      lines: Omit<CartLine, "key">[];
+      source: VisitSource;
+    }
+  | { type: "detachAppointment" }
   | { type: "setSource"; source: VisitSource }
   | { type: "clear" }
   | { type: "reset"; customer: Customer | null }
@@ -44,6 +62,7 @@ export const emptyCart: CartState = {
   customer: null,
   source: "Walk-in",
   voucher: null,
+  appointment: null,
 };
 
 let sequence = 0;
@@ -87,6 +106,20 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
         customer: action.customer,
         voucher: action.customer?.id === state.customer?.id ? state.voucher : null,
       };
+    case "fallbackCustomer":
+      return state.customer ? state : { ...state, customer: action.customer };
+    case "loadAppointment":
+      return {
+        ...state,
+        appointment: action.appointment,
+        source: action.source,
+        lines: action.lines.map((line) => {
+          sequence += 1;
+          return { ...line, key: `line-${sequence}` };
+        }),
+      };
+    case "detachAppointment":
+      return { ...state, appointment: null };
     case "setSource":
       return { ...state, source: action.source };
     case "clear":

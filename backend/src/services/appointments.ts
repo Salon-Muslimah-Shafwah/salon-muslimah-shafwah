@@ -1,0 +1,407 @@
+import { Prisma } from "@prisma/client";
+import type { z } from "zod";
+import { db } from "../db.js";
+import {
+  addDays,
+  allow,
+  APPOINTMENT_ACTIVE_LIMIT,
+  APPOINTMENT_MAX_DAYS,
+  APPOINTMENT_SLOTS,
+  dateValue,
+  DomainError,
+  jakartaParts,
+  operations,
+  treatmentPrices,
+  wallTime,
+  type Actor,
+} from "../lib/rules.js";
+import type {
+  appointmentDaySchema,
+  appointmentMonthSchema,
+  appointmentStatusSchema,
+  publicAppointmentSchema,
+  staffAppointmentSchema,
+} from "../lib/validation.js";
+
+type Tx = Prisma.TransactionClient;
+type PublicInput = z.infer<typeof publicAppointmentSchema>;
+type StaffInput = z.infer<typeof staffAppointmentSchema>;
+type Status = "NEW" | "CONFIRMED" | "DONE" | "CANCELLED";
+
+/** Reservasi yang masih menunggu dilayani. */
+const OPEN: Status[] = ["NEW", "CONFIRMED"];
+/** Kasir boleh mencatat reservasi sampai 90 hari ke depan. */
+const STAFF_MAX_DAYS = 90;
+
+const include = {
+  items: {
+    include: {
+      treatment: { select: { title: true, priceType: true, prices: true, active: true } },
+      package: { select: { title: true, price: true, active: true } },
+    },
+    orderBy: { id: "asc" },
+  },
+  staff: { select: { id: true, name: true } },
+  customer: { select: { id: true, name: true } },
+  transaction: { select: { id: true, date: true, actualPrice: true } },
+} satisfies Prisma.AppointmentInclude;
+type Row = Prisma.AppointmentGetPayload<{ include: typeof include }>;
+
+export function appointmentCode(id: bigint) {
+  return `RSV-${id.toString().padStart(4, "0")}`;
+}
+
+function today() {
+  return jakartaParts(new Date()).day;
+}
+
+/** Jam dinding WIB sekarang, "HH:MM". */
+function clock() {
+  return wallTime().toISOString().slice(11, 16);
+}
+
+function prices(value: string | null) {
+  try {
+    return treatmentPrices(value);
+  } catch {
+    return null;
+  }
+}
+
+function present(row: Row) {
+  return {
+    id: row.id,
+    code: appointmentCode(row.id),
+    customerName: row.customerName,
+    phoneNumber: row.phoneNumber,
+    customerId: row.customerId,
+    customer: row.customer,
+    date: row.visitDate.toISOString().slice(0, 10),
+    time: row.visitTime,
+    staffId: row.staffId,
+    staff: row.staff,
+    notes: row.notes,
+    source: row.source,
+    status: row.status as Status,
+    cancelReason: row.cancelReason,
+    transactionId: row.transactionId,
+    transaction: row.transaction,
+    createdAt: row.createdAt,
+    items: row.items.map((item) =>
+      item.treatment
+        ? {
+            treatmentType: "SINGLE" as const,
+            refId: item.treatmentId!,
+            title: item.treatment.title,
+            priceType: item.treatment.priceType,
+            prices: prices(item.treatment.prices),
+            active: item.treatment.active,
+          }
+        : {
+            treatmentType: "PACKAGE" as const,
+            refId: item.treatmentPackageId!,
+            title: item.package!.title,
+            priceType: "Fixed",
+            prices: [item.package!.price],
+            active: item.package!.active,
+          },
+    ),
+  };
+}
+
+/** Data untuk formulir publik: menu, paket dan stylist aktif tanpa tarif komisi atau kontak. */
+export async function publicAppointmentOptions() {
+  const [categories, treatments, packages, staff] = await Promise.all([
+    db.treatmentCategory.findMany({
+      where: { treatments: { some: { active: true } } },
+      select: { id: true, title: true },
+      orderBy: { id: "asc" },
+    }),
+    db.treatment.findMany({
+      where: { active: true },
+      select: { id: true, title: true, categoryId: true, priceType: true, prices: true },
+      orderBy: { title: "asc" },
+    }),
+    db.treatmentPackage.findMany({
+      where: { active: true },
+      select: {
+        id: true,
+        title: true,
+        price: true,
+        items: { select: { treatment: { select: { title: true } } } },
+      },
+      orderBy: { title: "asc" },
+    }),
+    db.staff.findMany({
+      where: { active: true },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
+  ]);
+  const day = today();
+  return {
+    categories,
+    treatments: treatments.map((t) => ({ ...t, prices: prices(t.prices) })),
+    packages: packages.map(({ items, ...pack }) => ({
+      ...pack,
+      contents: items.map((item) => item.treatment.title),
+    })),
+    staff,
+    slots: APPOINTMENT_SLOTS,
+    today: day,
+    now: clock(),
+    lastDate: addDays(day, APPOINTMENT_MAX_DAYS),
+  };
+}
+
+/** Layanan dan stylist harus masih aktif saat reservasi dibuat. */
+async function checkChoices(tx: Tx, data: PublicInput | StaffInput) {
+  const treatmentIds = data.items.flatMap((i) =>
+    "treatmentId" in i ? [BigInt(i.treatmentId)] : [],
+  );
+  const packageIds = data.items.flatMap((i) =>
+    "treatmentPackageId" in i ? [BigInt(i.treatmentPackageId)] : [],
+  );
+  const [treatments, packages] = await Promise.all([
+    tx.treatment.count({ where: { id: { in: treatmentIds }, active: true } }),
+    tx.treatmentPackage.count({ where: { id: { in: packageIds }, active: true } }),
+  ]);
+  if (treatments !== treatmentIds.length || packages !== packageIds.length)
+    throw new DomainError(
+      "Ada layanan yang sudah tidak tersedia. Muat ulang lalu pilih lagi.",
+      422,
+    );
+  if (data.staffId) {
+    const stylist = await tx.staff.count({ where: { id: BigInt(data.staffId), active: true } });
+    if (!stylist)
+      throw new DomainError("Stylist tidak tersedia. Pilih stylist lain atau Bebas.", 422);
+  }
+}
+
+/** Tautkan ke member bila tepat satu pelanggan memakai nomor yang sama (format apa pun). */
+async function matchCustomer(tx: Tx, phone: string) {
+  const rows = await tx.$queryRaw<{ id: bigint }[]>`
+    SELECT id FROM (
+      SELECT id, regexp_replace(phone_number, '[^0-9]', '', 'g') AS digits FROM customer
+    ) c
+    WHERE (CASE
+      WHEN digits LIKE '62%' THEN '0' || substr(digits, 3)
+      WHEN digits LIKE '8%' THEN '0' || digits
+      ELSE digits
+    END) = ${phone}
+    ORDER BY id
+    LIMIT 2`;
+  return rows.length === 1 ? rows[0].id : null;
+}
+
+function itemRows(data: PublicInput | StaffInput) {
+  return data.items.map((item) =>
+    "treatmentId" in item
+      ? { treatmentId: BigInt(item.treatmentId) }
+      : { treatmentPackageId: BigInt(item.treatmentPackageId) },
+  );
+}
+
+async function insert(tx: Tx, data: PublicInput | StaffInput, status: Status) {
+  const now = wallTime();
+  return tx.appointment.create({
+    data: {
+      customerName: data.customerName,
+      phoneNumber: data.phoneNumber,
+      customerId: await matchCustomer(tx, data.phoneNumber),
+      visitDate: dateValue(data.date),
+      visitTime: data.time,
+      staffId: data.staffId ? BigInt(data.staffId) : null,
+      notes: data.notes || null,
+      source: data.source,
+      status,
+      createdAt: now,
+      updatedAt: now,
+      items: { create: itemRows(data) },
+    },
+    include,
+  });
+}
+
+/**
+ * Formulir publik/chatbot (tanpa login). Status NEW sampai kasir mengonfirmasi via WhatsApp.
+ * Rate limit per IP dipasang di route; di sini batas per nomor dan reservasi ganda.
+ */
+export async function createPublicAppointment(data: PublicInput) {
+  const day = today();
+  const last = addDays(day, APPOINTMENT_MAX_DAYS);
+  if (data.date < day || data.date > last)
+    throw new DomainError(
+      `Pilih tanggal antara hari ini dan ${APPOINTMENT_MAX_DAYS} hari ke depan.`,
+      422,
+    );
+  if (data.date === day && data.time <= clock())
+    throw new DomainError("Jam tersebut sudah lewat. Pilih jam lain.", 422);
+  const row = await db.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`appointment:${data.phoneNumber}`}, 0))`;
+    await checkChoices(tx, data);
+    const open = await tx.appointment.findMany({
+      where: {
+        phoneNumber: data.phoneNumber,
+        status: { in: OPEN },
+        visitDate: { gte: dateValue(day) },
+      },
+      select: { visitDate: true, visitTime: true },
+    });
+    if (
+      open.some(
+        (v) => v.visitDate.toISOString().slice(0, 10) === data.date && v.visitTime === data.time,
+      )
+    )
+      throw new DomainError(
+        "Reservasi untuk tanggal dan jam ini sudah terkirim. Admin akan menghubungi via WhatsApp.",
+        409,
+      );
+    if (open.length >= APPOINTMENT_ACTIVE_LIMIT)
+      throw new DomainError(
+        `Nomor ini sudah punya ${APPOINTMENT_ACTIVE_LIMIT} reservasi aktif. Hubungi admin via WhatsApp untuk mengubah jadwal.`,
+        409,
+      );
+    return insert(tx, data, "NEW");
+  });
+  // Pelanggan hanya menerima ringkasan; status member dan id internal tidak dikirim balik.
+  const view = present(row);
+  return {
+    code: view.code,
+    customerName: view.customerName,
+    date: view.date,
+    time: view.time,
+    status: view.status,
+    staff: view.staff?.name ?? null,
+    items: view.items.map((item) => item.title),
+  };
+}
+
+/** Dicatat kasir dari WhatsApp/Google Maps/telepon: jadwal sudah disepakati, jadi langsung CONFIRMED. */
+export async function createStaffAppointment(actor: Actor, data: StaffInput) {
+  allow(actor, operations);
+  const day = today();
+  if (data.date < day || data.date > addDays(day, STAFF_MAX_DAYS))
+    throw new DomainError(
+      `Pilih tanggal antara hari ini dan ${STAFF_MAX_DAYS} hari ke depan.`,
+      422,
+    );
+  const row = await db.$transaction(async (tx) => {
+    await checkChoices(tx, data);
+    return insert(tx, data, "CONFIRMED");
+  });
+  return present(row);
+}
+
+/** Daftar satu tanggal (default hari ini) + hitungan status, per stylist, dan reservasi baru. */
+export async function listAppointments(
+  actor: Actor,
+  filters: z.infer<typeof appointmentDaySchema>,
+) {
+  allow(actor, operations);
+  const day = filters.date ?? today();
+  const [rows, pending] = await Promise.all([
+    db.appointment.findMany({
+      where: { visitDate: dateValue(day) },
+      include,
+      orderBy: [{ visitTime: "asc" }, { id: "asc" }],
+    }),
+    db.appointment.findMany({
+      where: { status: "NEW", visitDate: { gte: dateValue(today()) } },
+      select: { visitDate: true },
+      orderBy: [{ visitDate: "asc" }, { visitTime: "asc" }],
+    }),
+  ]);
+  const counts: Record<Status, number> = { NEW: 0, CONFIRMED: 0, DONE: 0, CANCELLED: 0 };
+  const staff = new Map<string, { staffId: bigint | null; name: string; count: number }>();
+  for (const row of rows) {
+    counts[row.status as Status]++;
+    if (row.status === "CANCELLED") continue;
+    const key = row.staffId?.toString() ?? "bebas";
+    const entry = staff.get(key) ?? {
+      staffId: row.staffId,
+      name: row.staff?.name ?? "Bebas",
+      count: 0,
+    };
+    entry.count++;
+    staff.set(key, entry);
+  }
+  return {
+    date: day,
+    appointments: rows.map(present),
+    counts,
+    perStaff: [...staff.values()].sort(
+      (a, b) =>
+        Number(a.staffId === null) - Number(b.staffId === null) || a.name.localeCompare(b.name),
+    ),
+    pendingNew: {
+      total: pending.length,
+      nextDate: pending[0]?.visitDate.toISOString().slice(0, 10) ?? null,
+    },
+  };
+}
+
+/** Jumlah reservasi per hari dalam satu bulan (tanpa yang dibatalkan) untuk kalender. */
+export async function appointmentCalendar(
+  actor: Actor,
+  filters: z.infer<typeof appointmentMonthSchema>,
+) {
+  allow(actor, operations);
+  const start = dateValue(`${filters.month}-01`);
+  const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
+  const days = await db.$queryRaw<{ date: string; total: number; newCount: number }[]>`
+    SELECT to_char(visit_date, 'YYYY-MM-DD') AS date,
+      count(*) FILTER (WHERE status <> 'CANCELLED')::int AS total,
+      count(*) FILTER (WHERE status = 'NEW')::int AS "newCount"
+    FROM appointment
+    WHERE visit_date >= ${start}::date AND visit_date < ${end}::date
+    GROUP BY 1
+    HAVING count(*) FILTER (WHERE status <> 'CANCELLED') > 0
+    ORDER BY 1`;
+  return { month: filters.month, days };
+}
+
+export async function getAppointment(actor: Actor, id: bigint) {
+  allow(actor, operations);
+  return present(await db.appointment.findUniqueOrThrow({ where: { id }, include }));
+}
+
+/** NEW → CONFIRMED, NEW/CONFIRMED → CANCELLED (beralasan). Mengulang status yang sama aman. */
+export async function setAppointmentStatus(
+  actor: Actor,
+  id: bigint,
+  data: z.infer<typeof appointmentStatusSchema>,
+) {
+  allow(actor, operations);
+  const row = await db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM appointment WHERE id = ${id} FOR UPDATE`;
+    const current = await tx.appointment.findUniqueOrThrow({ where: { id }, include });
+    if (current.status === data.status) return current;
+    if (current.status === "DONE")
+      throw new DomainError("Reservasi sudah selesai dan tertaut ke transaksi.", 409);
+    if (current.status === "CANCELLED")
+      throw new DomainError("Reservasi sudah dibatalkan. Catat reservasi baru bila perlu.", 409);
+    return tx.appointment.update({
+      where: { id },
+      data: {
+        status: data.status,
+        cancelReason: data.status === "CANCELLED" ? data.reason : null,
+        updatedAt: wallTime(),
+      },
+      include,
+    });
+  });
+  return present(row);
+}
+
+/** Dipanggil di dalam transaksi penjualan: kunci, cek masih terbuka, lalu tandai DONE. */
+export async function lockOpenAppointment(tx: Tx, id: bigint) {
+  await tx.$queryRaw`SELECT id FROM appointment WHERE id = ${id} FOR UPDATE`;
+  const row = await tx.appointment.findUnique({ where: { id }, select: { status: true } });
+  if (!row) throw new DomainError("Reservasi tidak ditemukan.", 404);
+  if (!OPEN.includes(row.status as Status))
+    throw new DomainError(
+      "Reservasi sudah selesai atau dibatalkan. Muat ulang daftar reservasi.",
+      409,
+    );
+}

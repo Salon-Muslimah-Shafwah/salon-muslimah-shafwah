@@ -55,6 +55,28 @@ BEGIN
     RAISE EXCEPTION 'Duplicate invoice was accepted';
   EXCEPTION WHEN unique_violation THEN NULL;
   END;
+  INSERT INTO appointment (id, customer_name, phone_number, visit_date, visit_time, source)
+    VALUES (-1, 'Reservasi uji', '081200000000', '2030-01-01', '09:00', 'FORM');
+  BEGIN
+    UPDATE appointment SET status = 'DONE' WHERE id = -1;
+    RAISE EXCEPTION 'Done appointment without transaction was accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    UPDATE appointment SET status = 'CANCELLED' WHERE id = -1;
+    RAISE EXCEPTION 'Cancelled appointment without reason was accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    UPDATE appointment SET visit_time = '9:00' WHERE id = -1;
+    RAISE EXCEPTION 'Malformed appointment time was accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    INSERT INTO appointment_item (appointment_id) VALUES (-1);
+    RAISE EXCEPTION 'Appointment item without service was accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
   IF NOT EXISTS (
     SELECT 1 FROM pg_trigger
     WHERE tgname = 'immutable_customer_transaction_items' AND tgenabled = 'O'

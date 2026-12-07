@@ -546,6 +546,142 @@ test("API operasional menggunakan tabel PDF dan satu admin", async (t) => {
     assert.deepEqual(rates(menu.title), [10, 20], "transaksi lama tetap memakai tarif lamanya");
     assert.deepEqual(rates(pending.title), [15], "item tanpa tarif mengikuti tarif menu terbaru");
   });
+  await t.test("reservasi publik, konfirmasi, tolak dan selesai lewat transaksi", async () => {
+    await db.rateLimit.deleteMany();
+    const anonymous = (path: string, method = "GET", body?: unknown) =>
+      request(path, method, body, "");
+    const options = await (await anonymous("/public/appointment-options")).json();
+    const menu = await saved("/services", { ...treatmentInput, title: `Reservasi ${prefix}` });
+    const retired = await saved("/services", {
+      ...treatmentInput,
+      title: `Lama ${prefix}`,
+      active: false,
+    });
+    const fresh = await (await anonymous("/public/appointment-options")).json();
+    assert.ok(fresh.treatments.some((v: { id: string }) => v.id === menu.id));
+    assert.ok(!fresh.treatments.some((v: { id: string }) => v.id === retired.id));
+    assert.ok(!("staffCommissionValue" in fresh.treatments[0]), "tarif komisi tidak publik");
+    assert.ok(fresh.staff.every((v: object) => Object.keys(v).sort().join() === "id,name"));
+    assert.deepEqual(options.slots.slice(0, 2), ["09:00", "10:00"]);
+    const shift = (days: number) =>
+      new Date(new Date(`${options.today}T00:00:00Z`).getTime() + days * 86400000)
+        .toISOString()
+        .slice(0, 10);
+    const day = shift(1);
+    const digits = String(Date.now()).slice(-8);
+    const member = await saved("/customers", {
+      name: `Member RSV ${prefix}`,
+      address: "Bogor",
+      phoneNumber: `+62 857-${digits}`,
+    });
+    const details = {
+      customerName: "Zahra Uji",
+      phoneNumber: `0857${digits}`,
+      date: day,
+      time: "10:00",
+      staffId: staff.id,
+      notes: "Wisuda jam 13.00",
+      items: [{ treatmentId: menu.id }, { treatmentPackageId: pack.id }],
+    };
+    const form = { ...details, consent: true };
+    const sent = await anonymous("/public/appointments", "POST", form);
+    const receipt = await sent.json();
+    assert.equal(sent.status, 200, JSON.stringify(receipt));
+    assert.match(receipt.code, /^RSV-\d{4,}$/);
+    assert.equal(receipt.status, "NEW");
+    assert.deepEqual(receipt.items, [menu.title, "Paket Uji"]);
+    assert.ok(!("customerId" in receipt), "status member tidak dibocorkan ke publik");
+    const rejected = async (patch: Record<string, unknown>, status = 422) => {
+      const response = await anonymous("/public/appointments", "POST", { ...form, ...patch });
+      assert.equal(response.status, status, JSON.stringify(patch));
+      return (await response.json()).message as string;
+    };
+    assert.match(await rejected({ date: shift(-1) }), /hari ini dan 30 hari/);
+    assert.match(await rejected({ date: shift(31) }), /hari ini dan 30 hari/);
+    await rejected({ time: "10:30" });
+    await rejected({ consent: false });
+    assert.match(await rejected({ items: [{ treatmentId: retired.id }] }), /tidak tersedia/);
+    assert.match(await rejected({}, 409), /sudah terkirim/);
+    await saved("/public/appointments", { ...form, time: "11:00", staffId: null });
+    await saved("/public/appointments", { ...form, time: "13:00", source: "CHATBOT" });
+    assert.match(await rejected({ time: "14:00" }, 409), /3 reservasi aktif/);
+
+    assert.equal((await anonymous(`/appointments?date=${day}`)).status, 401);
+    const list = await (await request(`/appointments?date=${day}`)).json();
+    const mine = list.appointments.filter(
+      (v: { phoneNumber: string }) => v.phoneNumber === form.phoneNumber,
+    );
+    assert.deepEqual(
+      mine.map((v: { time: string }) => v.time),
+      ["10:00", "11:00", "13:00"],
+    );
+    const [first, second, third] = mine;
+    assert.equal(first.code, receipt.code);
+    assert.equal(first.customerId, member.id, "nomor yang sama ditautkan ke member");
+    assert.equal(first.staff.id, staff.id);
+    assert.equal(third.source, "CHATBOT");
+    assert.ok(list.counts.NEW >= 3);
+    assert.ok(list.perStaff.some((v: { staffId: string | null }) => v.staffId === null));
+    assert.ok(list.pendingNew.total >= 3);
+    const calendar = await (
+      await request(`/appointments/calendar?month=${day.slice(0, 7)}`)
+    ).json();
+    assert.ok(
+      calendar.days.some((v: { date: string; total: number }) => v.date === day && v.total >= 3),
+    );
+
+    const status = (id: string, body: unknown) =>
+      request(`/appointments/${id}/status`, "PATCH", body);
+    assert.equal((await status(first.id, { status: "CONFIRMED" })).status, 200);
+    assert.equal((await status(first.id, { status: "CONFIRMED" })).status, 200, "idempoten");
+    assert.equal((await status(second.id, { status: "CANCELLED" })).status, 422);
+    const cancelled = await saved(
+      `/appointments/${second.id}/status`,
+      { status: "CANCELLED", reason: "Jadwal penuh" },
+      "PATCH",
+    );
+    assert.equal(cancelled.cancelReason, "Jadwal penuh");
+    assert.equal((await status(second.id, { status: "CONFIRMED" })).status, 409);
+
+    const sale = {
+      requestKey: randomUUID(),
+      customerId: member.id,
+      employeeId: staff.id,
+      paymentMethod: "CASH",
+      appointmentId: first.id,
+      items: [{ treatmentType: "SINGLE", treatmentId: menu.id, employeeId: staff.id }],
+    };
+    const paid = await saved("/sales", sale);
+    assert.equal((await saved("/sales", sale)).id, paid.id, "retry tetap transaksi yang sama");
+    const done = await (await request(`/appointments/${first.id}`)).json();
+    assert.equal(done.status, "DONE");
+    assert.equal(done.transactionId, paid.id);
+    assert.equal(done.transaction.actualPrice, paid.actualPrice);
+    const again = await request("/sales", "POST", { ...sale, requestKey: randomUUID() });
+    assert.equal(again.status, 409, "reservasi hanya dibayar sekali");
+    assert.equal((await status(first.id, { status: "CANCELLED", reason: "x" })).status, 409);
+    const cancelledSale = await request("/sales", "POST", {
+      ...sale,
+      requestKey: randomUUID(),
+      appointmentId: second.id,
+    });
+    assert.equal(cancelledSale.status, 409);
+
+    const logged = await saved("/appointments", {
+      ...details,
+      time: "10:30",
+      source: "WHATSAPP",
+    });
+    assert.equal(logged.status, "CONFIRMED", "reservasi WA dari kasir langsung dikonfirmasi");
+    assert.equal(logged.source, "WHATSAPP");
+
+    await db.rateLimit.deleteMany();
+    const statuses = [];
+    for (let i = 0; i < 11; i++)
+      statuses.push((await anonymous("/public/appointments", "POST", {})).status);
+    assert.deepEqual(statuses, [...Array(10).fill(422), 429]);
+    await db.rateLimit.deleteMany();
+  });
   await t.test(
     "penggantian password mencabut sesi admin lama dan logout mencabut sesi baru",
     async () => {

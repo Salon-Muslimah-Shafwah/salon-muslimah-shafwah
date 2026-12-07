@@ -63,6 +63,7 @@ export function buildSalePayload(
     verified: method === "CASH" ? false : verified,
     notes: `Sumber: ${cart.source}`,
     ...(voucherId ? { voucherId } : {}),
+    ...(cart.appointment ? { appointmentId: cart.appointment.id } : {}),
     items: lines,
   };
 }
