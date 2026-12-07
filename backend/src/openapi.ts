@@ -366,7 +366,7 @@ export const openapi = {
       post: op("Catat reservasi dari WhatsApp/Google Maps/telepon", ref("Appointment"), {
         input: "StaffAppointmentInput",
         description:
-          "Langsung CONFIRMED. Tanggal hari ini sampai +90 hari, jam kelipatan 15 menit.",
+          "Langsung CONFIRMED. Tanggal hari ini sampai +90 hari, jam kelipatan 15 menit. `customerId` opsional: member yang dipilih kasir (422 bila tidak ada); tanpa itu reservasi ditautkan otomatis bila tepat satu pelanggan memakai nomor yang sama.",
       }),
     },
     "/api/v1/appointments/calendar": {

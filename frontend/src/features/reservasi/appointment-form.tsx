@@ -23,6 +23,7 @@ import {
   type StaffSource,
 } from "./appointment";
 import { createAppointment, loadOptions } from "./api";
+import { CustomerSearch } from "./customer-search";
 import { ServicePicker } from "./service-picker";
 
 /** "Catat Reservasi": janji temu dari WhatsApp, Google Maps atau telepon, langsung Dikonfirmasi. */
@@ -97,6 +98,8 @@ function StaffForm({
     emptyDraft(date >= options.today ? date : options.today),
   );
   const [errors, setErrors] = useState<DraftErrors>({});
+  /** Pelanggan baru (bukan member yang dipilih dari pencarian). */
+  const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const update = (patch: Partial<AppointmentDraft>) => {
@@ -112,9 +115,14 @@ function StaffForm({
     event.preventDefault();
     setFailure(null);
     const result = appointmentInput(draft, "staff");
-    if (!result.ok) {
-      setErrors(result.errors);
-      const first = FIELD_ORDER.find((field) => result.errors[field]);
+    const nextErrors: DraftErrors = result.ok ? {} : { ...result.errors };
+    if (!draft.customerId && !adding) {
+      nextErrors.customerName = "Pilih member atau isi pelanggan baru.";
+      delete nextErrors.phone;
+    }
+    if (!result.ok || Object.keys(nextErrors).length) {
+      setErrors(nextErrors);
+      const first = FIELD_ORDER.find((field) => nextErrors[field]);
       document.getElementById(`catat-${first}`)?.scrollIntoView({ block: "center" });
       return;
     }
@@ -150,40 +158,13 @@ function StaffForm({
           </div>
         </fieldset>
 
-        <div className="space-y-2" id="catat-customerName">
-          <Label htmlFor="catat-name">Nama pelanggan*</Label>
-          <Input
-            id="catat-name"
-            autoComplete="off"
-            value={draft.customerName}
-            onChange={(event) => update({ customerName: event.target.value })}
-            aria-invalid={!!errors.customerName || undefined}
-            aria-describedby={errors.customerName ? "catat-name-error" : undefined}
-          />
-          <FieldError id="catat-name-error" message={errors.customerName} />
-        </div>
-
-        <div className="space-y-2" id="catat-phone">
-          <Label htmlFor="catat-phone-input">No. WhatsApp*</Label>
-          <Input
-            id="catat-phone-input"
-            type="tel"
-            inputMode="numeric"
-            autoComplete="off"
-            placeholder="0812-3456-7890"
-            value={draft.phone}
-            onChange={(event) => update({ phone: event.target.value })}
-            aria-invalid={!!errors.phone || undefined}
-            aria-describedby={errors.phone ? "catat-phone-error" : "catat-phone-hint"}
-          />
-          {errors.phone ? (
-            <FieldError id="catat-phone-error" message={errors.phone} />
-          ) : (
-            <p id="catat-phone-hint" className="text-xs text-muted-foreground">
-              Otomatis ditautkan ke member bila nomornya sama.
-            </p>
-          )}
-        </div>
+        <CustomerSearch
+          draft={draft}
+          update={update}
+          errors={errors}
+          adding={adding}
+          onAddingChange={setAdding}
+        />
 
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-2" id="catat-date">

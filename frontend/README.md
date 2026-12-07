@@ -81,13 +81,14 @@ src/
 ## Member dan voucher ulang tahun
 
 - **Daftar `/member`.**
-  - Cari nama atau no. HP, dengan filter "Ulang tahun 7 hari".
+  - Cari nama atau no. HP, dengan filter "Ulang tahun 7 hari". Query berupa nomor dicari tanpa strip dan tanpa awalan `0`/`62` (`phoneSearchTerm`), jadi `0812-3456` juga menemukan nomor tersimpan `62812…`. Aturan yang sama dipakai pencarian pelanggan di Kasir dan Catat Reservasi.
   - Tabel di tablet/laptop, kartu + tombol "+" di HP.
   - Pelanggan Umum tidak ditampilkan.
 - **Form member (`member-form.tsx`).**
   - Wadah: drawer di tablet/laptop, layar penuh di HP.
   - Alamat wajib, tanggal lahir opsional. Checkbox persetujuan hanya jadi syarat di form, tidak disimpan backend.
   - No. HP dicek ke `GET /customers?q=` sebelum simpan, karena backend belum punya constraint unik.
+  - No. HP memakai `PhoneInput` (lihat "Format No. HP" di bawah); detail member menampilkan nomor dengan format yang sama.
   - Dipakai juga dari pemilih pelanggan di Kasir ("Tambah member baru").
 - **Detail `/member/:id`.**
   - Riwayat per kunjungan dari `GET /customers/:id/treatments`, dikelompokkan per transaksi (`history.ts`).
@@ -144,7 +145,7 @@ Halaman Owner untuk katalog yang dipakai Kasir (mockup 10). Data dari `GET /cata
 Aturan bersama (label status/sumber, nomor WhatsApp, tanggal, pesan WhatsApp, isi keranjang) ada di `features/reservasi/appointment.ts` dan diuji di `appointment.test.ts`.
 
 - **Formulir publik `/janji-temu`.** Di luar login dan AppShell, dimuat sebagai chunk terpisah. Mobile-first, lebar maksimal 640px di desktop.
-  - Isian: nama, No. WhatsApp (prefiks +62, divalidasi saat keluar dari kolom), layanan (`ServicePicker`: cari, chip kategori, Paket, maksimal 10, ringkasan estimasi harga), 14 hari ke depan, slot jam (yang sudah lewat ditandai "Lewat"), stylist "Bebas" atau nama, catatan, dan persetujuan penggunaan data.
+  - Isian: nama, No. WhatsApp (prefiks +62, terformat `812-3456-7890` saat diketik, divalidasi saat keluar dari kolom), layanan (`ServicePicker`: cari, chip kategori, Paket, maksimal 10, ringkasan estimasi harga), 14 hari ke depan, slot jam (yang sudah lewat ditandai "Lewat"), stylist "Bebas" atau nama, catatan, dan persetujuan penggunaan data.
   - Setelah terkirim: kode `RSV-…` dengan badge "Menunggu konfirmasi" dan tombol "Buat reservasi lain".
   - **Chatbot** cukup menaut ke `/janji-temu?sumber=chatbot`, sehingga sumbernya tercatat "Chatbot".
 - **Daftar kasir `/reservasi`** (mockup 07). Tanggal disimpan di `?tanggal=`.
@@ -158,6 +159,9 @@ Aturan bersama (label status/sumber, nomor WhatsApp, tanggal, pesan WhatsApp, is
   - Setelah konfirmasi atau pembatalan, toast menawarkan pesan WhatsApp (`wa.me/62…`) yang sudah terisi.
   - Panel kanan (xl): kalender bulan (titik merah muda = ada yang Baru, hijau = terjadwal) dan jumlah per stylist. Di bawah xl, kalender diganti strip minggu.
   - "Catat Reservasi" (sheet) untuk janji dari WhatsApp, Google Maps atau telepon; langsung Dikonfirmasi.
+  - Pelanggan dipilih lewat `CustomerSearch` (`customer-search.tsx`), bergaya seperti daftar layanan: ketik no. HP atau nama, lalu ketuk member dari daftar (Pelanggan Umum disaring). Member terpilih tampil sebagai kartu dengan tombol "Ganti", dan `customerId`-nya dikirim ke server.
+  - Baris "Pelanggan baru" membuka kolom Nama + No. WhatsApp, terisi dari teks pencarian. Bila nomor lengkap ternyata milik member, form memberi tahu bahwa reservasi akan ditautkan otomatis (server tetap memakai pencocokan nomor) dan menawarkan "Pilih <nama>".
+  - Belum memilih member dan belum membuka "Pelanggan baru" → "Pilih member atau isi pelanggan baru."
 - **Mulai Transaksi** membuka `/kasir?reservasi=<id>`.
   - Kasir mengisi keranjang dari layanan reservasi dengan stylist pilihan, memasang sumber kunjungan (Formulir/Chatbot → Formulir Web, WhatsApp/Telepon → Reservasi WhatsApp, Google Maps → Reservasi Google Maps), dan memilih member yang tertaut (bila tidak ada, Pelanggan Umum).
   - Harga Pilihan/Rentang tetap dipilih kasir. Menu yang sudah nonaktif dilewati dengan pemberitahuan.
@@ -183,6 +187,15 @@ Mockup 14 dan R6. Tanggal disimpan di `?tanggal=` (default hari ini; bisa mundur
 - **Riwayat 7 Hari.** Tabel di md+, kartu di HP. Hari bertransaksi yang belum ditutup bisa dibuka dari sini.
 - **Layout.** Ringkasan selebar halaman, lalu dua kolom mulai xl (1280). Di bawah xl satu kolom, dengan tombol simpan 56px yang menempel di bawah (di atas bottom nav di HP).
 - **Navigasi.** Tutup Kasir ada di grup Operasional. Bottom nav HP memakai daftar path eksplisit (`BOTTOM_NAV_PATHS`), jadi tetap Kasir · Reservasi · Member · Dashboard; Tutup Kasir ada di "Lainnya".
+
+## Format No. HP
+
+Kolom No. HP mengikuti contoh formatnya saat diketik maupun ditempel (`components/phone-input.tsx`, fungsi murni di `lib/phone.ts`, diuji di `phone.test.ts`).
+
+- Kolom biasa (form member, pelanggan baru di Catat Reservasi): `0812-3456-7890`, dikelompokkan 4-4-sisa, maksimal 15 digit. Tempelan `+62 812…` atau `62812…` menjadi `0812…`.
+- Kolom dengan prefiks +62 tetap (formulir publik): `812-3456-7890`, dikelompokkan 3-4-sisa; `0`/`62` di depan dibuang.
+- Kursor tetap di tempatnya saat mengedit di tengah nomor, dan Backspace tepat di belakang strip ikut menghapus digit di depannya.
+- Strip hanya tampilan. Sebelum dikirim, nomor dinormalkan ke angka saja (`normalizePhone`), jadi data di database tidak berubah.
 
 ## Pemeriksaan
 

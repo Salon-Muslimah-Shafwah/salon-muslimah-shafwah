@@ -60,6 +60,23 @@ test("kasir mencatat jam kelipatan 15 menit tanpa persetujuan", () => {
   assert.equal(staffAppointmentSchema.safeParse({ ...staffBase, source: "FORM" }).success, false);
 });
 
+test("kasir boleh memilih member; formulir publik tidak", () => {
+  const staff = { ...staffBase, time: "10:30", source: "WHATSAPP" };
+  assert.equal(staffAppointmentSchema.parse({ ...staff, customerId: "42" }).customerId, "42");
+  assert.equal(staffAppointmentSchema.parse({ ...staff, customerId: null }).customerId, null);
+  assert.equal(staffAppointmentSchema.parse(staff).customerId, undefined);
+  for (const customerId of ["0", "abc", 42])
+    assert.equal(
+      staffAppointmentSchema.safeParse({ ...staff, customerId }).success,
+      false,
+      String(customerId),
+    );
+  assert.equal(
+    publicAppointmentSchema.safeParse({ ...base, source: "FORM", customerId: "42" }).success,
+    false,
+  );
+});
+
 test("pembatalan wajib beralasan", () => {
   assert.deepEqual(appointmentStatusSchema.parse({ status: "CONFIRMED" }), {
     status: "CONFIRMED",

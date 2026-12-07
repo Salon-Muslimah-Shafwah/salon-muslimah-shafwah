@@ -109,6 +109,7 @@ Tabel baru `appointment` dan `appointment_item` (migrasi `202612040001_appointme
 **Kasir** (login).
 
 - `POST /appointments` untuk janji dari WhatsApp, Google Maps atau telepon (`WHATSAPP`/`GOOGLE_MAPS`/`PHONE`). Langsung `CONFIRMED`, tanggal sampai +90 hari, jam `07:00`–`20:45` kelipatan 15 menit, tanpa `consent`.
+  - `customerId` opsional: member yang dipilih kasir dari pencarian. Bila diisi, reservasi ditautkan ke member itu walau nomornya berbeda; ID yang tidak ada ditolak 422 ("Member tidak ditemukan."). Bila kosong, tautan otomatis lewat nomor yang sama tetap berlaku seperti formulir publik.
 - `GET /appointments?date=` memberi daftar satu tanggal (urut jam), `counts` per status, `perStaff` (tanpa yang dibatalkan) dan `pendingNew` (jumlah `NEW` mendatang + tanggal terdekat).
 - `GET /appointments/calendar?month=YYYY-MM` memberi `{date,total,newCount}` per hari.
 - `POST /sales` menerima `appointmentId` opsional. Baris reservasi dikunci `FOR UPDATE`, harus `NEW`/`CONFIRMED` (selain itu 409), lalu ditandai `DONE` dengan `transaction_id` di transaksi database yang sama. Retry dengan `requestKey` yang sama tetap mengembalikan transaksi yang sama.

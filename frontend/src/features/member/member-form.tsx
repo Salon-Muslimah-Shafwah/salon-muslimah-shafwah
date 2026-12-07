@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { CircleAlert, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
+import { PhoneInput } from "@/components/phone-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,6 +16,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { breakpoints, useMediaQuery } from "@/hooks/use-media-query";
 import { errorMessage } from "@/lib/errors";
+import { formatPhone } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 import type { Customer } from "@/types/api";
 import { findPhoneOwner, normalizePhone, saveCustomer, type CustomerInput } from "./api";
@@ -87,7 +89,7 @@ function MemberForm({
   onSaved: (customer: Customer) => void;
 }) {
   const [name, setName] = useState(customer?.name ?? "");
-  const [phone, setPhone] = useState(customer?.phoneNumber ?? "");
+  const [phone, setPhone] = useState(customer ? formatPhone(customer.phoneNumber) : "");
   const [address, setAddress] = useState(customer?.address ?? "");
   const [birthDate, setBirthDate] = useState(customer?.birthDate ?? "");
   const [consent, setConsent] = useState(!!customer);
@@ -166,14 +168,12 @@ function MemberForm({
 
         <div className="space-y-2">
           <Label htmlFor="member-phone">No. HP / WhatsApp*</Label>
-          <Input
+          <PhoneInput
             id="member-phone"
-            type="tel"
-            inputMode="tel"
             autoComplete="off"
-            placeholder="0812 3456 7890"
+            placeholder="0812-3456-7890"
             value={phone}
-            onChange={(event) => setPhone(event.target.value)}
+            onValueChange={setPhone}
             aria-invalid={!!errors.phoneNumber || undefined}
             aria-describedby={errors.phoneNumber ? "member-phone-error" : undefined}
           />

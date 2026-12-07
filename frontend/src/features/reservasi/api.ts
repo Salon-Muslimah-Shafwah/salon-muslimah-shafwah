@@ -8,7 +8,8 @@ import type {
   AppointmentReceipt,
   Id,
 } from "@/types/api";
-import type { StaffSource } from "./appointment";
+import { isGeneralCustomer, searchCustomers } from "@/features/kasir/api";
+import { normalizePhone, type StaffSource } from "./appointment";
 
 /** Menu, paket, stylist dan slot untuk formulir (endpoint publik, juga dipakai kasir). */
 export async function loadOptions(signal?: AbortSignal) {
@@ -59,4 +60,16 @@ export async function cancelAppointment(id: Id, reason: string) {
     reason,
   });
   return data;
+}
+
+/**
+ * Member yang nomornya sama persis dengan `phone` (normalisasi sama dengan `matchCustomer` di
+ * backend). Backend menautkan otomatis hanya bila hasilnya tepat satu.
+ */
+export async function membersWithPhone(phone: string, signal?: AbortSignal) {
+  const target = normalizePhone(phone);
+  const results = await searchCustomers(phone, signal);
+  return results.filter(
+    (customer) => !isGeneralCustomer(customer) && normalizePhone(customer.phoneNumber) === target,
+  );
 }

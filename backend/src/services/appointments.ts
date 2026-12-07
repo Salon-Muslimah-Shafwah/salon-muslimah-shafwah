@@ -204,11 +204,12 @@ function itemRows(data: PublicInput | StaffInput) {
 
 async function insert(tx: Tx, data: PublicInput | StaffInput, status: Status) {
   const now = wallTime();
+  const chosen = "customerId" in data && data.customerId ? BigInt(data.customerId) : null;
   return tx.appointment.create({
     data: {
       customerName: data.customerName,
       phoneNumber: data.phoneNumber,
-      customerId: await matchCustomer(tx, data.phoneNumber),
+      customerId: chosen ?? (await matchCustomer(tx, data.phoneNumber)),
       visitDate: dateValue(data.date),
       visitTime: data.time,
       staffId: data.staffId ? BigInt(data.staffId) : null,
@@ -277,7 +278,10 @@ export async function createPublicAppointment(data: PublicInput) {
   };
 }
 
-/** Dicatat kasir dari WhatsApp/Google Maps/telepon: jadwal sudah disepakati, jadi langsung CONFIRMED. */
+/**
+ * Dicatat kasir dari WhatsApp/Google Maps/telepon: jadwal sudah disepakati, jadi langsung CONFIRMED.
+ * `customerId` = member yang dipilih kasir; tanpa itu ditautkan lewat nomor yang sama.
+ */
 export async function createStaffAppointment(actor: Actor, data: StaffInput) {
   allow(actor, operations);
   const day = today();
@@ -288,6 +292,14 @@ export async function createStaffAppointment(actor: Actor, data: StaffInput) {
     );
   const row = await db.$transaction(async (tx) => {
     await checkChoices(tx, data);
+    if (
+      data.customerId &&
+      !(await tx.customer.findUnique({
+        where: { id: BigInt(data.customerId) },
+        select: { id: true },
+      }))
+    )
+      throw new DomainError("Member tidak ditemukan.", 422);
     return insert(tx, data, "CONFIRMED");
   });
   return present(row);
