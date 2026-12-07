@@ -4,18 +4,27 @@ import { db } from "../db.js";
 import { allow, wallTime, type Actor } from "../lib/rules.js";
 import type { periodSchema } from "../lib/validation.js";
 import rulesFile from "../insights/aturan_insight.json" with { type: "json" };
-import { period, wall } from "./reports.js";
+import { period, stylistCommissions, wall, type Range } from "./reports.js";
+import {
+  RFM_LOOKBACK_DAYS,
+  scoreMembers,
+  summarizeSegments,
+  type MemberActivity,
+  type SegmentSummary,
+} from "./rfm.js";
 
 /**
- * Smart Business Insight sementara (SCRUM-30) berbasis aturan SCRUM-21
+ * Smart Business Insight (SCRUM-30) berbasis aturan SCRUM-21 v1.2
  * (`insights/aturan_insight.json`, ambang diubah di file itu, bukan di kode).
+ * Aturan retensi (INS-10/13/14) memakai segmen RFM SCRUM-24 yang dihitung ulang dari DB (`rfm.ts`).
  * Ketika API insight tim AI siap, cukup ganti loader `insights()`; bentuk respons tetap.
- * INS-08 (butuh model forecast), INS-10 (retensi tidak valid untuk data buku lama) dan
- * INS-12 (catatannya mengasumsikan komisi paket belum dihitung) belum dijalankan.
+ * Hanya INS-08 (butuh model forecast SCRUM-28) yang belum dijalankan.
  */
 
 const DAY = 86400000;
 const LEGACY_CATEGORIES = Prisma.sql`(14, 15, 16, 17, 18, 19)`;
+/** Sama dengan `isGeneralCustomer` di frontend: walk-in tanpa member tidak ikut segmentasi. */
+const GENERAL_CUSTOMER_PREFIX = "pelanggan umum";
 
 export type InsightLevel = "peringatan" | "peluang" | "info";
 export interface RuleConfig {
@@ -54,6 +63,10 @@ export interface InsightMetrics {
   items: { total: number; packages: number; topPackage: string | null };
   payments: { total: number; cash: number };
   upcomingBirthdays: number;
+  /** Segmen RFM member pada jendela `RFM_LOOKBACK_DAYS` hari; null bila belum ada member berkunjung. */
+  segments: SegmentSummary | null;
+  /** Komisi sebagai persen omzet item: jendela ini dan rata-rata beberapa bulan sebelumnya (INS-12). */
+  commission: { current: number | null; previous: number | null };
 }
 export interface Insight {
   id: string;
@@ -265,6 +278,42 @@ const evaluators: Record<string, Evaluator> = {
       ),
     ];
   },
+  "INS-10": (rule, m) => {
+    const count = m.segments?.counts["At Risk"] ?? 0;
+    if (count < num(rule, "min_member", 5)) return [];
+    return [insight(rule, "peluang", `${count} member berisiko pergi`, { jumlah: count })];
+  },
+  "INS-13": (rule, m) => {
+    const count = m.segments?.counts.Potensial ?? 0;
+    if (count < num(rule, "min_member", 10)) return [];
+    return [insight(rule, "peluang", `${count} member masih jarang datang`, { jumlah: count })];
+  },
+  "INS-14": (rule, m) => {
+    const s = m.segments;
+    if (!s?.spend || !s.counts.Champions) return [];
+    const share = (s.spendBySegment.Champions / s.spend) * 100;
+    if (share < num(rule, "porsi_spend_min_pct", 30)) return [];
+    const persen = pct(share, 1);
+    return [
+      insight(rule, "info", `Champions menyumbang ${persen}% belanja member`, {
+        jumlah: s.counts.Champions,
+        persen_member: pct((s.counts.Champions / s.members) * 100, 1),
+        persen_spend: persen,
+      }),
+    ];
+  },
+  "INS-12": (rule, m) => {
+    const { current, previous } = m.commission;
+    if (current === null || previous === null) return [];
+    if (current - previous <= num(rule, "selisih_poin_maks", 1)) return [];
+    const persen = pct(current, 1);
+    return [
+      insight(rule, "peringatan", `Komisi naik ke ${persen}% dari omzet`, {
+        persen,
+        sebelumnya: pct(previous, 1),
+      }),
+    ];
+  },
   "INS-11": (rule, m) => {
     if (!m.upcomingBirthdays) return [];
     const hari = num(rule, "hari_ke_depan", 7);
@@ -320,33 +369,67 @@ function upcomingMonthDays(today: Date, days: number) {
   );
 }
 
+/** Kunjungan member (tanggal unik) dan belanja item non-teknis per member, seperti notebook SCRUM-24. */
+function memberActivity({ start, end }: Range) {
+  return db.$queryRaw<MemberActivity[]>(Prisma.sql`
+    SELECT c.customer_id::text AS id, MAX(c.date::date)::text AS "lastVisit",
+      COUNT(DISTINCT c.date::date)::int AS frequency, SUM(i.price)::float8 AS monetary
+    FROM customer_transaction_item i
+    JOIN customer_transaction c ON c.id = i.transaction_id
+    JOIN customer k ON k.id = c.customer_id
+    LEFT JOIN treatment t ON t.id = i.treatment_id
+    WHERE c.date >= ${wall(start)} AND c.date < ${wall(end)}
+      AND lower(k.name) NOT LIKE ${`${GENERAL_CUSTOMER_PREFIX}%`}
+      AND (t.category_id IS NULL OR t.category_id NOT IN ${LEGACY_CATEGORIES})
+    GROUP BY c.customer_id`);
+}
+
+function commissionRatio(rows: { omzet: number; komisi: number }[]) {
+  const omzet = rows.reduce((sum, row) => sum + row.omzet, 0);
+  return omzet > 0 ? (rows.reduce((sum, row) => sum + row.komisi, 0) / omzet) * 100 : null;
+}
+
 export async function insights(actor: Actor, filters: z.infer<typeof periodSchema>) {
   allow(actor, ["OWNER"]);
   const config = defaultInsightConfig;
   const windowDays = ruleNumber(config, "INS-02", "periode_hari", 30);
   const anomalyDays = ruleNumber(config, "INS-09", "jendela_hari", 60);
   const birthdayDays = ruleNumber(config, "INS-11", "hari_ke_depan", 7);
+  const commissionMonths = ruleNumber(config, "INS-12", "rata_rata_bulan", 3);
   const { end } = period(filters);
   const windowStart = new Date(end.getTime() - windowDays * DAY);
   const previousStart = new Date(windowStart.getTime() - windowDays * DAY);
   const dailyStart = new Date(end.getTime() - Math.max(anomalyDays, 2 * windowDays) * DAY);
   const anomalyStart = new Date(end.getTime() - anomalyDays * DAY);
   const today = new Date(`${wallTime().toISOString().slice(0, 10)}T00:00:00Z`);
+  const rfmStart = new Date(end.getTime() - RFM_LOOKBACK_DAYS * DAY);
+  const commissionStart = new Date(windowStart.getTime() - commissionMonths * 30 * DAY);
 
-  const [daily, treatments, categories, staff, items, topPackage, payments, birthdays] =
-    await Promise.all([
-      db.$queryRaw<{ date: string; omzet: number }[]>`
+  const [
+    daily,
+    treatments,
+    categories,
+    staff,
+    items,
+    topPackage,
+    payments,
+    birthdays,
+    members,
+    commissionNow,
+    commissionBefore,
+  ] = await Promise.all([
+    db.$queryRaw<{ date: string; omzet: number }[]>`
         SELECT date::date::text AS date, SUM(actual_price)::float8 AS omzet
         FROM customer_transaction WHERE date >= ${wall(dailyStart)} AND date < ${wall(end)}
         GROUP BY date::date ORDER BY date::date`,
-      db.$queryRaw<{ title: string; count: number }[]>(Prisma.sql`
+    db.$queryRaw<{ title: string; count: number }[]>(Prisma.sql`
         SELECT t.title, COUNT(*)::int AS count
         FROM customer_transaction_item i JOIN treatment t ON t.id = i.treatment_id JOIN customer_transaction c ON c.id = i.transaction_id
         WHERE c.date >= ${wall(windowStart)} AND c.date < ${wall(end)} AND (t.category_id IS NULL OR t.category_id NOT IN ${LEGACY_CATEGORIES})
         GROUP BY t.title ORDER BY COUNT(*) DESC, t.title LIMIT 5`),
-      db.$queryRaw<
-        { name: string; omzet: number; previousOmzet: number; previousItems: number }[]
-      >(Prisma.sql`
+    db.$queryRaw<
+      { name: string; omzet: number; previousOmzet: number; previousItems: number }[]
+    >(Prisma.sql`
         SELECT CASE WHEN i.treatment_type = 'PACKAGE' THEN 'Paket' ELSE COALESCE(tc.title, 'Tanpa kategori') END AS name,
           COALESCE(SUM(i.price) FILTER (WHERE c.date >= ${wall(windowStart)}), 0)::float8 AS omzet,
           COALESCE(SUM(i.price) FILTER (WHERE c.date < ${wall(windowStart)}), 0)::float8 AS "previousOmzet",
@@ -357,29 +440,32 @@ export async function insights(actor: Actor, filters: z.infer<typeof periodSchem
         LEFT JOIN treatment_category tc ON tc.id = t.category_id
         WHERE c.date >= ${wall(previousStart)} AND c.date < ${wall(end)} AND (t.category_id IS NULL OR t.category_id NOT IN ${LEGACY_CATEGORIES})
         GROUP BY 1`),
-      db.$queryRaw<{ name: string; omzet: number }[]>`
+    db.$queryRaw<{ name: string; omzet: number }[]>`
         SELECT s.name, SUM(i.price)::float8 AS omzet
         FROM customer_transaction_item i JOIN customer_transaction c ON c.id = i.transaction_id JOIN staff s ON s.id = i.employee_id
         WHERE c.date >= ${wall(windowStart)} AND c.date < ${wall(end)}
         GROUP BY s.id, s.name`,
-      db.$queryRaw<{ total: number; packages: number }[]>`
+    db.$queryRaw<{ total: number; packages: number }[]>`
         SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE i.treatment_type = 'PACKAGE')::int AS packages
         FROM customer_transaction_item i JOIN customer_transaction c ON c.id = i.transaction_id
         WHERE c.date >= ${wall(windowStart)} AND c.date < ${wall(end)}`,
-      db.$queryRaw<{ title: string }[]>`
+    db.$queryRaw<{ title: string }[]>`
         SELECT p.title FROM customer_transaction_item i
         JOIN treatment_package p ON p.id = i.treatment_package_id
         JOIN customer_transaction c ON c.id = i.transaction_id
         WHERE c.date < ${wall(end)}
         GROUP BY p.id, p.title
         ORDER BY COUNT(*) FILTER (WHERE c.date >= ${wall(windowStart)}) DESC, COUNT(*) DESC, p.title LIMIT 1`,
-      db.$queryRaw<{ total: number; cash: number }[]>`
+    db.$queryRaw<{ total: number; cash: number }[]>`
         SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE payment_method = 'CASH')::int AS cash
         FROM customer_transaction WHERE date >= ${wall(windowStart)} AND date < ${wall(end)}`,
-      db.$queryRaw<{ count: number }[]>`
+    db.$queryRaw<{ count: number }[]>`
         SELECT COUNT(*)::int AS count FROM customer
         WHERE birth_date IS NOT NULL AND to_char(birth_date, 'MM-DD') = ANY(${upcomingMonthDays(today, birthdayDays)})`,
-    ]);
+    memberActivity({ start: rfmStart, end }),
+    stylistCommissions({ start: windowStart, end }),
+    stylistCommissions({ start: commissionStart, end: windowStart }),
+  ]);
 
   const toDay = (date: Date) => date.toISOString().slice(0, 10);
   const metrics: InsightMetrics = {
@@ -399,6 +485,13 @@ export async function insights(actor: Actor, filters: z.infer<typeof periodSchem
     items: { ...items[0], topPackage: topPackage[0]?.title ?? null },
     payments: payments[0],
     upcomingBirthdays: birthdays[0].count,
+    segments: members.length
+      ? summarizeSegments(scoreMembers(members, toDay(new Date(end.getTime() - DAY))))
+      : null,
+    commission: {
+      current: commissionRatio(commissionNow),
+      previous: commissionRatio(commissionBefore),
+    },
   };
   const result = evaluateInsights(metrics, config);
   return {
