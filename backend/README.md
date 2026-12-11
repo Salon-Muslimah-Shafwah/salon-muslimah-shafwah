@@ -16,6 +16,8 @@ API Express berada pada `/api/v1`. Instalasi, migrasi dan pembuatan **satu admin
 | `GET /customers/segments?to=`                                  | Segmen RFM per member (180 hari), sama dengan INS-10/13/14      |
 | `GET /customers/{id}/treatments`                               | Riwayat pekerjaan SINGLE/PACKAGE                                |
 | `GET /customers/{id}/vouchers`                                 | Voucher dan status pemakaian/kedaluwarsa                        |
+| `POST/DELETE /customers/{id}/membership`                       | Tandai pelanggan jadi member / akhiri keanggotaan               |
+| `GET/POST /customers/{id}/birthday-voucher`                    | Status dan penerbitan voucher ulang tahun member                |
 | `GET/POST /sales`, `GET /sales/{id}`                           | Transaksi kasir dan item pekerjaan                              |
 | `GET/POST /staff`, `PATCH /staff/{id}`                         | Staf/kapster, tanpa akun login                                  |
 | `GET /public/appointment-options`, `POST /public/appointments` | Formulir reservasi publik (tanpa login)                         |
@@ -54,7 +56,7 @@ API Express berada pada `/api/v1`. Instalasi, migrasi dan pembuatan **satu admin
 
 `birthDate` opsional; kalender tidak valid atau di masa depan ditolak. `visitCount` dan `totalVisitCount` awalnya nol, lalu bertambah sekali per transaksi baru. Karena `last_visit_date` wajib menurut PDF, pelanggan baru diisi waktu pembuatan sampai transaksi pertamanya. Belum ada aturan reset `visitCount` karena periodenya tidak dijelaskan PDF. Nomor telepon tidak diberi constraint unik tambahan yang tidak disebutkan dokumen.
 
-Daftar pelanggan menerima `q`, `birthdayMonth`, `birthdayDay`, `page`, `limit`. `birthdayDay` memerlukan `birthdayMonth`. Daftar transaksi/riwayat treatment menerima `from`, `to`, `page`, `limit`. Hasil berbentuk `{data,total,page,limit}`, default 20 dan maksimal 100. Filter tanggal inklusif menurut tanggal WIB.
+Daftar pelanggan menerima `q`, `member` (`true`/`false`), `birthdayMonth`, `birthdayDay`, `page`, `limit`. `birthdayDay` memerlukan `birthdayMonth`. Daftar transaksi/riwayat treatment menerima `from`, `to`, `page`, `limit`. Hasil berbentuk `{data,total,page,limit}`, default 20 dan maksimal 100. Filter tanggal inklusif menurut tanggal WIB.
 
 ```json
 {
@@ -118,6 +120,20 @@ Tabel baru `appointment` dan `appointment_item` (migrasi `202612040001_appointme
 ## Voucher, payroll dan keuangan
 
 Voucher terbit menyimpan snapshot aturan dan ID treatment/paket yang berlaku. Perubahan template tidak mengubah voucher yang sudah terbit. Pemakaian menguji pemilik, status, masa berlaku, minimum transaksi dan item yang memenuhi syarat. Diskon hanya diterapkan pada item yang memenuhi syarat dan tidak melebihi nilainya.
+
+### Pelanggan, member dan voucher ulang tahun
+
+Semua orang yang bertransaksi adalah **pelanggan** (tabel `customer`). **Member** hanya penanda di baris yang sama: kolom `member_since` (tanggal mulai, WIB). Migrasi `202612110001_customer_membership` tidak mengisi kolom itu, jadi semua pelanggan lama otomatis jadi pelanggan biasa. Syarat langganan/biaya member masih menunggu keputusan Owner; untuk sekarang admin menandai lewat `POST /customers/{id}/membership` (409 bila sudah member) atau `member: true` saat `POST /customers`. `DELETE …/membership` mengakhiri keanggotaan; voucher yang sudah terbit tetap berlaku. Pelanggan Umum tidak bisa jadi member (422).
+
+Aturan voucher ulang tahun (keputusan Owner 2026-12-11, logika murni di `src/lib/birthday-rules.ts`):
+
+- Khusus member, maksimal **satu per siklus tahunan**. Nilai dari template bernama "Voucher Ulang Tahun" (Owner: 20%, tanpa minimal, 30 hari). Template ini tidak bisa diterbitkan lewat `POST /vouchers` (409).
+- **Punya tanggal lahir:** voucher bisa diterbitkan dari hari ulang tahun sampai +29 hari (`GET …/birthday-voucher` → `eligible`, `window`). Masa berlaku dihitung dari hari ultah, bukan hari terbit.
+- **Tanggal lahir baru diisi** (saat daftar member, saat jadi member, atau diisi belakangan) dan ultah tahun ini sudah lewat: voucher langsung terbit hari itu (`grantedVoucher` di respons). Bila ultah masih di depan, tunggu harinya.
+- **Tanpa tanggal lahir:** voucher datang di ulang tahun keanggotaan, mulai tahun kedua (`basis: "anniversary"`).
+- **Tanggal lahir hanya bisa diubah setahun sekali** (`birth_date_changed_at`, 365 hari; 409 dengan tanggal boleh ubah lagi). Mengisi dari kosong dan koreksi di hari yang sama selalu boleh.
+- Siklus voucher = tahun mulai berlaku (`expiresAt − snapshotValidityDays`). Penerbitan mengunci baris pelanggan (`FOR UPDATE`), jadi dua kasir bersamaan hanya menghasilkan satu voucher.
+- Wawasan INS-11 (ulang tahun mendatang) hanya menghitung member.
 
 Pengaturan payroll menyimpan tarif/acuan per staf (satu pengaturan per staf; POST kedua ditolak 409, ubah lewat PATCH). Rekap gaji bulanan dihitung server mengikuti SCRUM-19: **gaji = komisi bulanan + gaji pokok + uang harian × hari kerja + bonus Jumat + bonus target + reward kuartal + bonus lain − potongan/kasbon**. Klien `POST /payroll` hanya mengirim `staffId`, `month` dan `workDays` (dari absen Owner). Server mengambil pengaturan terbaru, menyimpan `dailySalary` sebagai tarif × `workDays` (akumulasi), memberi `targetBonusAmount` hanya bila omzet dikerjakan bulan itu ≥ `targetRevenue` (> 0), memberi reward kuartal pada bulan ke-3/6/9… sejak `quarterlyRewardStartMonth`, dan bonus Jumat flat bila aktif. Komisi bulan itu (aturan rekap komisi) disimpan sebagai baris bonus `Komisi bagi hasil` (judul ini dicadangkan sistem), sehingga gaji yang sudah direkap tidak berubah walau tarif menu diubah. Satu staf hanya punya satu rekap per bulan (409); bulan yang belum dimulai dan staf tanpa pengaturan ditolak (422).
 

@@ -6,6 +6,8 @@ export const customer: Customer = {
   address: "Bojonggede, Bogor",
   phoneNumber: "081200000101",
   birthDate: null,
+  memberSince: null,
+  birthDateChangedAt: null,
   lastVisitDate: "2026-12-01T14:32:00.000+07:00",
   visitCount: 1,
   totalVisitCount: 1,

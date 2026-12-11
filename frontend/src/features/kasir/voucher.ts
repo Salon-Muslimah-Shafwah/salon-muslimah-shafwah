@@ -36,6 +36,14 @@ export function toAppliedVoucher(voucher: MemberVoucher): AppliedVoucher | null 
   };
 }
 
+/**
+ * Hari terakhir voucher bisa dipakai. `expiresAt` adalah saat voucher tidak berlaku lagi
+ * (voucher ulang tahun: pukul 00.00 sesudah hari terakhir), jadi mundur 1 milidetik.
+ */
+export function voucherLastDay(expiresAt: string) {
+  return new Date(Date.parse(expiresAt) - 1).toISOString();
+}
+
 /** Kode dari server berupa UUID; tampilkan 8 karakter pertama. */
 export function shortVoucherCode(code: string) {
   return code.replace(/-/g, "").slice(0, 8).toUpperCase();

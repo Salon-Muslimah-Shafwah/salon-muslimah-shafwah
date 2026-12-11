@@ -32,7 +32,7 @@ import { cn } from "@/lib/utils";
 import { formatDate, maskPhone } from "@/lib/format";
 import { phoneDigits, phoneSearchTerm } from "@/lib/phone";
 import type { Customer } from "@/types/api";
-import { listCustomers, MEMBER_PAGE_SIZE, upcomingBirthdays } from "./api";
+import { countMembers, listCustomers, MEMBER_PAGE_SIZE, upcomingBirthdays } from "./api";
 import {
   birthdayOffset,
   birthdayRelative,
@@ -42,6 +42,7 @@ import {
 } from "./birthday";
 import { BirthdayTemplateDialog } from "./birthday-template-dialog";
 import { MemberFormSheet } from "./member-form";
+import { isMember } from "./membership";
 import { SegmentBadge } from "./segment-badge";
 import { SegmentAdvice, SegmentList } from "./segment-list";
 import {
@@ -56,7 +57,7 @@ import { useSegments } from "./use-segments";
 /** Selama demo memakai dataset SCRUM-18, label data sintetis wajib tampil (aturan SCRUM-21). */
 const SYNTHETIC_NOTICE = "Data contoh (sintetis) untuk prototipe";
 
-type Filter = "all" | "birthday" | "greet" | MemberSegment;
+type Filter = "all" | "member" | "birthday" | "greet" | MemberSegment;
 
 export function lastVisitLabel(customer: Customer) {
   return customer.totalVisitCount > 0 ? formatDate(customer.lastVisitDate) : "Belum pernah";
@@ -94,13 +95,15 @@ export function MemberListPage() {
   }, [input]);
 
   const summary = useRequest(`member-summary-${version}`, async (signal) => {
-    const [all, birthdays, general] = await Promise.all([
+    const [all, members, birthdays, general] = await Promise.all([
       listCustomers({ page: 1 }, signal),
+      countMembers(signal),
       upcomingBirthdays(today, signal),
       findGeneralCustomer(signal),
     ]);
     return {
-      members: all.total - (general ? 1 : 0),
+      customers: all.total - (general ? 1 : 0),
+      members,
       birthdays: birthdays.filter((customer) => !isGeneralCustomer(customer)).length,
     };
   });
@@ -109,7 +112,7 @@ export function MemberListPage() {
   const segments = useSegments(version);
   const segmentData = segments.state.status === "success" ? segments.state.data : null;
   const segmentOf = new Map(segmentData?.members.map((member) => [member.id, member]) ?? []);
-  const segmentView = filter !== "all" && filter !== "birthday";
+  const segmentView = filter !== "all" && filter !== "member" && filter !== "birthday";
   const segmentRows = segmentData
     ? (filter === "greet"
         ? greetingList(segmentData.members)
@@ -135,7 +138,7 @@ export function MemberListPage() {
         .sort((a, b) => birthdayOffset(a.birthDate!, today) - birthdayOffset(b.birthDate!, today));
       return { data, total: data.length, page: 1, limit: data.length || 1 };
     }
-    return listCustomers({ q: query, page }, signal);
+    return listCustomers({ q: query, page, member: filter === "member" || undefined }, signal);
   });
 
   const rows =
@@ -149,13 +152,28 @@ export function MemberListPage() {
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 pb-8 md:px-6">
-        <section aria-label="Ringkasan member" className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+        <section aria-label="Ringkasan pelanggan" className="grid grid-cols-2 gap-4 lg:grid-cols-3">
           <StatCard
-            label="Total member"
-            value={summary.state.status === "success" ? summary.state.data.members : "—"}
+            label="Total pelanggan"
+            value={summary.state.status === "success" ? summary.state.data.customers : "—"}
             icon={Users}
             tone="green"
-            footer="Tanpa Pelanggan Umum"
+            footer={
+              summary.state.status === "success" ? (
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="tabular">{summary.state.data.members} member</span>
+                  <button
+                    type="button"
+                    className="font-semibold text-primary underline-offset-4 hover:underline"
+                    onClick={() => chooseFilter("member")}
+                  >
+                    Lihat member
+                  </button>
+                </span>
+              ) : (
+                "Tanpa Pelanggan Umum"
+              )
+            }
           />
           <StatCard
             label="Ulang tahun 7 hari"
@@ -201,7 +219,7 @@ export function MemberListPage() {
             <div className="min-w-0 flex-1">
               <p className="font-semibold">Voucher ulang tahun</p>
               <p className="hidden text-sm text-muted-foreground sm:block">
-                Atur diskon yang diberikan ke member saat bulan ulang tahunnya.
+                Diskon untuk member, berlaku mulai hari ulang tahunnya.
               </p>
             </div>
             <Button variant="outline" onClick={() => setTemplateOpen(true)}>
@@ -218,12 +236,12 @@ export function MemberListPage() {
             <div className="flex items-center justify-between gap-3 lg:mr-auto lg:min-w-0 lg:flex-1">
               <div>
                 <h2 id="member-list-title" className="text-base font-semibold">
-                  Daftar member
+                  {filter === "member" ? "Daftar member" : "Daftar pelanggan"}
                 </h2>
                 <p className="text-xs text-muted-foreground tabular" aria-live="polite">
                   {segmentView
                     ? segmentData
-                      ? `${segmentRows.length} member · kunjungan ${segmentData.lookbackDays} hari terakhir · ${SYNTHETIC_NOTICE}`
+                      ? `${segmentRows.length} pelanggan · kunjungan ${segmentData.lookbackDays} hari terakhir · ${SYNTHETIC_NOTICE}`
                       : "Memuat segmen…"
                     : list.state.status !== "success"
                       ? "Memuat…"
@@ -231,7 +249,9 @@ export function MemberListPage() {
                         ? `${rows.length} ulang tahun dalam 7 hari`
                         : query
                           ? `Hasil untuk "${query}"`
-                          : "Member terbaru di atas"}
+                          : filter === "member"
+                            ? "Pelanggan yang sudah ditandai member"
+                            : "Pelanggan terbaru di atas"}
                 </p>
               </div>
               <Button className="lg:hidden" onClick={() => setFormOpen(true)}>
@@ -246,7 +266,7 @@ export function MemberListPage() {
               />
               <Input
                 type="search"
-                aria-label="Cari member"
+                aria-label="Cari pelanggan"
                 placeholder="Cari nama atau no. HP…"
                 className="pr-10 pl-9 [&::-webkit-search-cancel-button]:hidden"
                 value={input}
@@ -268,12 +288,13 @@ export function MemberListPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center lg:order-last lg:w-full">
               <div
                 role="group"
-                aria-label="Filter member"
+                aria-label="Filter pelanggan"
                 className={cn(segmentedGroup, "sm:shrink-0")}
               >
                 {(
                   [
                     ["all", "Semua"],
+                    ["member", "Member"],
                     ["greet", "Perlu disapa"],
                     ["birthday", "Ulang tahun 7 hari"],
                   ] as const
@@ -319,7 +340,7 @@ export function MemberListPage() {
             </div>
             <Button className="hidden lg:inline-flex" onClick={() => setFormOpen(true)}>
               <Plus />
-              Tambah Member
+              Tambah Pelanggan
             </Button>
           </div>
 
@@ -342,10 +363,10 @@ export function MemberListPage() {
                     data={segmentData}
                     empty={
                       query
-                        ? "Member tidak ditemukan di segmen ini."
+                        ? "Pelanggan tidak ditemukan di segmen ini."
                         : filter === "greet"
-                          ? "Tidak ada member yang perlu disapa saat ini."
-                          : "Belum ada member di segmen ini."
+                          ? "Tidak ada pelanggan yang perlu disapa saat ini."
+                          : "Belum ada pelanggan di segmen ini."
                     }
                   />
                 </>
@@ -364,15 +385,17 @@ export function MemberListPage() {
             <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
               <p className="max-w-sm text-muted-foreground">
                 {query
-                  ? "Member tidak ditemukan. Coba nama atau no. HP lain, atau tambah member baru."
+                  ? "Pelanggan tidak ditemukan. Coba nama atau no. HP lain, atau tambah pelanggan baru."
                   : filter === "birthday"
-                    ? "Tidak ada member yang berulang tahun dalam 7 hari ke depan."
-                    : "Belum ada member terdaftar."}
+                    ? "Tidak ada pelanggan yang berulang tahun dalam 7 hari ke depan."
+                    : filter === "member"
+                      ? "Belum ada member. Buka profil pelanggan lalu pilih Jadikan Member."
+                      : "Belum ada pelanggan terdaftar."}
               </p>
               {filter === "all" && (
                 <Button onClick={() => setFormOpen(true)}>
                   <Plus />
-                  Tambah Member
+                  Tambah Pelanggan
                 </Button>
               )}
             </div>
@@ -419,6 +442,7 @@ export function MemberListPage() {
                             >
                               {customer.name}
                             </Link>
+                            {isMember(customer) && <Badge variant="success">Member</Badge>}
                           </span>
                         </td>
                         <td className="px-4 py-3 tabular text-muted-foreground">
@@ -472,6 +496,7 @@ export function MemberListPage() {
                       <span className="min-w-0 flex-1 leading-tight">
                         <span className="flex flex-wrap items-center gap-2">
                           <span className="truncate font-semibold">{customer.name}</span>
+                          {isMember(customer) && <Badge variant="success">Member</Badge>}
                           <BirthdayBadge customer={customer} today={today} />
                           {segmentOf.get(customer.id) && (
                             <SegmentBadge segment={segmentOf.get(customer.id)!.segment} />
@@ -492,7 +517,7 @@ export function MemberListPage() {
                 ))}
               </ul>
 
-              {filter === "all" && pages > 1 && (
+              {(filter === "all" || filter === "member") && pages > 1 && (
                 <nav
                   aria-label="Halaman"
                   className="flex items-center justify-between gap-3 border-t px-4 py-3 text-sm md:px-5"

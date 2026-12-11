@@ -27,7 +27,7 @@ export interface NavItem {
 export const navItems: NavItem[] = [
   { to: "/kasir", label: "Kasir", icon: ShoppingBag, group: "Operasional" },
   { to: "/reservasi", label: "Reservasi", icon: CalendarDays, group: "Operasional" },
-  { to: "/member", label: "Member", icon: Users, group: "Operasional" },
+  { to: "/member", label: "Pelanggan", icon: Users, group: "Operasional" },
   { to: "/tutup-kasir", label: "Tutup Kasir", icon: Wallet, group: "Operasional" },
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, group: "Laporan" },
   { to: "/komisi", label: "Komisi", icon: HandCoins, group: "Laporan" },
@@ -36,7 +36,7 @@ export const navItems: NavItem[] = [
 ];
 
 /**
- * Bottom nav HP: 4 item untuk Owner (DESIGN.md: Kasir · Reservasi · Member · Dashboard);
+ * Bottom nav HP: 4 item untuk Owner (DESIGN.md: Kasir · Reservasi · Pelanggan · Dashboard);
  * sisanya, termasuk Tutup Kasir, ada di "Lainnya".
  */
 export const BOTTOM_NAV_PATHS = ["/kasir", "/reservasi", "/member", "/dashboard"];

@@ -43,6 +43,8 @@ export const customerSchema = z.strictObject({
     .nullable()
     .optional(),
 });
+/** Tambah pelanggan; `member: true` langsung menandainya member mulai hari ini. */
+export const customerCreateSchema = customerSchema.extend({ member: z.boolean().default(false) });
 export const staffSchema = z.strictObject({
   name: text,
   active: z.boolean().nullable().default(true),
@@ -219,6 +221,10 @@ export const customerFiltersSchema = pageSchema
   .extend({
     birthdayMonth: z.coerce.number().int().min(1).max(12).optional(),
     birthdayDay: z.coerce.number().int().min(1).max(31).optional(),
+    member: z
+      .enum(["true", "false"])
+      .transform((v) => v === "true")
+      .optional(),
   })
   .refine((v) => !v.birthdayDay || !!v.birthdayMonth, "Pilih bulan ulang tahun.");
 export const historySchema = pageSchema

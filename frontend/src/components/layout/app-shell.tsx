@@ -41,7 +41,7 @@ export function AppShell() {
             className="ml-4 hidden h-10 w-64 items-center gap-2 rounded-lg border border-input bg-background px-3 text-sm text-muted-foreground transition-colors duration-150 hover:bg-muted md:flex lg:w-80"
           >
             <Search className="size-4" aria-hidden />
-            <span className="flex-1 truncate text-left">Cari member atau halaman…</span>
+            <span className="flex-1 truncate text-left">Cari pelanggan atau halaman…</span>
             <kbd className="rounded border bg-card px-1.5 font-sans text-xs font-medium">
               {isMac ? "⌘K" : "Ctrl K"}
             </kbd>
@@ -54,7 +54,7 @@ export function AppShell() {
               size="icon"
               className="text-muted-foreground md:hidden"
               onClick={() => setSearchOpen(true)}
-              aria-label="Cari member atau halaman"
+              aria-label="Cari pelanggan atau halaman"
             >
               <Search />
             </Button>

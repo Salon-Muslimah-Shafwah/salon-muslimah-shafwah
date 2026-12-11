@@ -5,10 +5,12 @@ import type {
   Category,
   Customer,
   CustomerDetail,
+  BirthdayVoucherStatus,
   CustomerSegments,
   Id,
   MemberVoucher,
   Page,
+  SavedCustomer,
   TreatmentHistoryItem,
   TreatmentHistoryPage,
   VoucherTemplate,
@@ -23,17 +25,56 @@ export interface CustomerInput {
   address: string;
   phoneNumber: string;
   birthDate: string | null;
+  /** Hanya saat menambah: langsung jadikan member mulai hari ini. */
+  member?: boolean;
 }
 
-export async function listCustomers(params: { q?: string; page: number }, signal?: AbortSignal) {
+export async function listCustomers(
+  params: { q?: string; page: number; member?: boolean },
+  signal?: AbortSignal,
+) {
   const { data } = await api.get<Page<Customer>>("/customers", {
     params: {
       q: (params.q && phoneSearchTerm(params.q)) || undefined,
       page: params.page,
       limit: MEMBER_PAGE_SIZE,
+      member: params.member === undefined ? undefined : String(params.member),
     },
     signal,
   });
+  return data;
+}
+
+/** Jumlah member (pelanggan yang sudah ditandai member). */
+export async function countMembers(signal?: AbortSignal) {
+  const { data } = await api.get<Page<Customer>>("/customers", {
+    params: { member: "true", limit: 1 },
+    signal,
+  });
+  return data.total;
+}
+
+/** Tandai member mulai hari ini; voucher ultah bisa langsung terbit. */
+export async function startMembership(id: Id) {
+  const { data } = await api.post<SavedCustomer>(`/customers/${id}/membership`, {});
+  return data;
+}
+
+export async function endMembership(id: Id) {
+  const { data } = await api.delete<Customer>(`/customers/${id}/membership`, { data: {} });
+  return data;
+}
+
+export async function birthdayVoucherStatus(id: Id, signal?: AbortSignal) {
+  const { data } = await api.get<BirthdayVoucherStatus>(`/customers/${id}/birthday-voucher`, {
+    signal,
+  });
+  return data;
+}
+
+/** Terbitkan voucher ulang tahun di masa voucher (server memeriksa aturan). */
+export async function issueBirthdayVoucher(id: Id) {
+  const { data } = await api.post<MemberVoucher>(`/customers/${id}/birthday-voucher`, {});
   return data;
 }
 
@@ -65,8 +106,8 @@ export async function getCustomer(id: Id, signal?: AbortSignal) {
 
 export async function saveCustomer(input: CustomerInput, id?: Id) {
   const { data } = id
-    ? await api.patch<Customer>(`/customers/${id}`, input)
-    : await api.post<Customer>("/customers", input);
+    ? await api.patch<SavedCustomer>(`/customers/${id}`, input)
+    : await api.post<SavedCustomer>("/customers", input);
   return data;
 }
 
@@ -121,11 +162,6 @@ export async function saveBirthdayTemplate(input: VoucherTemplateInput, id?: Id)
   const { data } = id
     ? await api.patch<VoucherTemplate>(`/voucher-templates/${id}`, input)
     : await api.post<VoucherTemplate>("/voucher-templates", input);
-  return data;
-}
-
-export async function issueVoucher(customerId: Id, templateId: Id) {
-  const { data } = await api.post<MemberVoucher>("/vouchers", { customerId, templateId });
   return data;
 }
 

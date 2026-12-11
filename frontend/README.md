@@ -26,7 +26,7 @@ src/
 ├── components/
 │   ├── ui/            # komponen shadcn/ui (button, badge, dialog, sheet, command, …) + segmented.ts
 │   ├── layout/        # AppShell + topbar, Sidebar (rail md / sidebar lg+), BottomNav (HP), nav.ts,
-│   │                  # CommandPalette (Ctrl/⌘ K: halaman + member), UserMenu (avatar + Keluar)
+│   │                  # CommandPalette (Ctrl/⌘ K: halaman + pelanggan), UserMenu (avatar + Keluar)
 │   ├── stat-card.tsx    # StatCard + IconBadge (kartu angka dengan ikon ber-tone)
 │   └── user-avatar.tsx  # avatar inisial, warna tetap per nama
 ├── features/
@@ -34,7 +34,7 @@ src/
 │   ├── kasir/         # KasirPage (/kasir): katalog, keranjang, voucher, pembayaran, komisi, struk 58mm
 │   ├── reservasi/     # /reservasi (daftar janji temu kasir) dan /janji-temu (formulir publik)
 │   ├── tutup-kasir/   # /tutup-kasir: ringkasan harian, hitung uang fisik, selisih, koreksi, laporan 58mm
-│   ├── member/        # /member (daftar, form), /member/:id (detail, riwayat), voucher ulang tahun
+│   ├── member/        # /member = Pelanggan (daftar, form), /member/:id (detail, keanggotaan), voucher ulang tahun
 │   ├── dashboard/     # /dashboard: KPI, wawasan 30 hari, tren omzet, metode bayar, stylist, PDF A4
 │   ├── komisi/        # /komisi: rekap komisi stylist, rincian kategori, detail item, slip A5, CSV
 │   ├── gaji/          # /gaji: penggajian stylist, pengaturan gaji, rekap bulanan, kasbon, bayar, slip A5
@@ -59,9 +59,9 @@ src/
 
 ## Pembayaran dan struk
 
-- **Pelanggan tanpa member.** Kasir memakai baris pelanggan "Pelanggan Umum" (dikenali dari namanya, `kasir/api.ts`) sebagai default saat dibuka dan setelah tiap transaksi.
-  - Di pemilih pelanggan, "Tanpa member" selalu ada paling atas; tombol di sampingnya mengembalikan pilihan dari member ke tanpa member.
-  - Bila data belum punya baris Pelanggan Umum, baris itu dibuat sekali (`phoneNumber`/`address` "-") saat "Tanpa member" dipilih.
+- **Pelanggan Umum.** Kasir memakai baris pelanggan "Pelanggan Umum" (dikenali dari namanya, `kasir/api.ts`) sebagai default saat dibuka dan setelah tiap transaksi.
+  - Di pemilih pelanggan, "Pelanggan Umum" selalu ada paling atas; tombol di sampingnya mengembalikan pilihan ke Pelanggan Umum. Badge "Member" hanya untuk pelanggan yang sudah ditandai member.
+  - Bila data belum punya baris Pelanggan Umum, baris itu dibuat sekali (`phoneNumber`/`address` "-") saat dipilih.
 - **Alur.** Bayar → dialog Pembayaran (`payment-form.tsx`) → `POST /sales` → layar sukses (`payment-success.tsx`).
   - Tunai: uang diterima + tombol uang cepat + kembalian.
   - QRIS/Transfer: kasir wajib mencentang "Saya sudah cek mutasi masuk" (`verified: true`).
@@ -98,18 +98,24 @@ Angka mengikuti spesifikasi agregasi finansial SCRUM-25. Semuanya dihitung di fr
 - **Metode Pembayaran**: porsi menurut omzet, bukan jumlah transaksi. Tunai/QRIS/Transfer selalu tampil walau 0.
 - **Unduh PDF**: tabel rekap boleh berlanjut ke halaman berikutnya. Header tabel diulang di tiap halaman, baris Total hanya sekali.
 
-## Member dan voucher ulang tahun
+## Pelanggan, member dan voucher ulang tahun
+
+Menu **Pelanggan** (route tetap `/member`) berisi semua pelanggan. Member hanya penanda (`memberSince`); semua pelanggan lama jadi pelanggan biasa sampai ditandai. Aturan lengkap voucher ulang tahun ada di README backend ("Pelanggan, member dan voucher ulang tahun"); layar hanya menampilkan status dari server.
 
 - **Daftar `/member`.**
-  - Cari nama atau no. HP, dengan filter "Ulang tahun 7 hari". Query berupa nomor dicari tanpa strip dan tanpa awalan `0`/`62` (`phoneSearchTerm`), jadi `0812-3456` juga menemukan nomor tersimpan `62812…`. Aturan yang sama dipakai pencarian pelanggan di Kasir dan Catat Reservasi.
+  - Kartu "Total pelanggan" dengan jumlah member dan tautan "Lihat member"; badge **Member** di baris pelanggan.
+  - Cari nama atau no. HP, dengan filter "Member" (`GET /customers?member=true`) dan "Ulang tahun 7 hari". Query berupa nomor dicari tanpa strip dan tanpa awalan `0`/`62` (`phoneSearchTerm`), jadi `0812-3456` juga menemukan nomor tersimpan `62812…`. Aturan yang sama dipakai pencarian pelanggan di Kasir dan Catat Reservasi.
   - Tabel di tablet/laptop, kartu + tombol "+" di HP.
   - Pelanggan Umum tidak ditampilkan.
-- **Form member (`member-form.tsx`).**
+- **Form pelanggan (`member-form.tsx`).**
+  - Saat tambah: checkbox **Daftarkan sebagai member** (mengirim `member: true`).
+  - Tanggal lahir opsional tapi disarankan: bila kosong muncul peringatan bahwa voucher baru datang setahun setelah jadi member. Setelah tersimpan, tanggal lahir terkunci setahun (`birthDateLockedUntil` di `membership.ts`, sama dengan server); kolomnya nonaktif dengan tanggal boleh ubah lagi.
+  - Bila server langsung menerbitkan voucher (`grantedVoucher`), muncul toast "Voucher ulang tahun langsung aktif".
   - Wadah: drawer di tablet/laptop, layar penuh di HP.
   - Alamat wajib, tanggal lahir opsional. Checkbox persetujuan hanya jadi syarat di form, tidak disimpan backend.
   - No. HP dicek ke `GET /customers?q=` sebelum simpan, karena backend belum punya constraint unik.
   - No. HP memakai `PhoneInput` (lihat "Format No. HP" di bawah); detail member menampilkan nomor dengan format yang sama.
-  - Dipakai juga dari pemilih pelanggan di Kasir ("Tambah member baru").
+  - Dipakai juga dari pemilih pelanggan di Kasir ("Tambah pelanggan baru").
 - **Segmen RFM (SCRUM-24)** dari `GET /customers/segments`. Datanya sama dengan wawasan INS-10/13/14.
   - Daftar `/member`:
     - Kolom Segmen; "—" bila member tidak datang dalam 180 hari.
@@ -129,10 +135,11 @@ Angka mengikuti spesifikasi agregasi finansial SCRUM-25. Semuanya dihitung di fr
     - Isi: jarak kunjungan (median dan rata-rata), hari favorit (maks. 2 bila seri), porsi Sabtu–Minggu, kategori favorit (paket dihitung "Paket").
     - Pola hari dan jarak baru tampil mulai 2 hari kunjungan.
     - Nama kategori dari `GET /categories`. Kalau gagal dimuat, baris kategori saja yang hilang.
-  - "Buat Transaksi" membuka Kasir dengan member terpilih.
+  - **Keanggotaan** (`membership-card.tsx`): status member/pelanggan biasa, ringkasan voucher ulang tahun (`birthdayVoucherSummary`), tombol **Jadikan Member** atau "Akhiri keanggotaan" dengan dialog konfirmasi.
+  - "Buat Transaksi" membuka Kasir dengan pelanggan terpilih.
 - **Voucher ulang tahun.**
-  - **Template.** Template bernama "Voucher Ulang Tahun" diatur dari tombol "Atur Voucher Ulang Tahun": persen/nominal, minimal transaksi, masa berlaku. Nilainya masih menunggu konfirmasi Owner.
-  - **Kapan ditawarkan.** Saat kasir memilih member yang berulang tahun dalam ±7 hari (`birthday.ts`), modal muncul. Kasir bisa menerbitkan (`POST /vouchers`) lalu memakai voucher. Voucher yang sudah terpakai atau kedaluwarsa dalam 30 hari terakhir ditampilkan apa adanya.
+  - **Template.** Template bernama "Voucher Ulang Tahun" diatur dari tombol "Atur voucher": persen/nominal, minimal transaksi, masa berlaku sejak hari ultah. Default form mengikuti keputusan Owner: 20%, tanpa minimal, 30 hari.
+  - **Kapan ditawarkan.** Saat kasir memilih member, Kasir memuat `GET /customers/:id/birthday-voucher`. Bila sedang masa voucher atau voucher ulang tahun masih aktif (`offersBirthdayVoucher`), banner pink muncul dan modal terbuka sekali. Kasir menerbitkan lewat `POST /customers/:id/birthday-voucher`, lalu memakai voucher. Pelanggan biasa tidak ditawari.
   - **Estimasi di keranjang.** Diskon di keranjang dihitung `estimateVoucherDiscount` (`voucher.ts`) dengan rumus yang sama seperti backend. Kalau minimal transaksi belum terpenuhi, `voucherId` tidak dikirim, supaya transaksi tidak ditolak.
   - **Diskon final** dihitung server. Komisi tetap dari harga normal (R-04).
   - **Kode voucher** dari server berupa UUID, jadi layar menampilkan 8 karakter pertama dan struk memakai nama voucher.
@@ -232,7 +239,7 @@ Mockup 14 dan R6. Tanggal disimpan di `?tanggal=` (default hari ini; bisa mundur
   - "Cetak Laporan Harian" (struk 58mm lewat `PrintReceipt`, dengan pratinjau di xl) dan "Kembali ke Kasir".
 - **Riwayat 7 Hari.** Tabel di md+, kartu di HP. Hari bertransaksi yang belum ditutup bisa dibuka dari sini.
 - **Layout.** Ringkasan selebar halaman, lalu dua kolom mulai xl (1280). Di bawah xl satu kolom, dengan tombol simpan 56px yang menempel di bawah (di atas bottom nav di HP).
-- **Navigasi.** Tutup Kasir ada di grup Operasional. Bottom nav HP memakai daftar path eksplisit (`BOTTOM_NAV_PATHS`), jadi tetap Kasir · Reservasi · Member · Dashboard; Tutup Kasir ada di "Lainnya".
+- **Navigasi.** Tutup Kasir ada di grup Operasional. Bottom nav HP memakai daftar path eksplisit (`BOTTOM_NAV_PATHS`), jadi tetap Kasir · Reservasi · Pelanggan · Dashboard; Tutup Kasir ada di "Lainnya".
 
 ## Format No. HP
 
@@ -249,7 +256,7 @@ Kolom No. HP mengikuti contoh formatnya saat diketik maupun ditempel (`component
 npm run typecheck -w frontend
 npm run lint
 npm run format:check
-npm test -w frontend      # tes unit: payload, komisi, rekap komisi, struk, voucher, ulang tahun, riwayat
+npm test -w frontend      # tes unit: payload, komisi, rekap komisi, struk, voucher, ulang tahun, keanggotaan, riwayat
 npm run build -w frontend
 ```
 

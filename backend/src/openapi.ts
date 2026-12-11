@@ -21,9 +21,23 @@ const customer = z.object({
   address: z.string(),
   phoneNumber: z.string(),
   birthDate: z.iso.date().nullable(),
+  memberSince: z.iso
+    .date()
+    .nullable()
+    .describe("Tanggal mulai member (WIB); null = pelanggan biasa"),
+  birthDateChangedAt: date
+    .nullable()
+    .describe("Terakhir tanggal lahir diisi/diubah; dikunci 365 hari kecuali hari yang sama"),
   lastVisitDate: date,
   totalVisitCount: z.number().int(),
   visitCount: z.number().int(),
+});
+const savedCustomer = customer.extend({
+  grantedVoucher: z
+    .object({})
+    .passthrough()
+    .nullable()
+    .describe("Voucher ulang tahun yang langsung terbit karena permintaan ini, atau null"),
 });
 const staff = z.object({
   id,
@@ -118,7 +132,7 @@ const paged = (row: z.ZodType) =>
 const inputs = {
   LoginInput: v.loginSchema,
   AdminInput: v.adminSchema.partial(),
-  CustomerInput: v.customerSchema,
+  CustomerInput: v.customerCreateSchema,
   CustomerPatch: v.customerSchema.partial(),
   CategoryInput: v.categorySchema,
   TreatmentInput: v.treatmentSchema,
@@ -148,6 +162,7 @@ const outputs = {
   Category: category,
   Treatment: treatment,
   Customer: customer,
+  SavedCustomer: savedCustomer,
   Staff: staff,
   Sale: sale,
   CustomerPage: paged(customer),
@@ -310,9 +325,19 @@ export const openapi = {
             name,
             schema: { type: "integer" },
           })),
+          {
+            in: "query",
+            name: "member",
+            schema: { type: "string", enum: ["true", "false"] },
+            description: "true = hanya member, false = hanya pelanggan biasa",
+          },
         ],
       }),
-      post: op("Tambah pelanggan tanpa akun login", ref("Customer"), { input: "CustomerInput" }),
+      post: op("Tambah pelanggan tanpa akun login", ref("SavedCustomer"), {
+        input: "CustomerInput",
+        description:
+          "`member: true` menandai member mulai hari ini. Bila tanggal lahir diisi dan ultah tahun ini sudah lewat, voucher ulang tahun langsung terbit (`grantedVoucher`).",
+      }),
     },
     "/api/v1/customers/segments": {
       get: op("Segmen RFM per member", object, {
@@ -323,9 +348,35 @@ export const openapi = {
     },
     "/api/v1/customers/{id}": {
       get: op("Profil pelanggan", ref("Customer"), { parameters: [pathId] }),
-      patch: op("Ubah profil pelanggan", ref("Customer"), {
+      patch: op("Ubah profil pelanggan", ref("SavedCustomer"), {
         input: "CustomerPatch",
         parameters: [pathId],
+        description:
+          "Tanggal lahir yang sudah terisi hanya bisa diubah/dihapus setahun sekali (koreksi di hari yang sama boleh); selain itu 409. Mengisi dari kosong selalu boleh, dan untuk member yang ultah tahun ini sudah lewat langsung menerbitkan voucher ulang tahun (`grantedVoucher`).",
+      }),
+    },
+    "/api/v1/customers/{id}/membership": {
+      post: op("Jadikan member mulai hari ini", ref("SavedCustomer"), {
+        parameters: [pathId],
+        description:
+          "Kirim body `{}`. 409 bila sudah member, 422 untuk Pelanggan Umum. Bila tanggal lahir terisi dan ultah tahun ini sudah lewat, voucher ulang tahun langsung terbit.",
+      }),
+      delete: op("Akhiri keanggotaan", ref("Customer"), {
+        parameters: [pathId],
+        description:
+          "Kirim body `{}`. Voucher yang sudah terbit tidak dicabut. 409 bila bukan member.",
+      }),
+    },
+    "/api/v1/customers/{id}/birthday-voucher": {
+      get: op("Status voucher ulang tahun member", object, {
+        parameters: [pathId],
+        description:
+          "`eligible` bila member berada di masa voucher (hari ultah s.d. +validityDays−1; tanpa tanggal lahir: ulang tahun keanggotaan mulai tahun kedua) dan voucher siklus itu belum terbit. `reason`: general | not-member | no-template | inactive-template | no-window. `voucher` = voucher aktif, atau voucher tahun ini. `next` = awal masa berikutnya. `birthDateLockedUntil` = kapan tanggal lahir boleh diubah lagi.",
+      }),
+      post: op("Terbitkan voucher ulang tahun di masa voucher", object, {
+        parameters: [pathId],
+        description:
+          "Kirim body `{}`. Maksimal satu per siklus tahunan; berlaku sampai akhir masa voucher. 409 di luar masa/sudah terbit/template nonaktif, 422 untuk Pelanggan Umum.",
       }),
     },
     "/api/v1/customers/{id}/treatments": {

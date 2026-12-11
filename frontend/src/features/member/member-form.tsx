@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { CircleAlert, LoaderCircle } from "lucide-react";
+import { CircleAlert, Lock, LoaderCircle, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { PhoneInput } from "@/components/phone-input";
 import { Button } from "@/components/ui/button";
@@ -16,17 +16,28 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { breakpoints, useMediaQuery } from "@/hooks/use-media-query";
 import { errorMessage } from "@/lib/errors";
+import { formatDate } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import { cn } from "@/lib/utils";
-import type { Customer } from "@/types/api";
+import { voucherLastDay } from "@/features/kasir/voucher";
+import type { Customer, SavedCustomer } from "@/types/api";
 import { findPhoneOwner, normalizePhone, saveCustomer, type CustomerInput } from "./api";
 import { todayJakarta } from "./birthday";
+import { birthDateLockedUntil, isMember } from "./membership";
+
+/** Kabari kasir bila voucher ulang tahun langsung terbit karena tanggal lahir/keanggotaan baru. */
+export function announceGrantedVoucher(saved: SavedCustomer) {
+  if (saved.grantedVoucher)
+    toast.success("Voucher ulang tahun langsung aktif", {
+      description: `Berlaku s/d ${formatDate(voucherLastDay(saved.grantedVoucher.expiresAt))}.`,
+    });
+}
 
 type Errors = Partial<Record<"name" | "phoneNumber" | "address" | "birthDate" | "consent", string>>;
 
 /**
- * Form tambah/edit member. Drawer kanan 440px di tablet/laptop, layar penuh di HP
- * (RESPONSIVE.md §2). Dipakai di halaman Member dan dari pemilih pelanggan di Kasir.
+ * Form tambah/edit pelanggan. Drawer kanan 440px di tablet/laptop, layar penuh di HP
+ * (RESPONSIVE.md §2). Dipakai di halaman Pelanggan dan dari pemilih pelanggan di Kasir.
  */
 export function MemberFormSheet({
   open,
@@ -55,12 +66,10 @@ export function MemberFormSheet({
       >
         <SheetHeader className="border-b px-5 py-4">
           <SheetTitle className="text-lg">
-            {editing ? "Edit Data Member" : "Tambah Member Baru"}
+            {editing ? "Edit Data Pelanggan" : "Tambah Pelanggan Baru"}
           </SheetTitle>
           <SheetDescription>
-            {editing
-              ? customer.name
-              : "Data member untuk riwayat kunjungan dan voucher ulang tahun."}
+            {editing ? customer.name : "Data pelanggan untuk riwayat kunjungan."}
           </SheetDescription>
         </SheetHeader>
         {open && (
@@ -93,11 +102,15 @@ function MemberForm({
   const [address, setAddress] = useState(customer?.address ?? "");
   const [birthDate, setBirthDate] = useState(customer?.birthDate ?? "");
   const [consent, setConsent] = useState(!!customer);
+  const [member, setMember] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [duplicate, setDuplicate] = useState<Customer | null>(null);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const today = todayJakarta();
+  const lockedUntil = customer ? birthDateLockedUntil(customer, today) : null;
+  const memberAfterSave = customer ? isMember(customer) : member;
+  const birthChanged = birthDate !== (customer?.birthDate ?? "");
 
   function validate(): Errors {
     const next: Errors = {};
@@ -105,7 +118,7 @@ function MemberForm({
     if (!name.trim()) next.name = "Isi nama lengkap.";
     if (!digits) next.phoneNumber = "Isi no. HP / WhatsApp.";
     else if (digits.length < 9 || digits.length > 15) next.phoneNumber = "No. HP harus 9–15 digit.";
-    if (!address.trim()) next.address = "Isi alamat (wajib untuk data member).";
+    if (!address.trim()) next.address = "Isi alamat (wajib untuk data pelanggan).";
     if (birthDate && birthDate > today) next.birthDate = "Tanggal lahir tidak boleh di masa depan.";
     if (!customer && !consent) next.consent = "Minta persetujuan pelanggan terlebih dahulu.";
     return next;
@@ -131,12 +144,20 @@ function MemberForm({
         address: address.trim(),
         phoneNumber: normalizePhone(phone),
         birthDate: birthDate || null,
+        ...(customer ? {} : { member }),
       };
       const saved = await saveCustomer(input, customer?.id);
-      toast.success(customer ? "Data member diperbarui" : "Member berhasil ditambahkan");
+      toast.success(
+        customer
+          ? "Data pelanggan diperbarui"
+          : member
+            ? "Member baru berhasil ditambahkan"
+            : "Pelanggan berhasil ditambahkan",
+      );
+      announceGrantedVoucher(saved);
       onSaved(saved);
     } catch (caught) {
-      setFailure(errorMessage(caught, "Member gagal disimpan. Silakan coba lagi."));
+      setFailure(errorMessage(caught, "Data pelanggan gagal disimpan. Silakan coba lagi."));
     } finally {
       setSaving(false);
     }
@@ -209,15 +230,56 @@ function MemberForm({
             type="date"
             max={today}
             value={birthDate}
+            disabled={!!lockedUntil}
             onChange={(event) => setBirthDate(event.target.value)}
             aria-invalid={!!errors.birthDate || undefined}
             aria-describedby="member-birth-help"
           />
-          <p id="member-birth-help" className="text-sm text-muted-foreground">
-            Opsional, untuk voucher ulang tahun.
-          </p>
+          {lockedUntil ? (
+            <p
+              id="member-birth-help"
+              className="flex items-start gap-1.5 text-sm text-muted-foreground"
+            >
+              <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+              Tanggal lahir hanya bisa diubah setahun sekali. Bisa diubah lagi mulai{" "}
+              {formatDate(lockedUntil)}.
+            </p>
+          ) : (
+            <p id="member-birth-help" className="text-sm text-muted-foreground">
+              Opsional, tapi sangat disarankan untuk voucher ulang tahun member.
+              {birthDate &&
+                birthChanged &&
+                " Periksa lagi: setelah hari ini hanya bisa diubah setahun sekali."}
+            </p>
+          )}
+          {!birthDate && (
+            <p className="flex items-start gap-2 rounded-md bg-tone-amber-soft px-3 py-2 text-sm">
+              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+              <span>
+                Tanpa tanggal lahir, {memberAfterSave ? "member ini" : "member"} tidak dapat voucher
+                ulang tahun di hari ultahnya. Voucher baru diberikan setahun setelah jadi member.
+              </span>
+            </p>
+          )}
           {fieldError("birthDate", "member-birth-error")}
         </div>
+
+        {!customer && (
+          <label className="flex cursor-pointer items-start gap-3 rounded-md border bg-card px-4 py-3">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-5 shrink-0 accent-primary"
+              checked={member}
+              onChange={(event) => setMember(event.target.checked)}
+            />
+            <span className="text-sm">
+              <span className="block font-medium">Daftarkan sebagai member</span>
+              <span className="text-muted-foreground">
+                Member mulai hari ini dan berhak voucher ulang tahun.
+              </span>
+            </span>
+          </label>
+        )}
 
         {!customer && (
           <div className="space-y-2">
@@ -230,7 +292,7 @@ function MemberForm({
                 aria-invalid={!!errors.consent || undefined}
               />
               <span className="text-sm">
-                Pelanggan setuju datanya disimpan untuk keperluan member dan promo.
+                Pelanggan setuju datanya disimpan untuk riwayat kunjungan dan promo.
               </span>
             </label>
             {fieldError("consent", "member-consent-error")}
@@ -260,8 +322,10 @@ function MemberForm({
             </>
           ) : customer ? (
             "Simpan Perubahan"
-          ) : (
+          ) : member ? (
             "Simpan Member"
+          ) : (
+            "Simpan Pelanggan"
           )}
         </Button>
       </div>

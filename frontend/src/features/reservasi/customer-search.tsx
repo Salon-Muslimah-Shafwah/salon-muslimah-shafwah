@@ -286,7 +286,7 @@ function NewCustomer({
         <span className="text-sm font-medium">Pelanggan baru</span>
         <Button type="button" variant="link" className="h-11 px-0 md:h-10" onClick={onBack}>
           <Search />
-          Cari member
+          Cari pelanggan
         </Button>
       </div>
       <div className="space-y-2">

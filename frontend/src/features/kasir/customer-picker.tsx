@@ -22,11 +22,12 @@ import { UserAvatar } from "@/components/user-avatar";
 import { errorMessage } from "@/lib/errors";
 import { formatDate, maskPhone } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { isMember } from "@/features/member/membership";
 import type { Customer } from "@/types/api";
 import { isGeneralCustomer as isGeneral, searchCustomers } from "./api";
 
 function customerMeta(customer: Customer) {
-  if (isGeneral(customer)) return "Tidak dicatat sebagai member";
+  if (isGeneral(customer)) return "Tamu tanpa data pelanggan";
   const visits = `${customer.totalVisitCount} kunjungan`;
   return customer.totalVisitCount > 0
     ? `${maskPhone(customer.phoneNumber)} · ${visits} · terakhir ${formatDate(customer.lastVisitDate)}`
@@ -53,8 +54,9 @@ function GeneralIcon({ className }: { className?: string }) {
 }
 
 /**
- * Pemilih pelanggan Kasir. "Tanpa member" (baris Pelanggan Umum) selalu tersedia di atas daftar,
- * untuk pelanggan yang tidak mau dibuatkan member; tombol di samping mengembalikannya dengan cepat.
+ * Pemilih pelanggan Kasir. "Pelanggan Umum" selalu tersedia di atas daftar, untuk tamu yang
+ * tidak mau dicatat datanya; tombol di samping mengembalikannya dengan cepat.
+ * Badge "Member" hanya untuk pelanggan yang sudah ditandai member.
  */
 export function CustomerPicker({
   value,
@@ -69,9 +71,9 @@ export function CustomerPicker({
   onChange: (customer: Customer) => void;
   /** Baris Pelanggan Umum: `undefined` selama dimuat, `null` bila belum ada di data. */
   general: Customer | null | undefined;
-  /** Pilih tanpa member; membuat baris Pelanggan Umum bila belum ada. */
+  /** Pilih Pelanggan Umum; membuat barisnya bila belum ada. */
   onChooseGeneral: () => void;
-  /** Buka form tambah member (nama/no. HP dari pencarian tidak dibawa). */
+  /** Buka form tambah pelanggan (nama/no. HP dari pencarian tidak dibawa). */
   onCreateNew?: () => void;
   invalid?: boolean;
   className?: string;
@@ -133,12 +135,14 @@ export function CustomerPicker({
                     <span className="truncate font-semibold">{value.name}</span>
                     {generalSelected ? (
                       <Badge variant="secondary" className="shrink-0">
-                        Tanpa member
+                        Umum
                       </Badge>
                     ) : (
-                      <Badge variant="success" className="shrink-0">
-                        Member
-                      </Badge>
+                      isMember(value) && (
+                        <Badge variant="success" className="shrink-0">
+                          Member
+                        </Badge>
+                      )
                     )}
                   </span>
                   <span className="mt-0.5 block truncate text-xs text-muted-foreground">
@@ -174,11 +178,9 @@ export function CustomerPicker({
                 >
                   <GeneralIcon className="size-8" />
                   <span className="min-w-0 flex-1 leading-tight">
-                    <span className="block truncate font-medium">Tanpa member</span>
+                    <span className="block truncate font-medium">Pelanggan Umum</span>
                     <span className="block truncate text-xs text-muted-foreground">
-                      {general === undefined
-                        ? "Memuat…"
-                        : "Pelanggan Umum · tanpa no. HP dan riwayat"}
+                      {general === undefined ? "Memuat…" : "Tamu tanpa no. HP dan riwayat"}
                     </span>
                   </span>
                   {generalSelected && (
@@ -201,12 +203,12 @@ export function CustomerPicker({
               )}
               {search.status === "success" && members.length === 0 && (
                 <p className="border-t px-3 py-5 text-center text-sm text-muted-foreground">
-                  {query.trim() ? "Member tidak ditemukan." : "Belum ada member."}
+                  {query.trim() ? "Pelanggan tidak ditemukan." : "Belum ada pelanggan."}
                 </p>
               )}
               {members.length > 0 && (
                 <>
-                  <CommandGroup heading="Member" className="border-t">
+                  <CommandGroup heading="Pelanggan" className="border-t">
                     {members.map((customer) => (
                       <CommandItem
                         key={customer.id}
@@ -215,8 +217,15 @@ export function CustomerPicker({
                         className="gap-3 py-2"
                       >
                         <UserAvatar name={customer.name} size="sm" />
-                        <span className="min-w-0 leading-tight">
-                          <span className="block truncate font-medium">{customer.name}</span>
+                        <span className="min-w-0 flex-1 leading-tight">
+                          <span className="flex items-center gap-2">
+                            <span className="truncate font-medium">{customer.name}</span>
+                            {isMember(customer) && (
+                              <Badge variant="success" className="shrink-0">
+                                Member
+                              </Badge>
+                            )}
+                          </span>
                           <span className="block truncate text-xs text-muted-foreground">
                             {customerMeta(customer)}
                           </span>
@@ -238,7 +247,7 @@ export function CustomerPicker({
                   }}
                 >
                   <UserPlus className="size-4" aria-hidden />
-                  Tambah member baru
+                  Tambah pelanggan baru
                 </button>
               </div>
             )}
@@ -250,8 +259,8 @@ export function CustomerPicker({
           variant="outline"
           size={null}
           className="w-14 shrink-0 self-stretch rounded-xl [&_svg:not([class*='size-'])]:size-5"
-          aria-label="Ganti ke tanpa member"
-          title="Ganti ke tanpa member"
+          aria-label="Ganti ke Pelanggan Umum"
+          title="Ganti ke Pelanggan Umum"
           onClick={chooseGeneral}
         >
           <UserRoundX />
