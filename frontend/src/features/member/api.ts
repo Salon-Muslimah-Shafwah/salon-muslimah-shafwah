@@ -9,6 +9,8 @@ import type {
   CustomerSegments,
   Id,
   MemberVoucher,
+  MembershipFilter,
+  MembershipSettings,
   Page,
   SavedCustomer,
   TreatmentHistoryItem,
@@ -30,7 +32,7 @@ export interface CustomerInput {
 }
 
 export async function listCustomers(
-  params: { q?: string; page: number; member?: boolean },
+  params: { q?: string; page: number; membership?: MembershipFilter },
   signal?: AbortSignal,
 ) {
   const { data } = await api.get<Page<Customer>>("/customers", {
@@ -38,23 +40,41 @@ export async function listCustomers(
       q: (params.q && phoneSearchTerm(params.q)) || undefined,
       page: params.page,
       limit: MEMBER_PAGE_SIZE,
-      member: params.member === undefined ? undefined : String(params.member),
+      membership: params.membership,
     },
     signal,
   });
   return data;
 }
 
-/** Jumlah member (pelanggan yang sudah ditandai member). */
-export async function countMembers(signal?: AbortSignal) {
+/** Jumlah pelanggan per status keanggotaan hari ini (default: member yang masih berlaku). */
+export async function countMembers(signal?: AbortSignal, membership: MembershipFilter = "active") {
   const { data } = await api.get<Page<Customer>>("/customers", {
-    params: { member: "true", limit: 1 },
+    params: { membership, limit: 1 },
     signal,
   });
   return data.total;
 }
 
-/** Tandai member mulai hari ini; voucher ultah bisa langsung terbit. */
+export async function membershipSettings(signal?: AbortSignal) {
+  const { data } = await api.get<MembershipSettings>("/membership/settings", { signal });
+  return data;
+}
+
+export async function saveMembershipSettings(input: MembershipSettings) {
+  const { data } = await api.patch<MembershipSettings>("/membership/settings", input);
+  return data;
+}
+
+/** Perpanjang member yang masih berlaku; `currentUntil` mencegah perpanjangan ganda. */
+export async function renewMembership(id: Id, currentUntil: string) {
+  const { data } = await api.post<Customer>(`/customers/${id}/membership/renew`, {
+    currentUntil,
+  });
+  return data;
+}
+
+/** Jadikan member (atau mulai lagi setelah berakhir) mulai hari ini; voucher ultah bisa langsung terbit. */
 export async function startMembership(id: Id) {
   const { data } = await api.post<SavedCustomer>(`/customers/${id}/membership`, {});
   return data;

@@ -234,8 +234,19 @@ export const customerFiltersSchema = pageSchema
       .enum(["true", "false"])
       .transform((v) => v === "true")
       .optional(),
+    membership: z.enum(["active", "expiring", "expired", "none"]).optional(),
   })
   .refine((v) => !v.birthdayDay || !!v.birthdayMonth, "Pilih bulan ulang tahun.");
+export const membershipRenewSchema = z.strictObject({
+  currentUntil: day.describe("Tanggal berakhir yang terlihat di layar; beda dengan data = 409"),
+});
+export const membershipSettingsSchema = z.strictObject({
+  periodMonths: z
+    .number("Isi lama masa member.")
+    .int("Lama masa member harus bilangan bulat.")
+    .min(1, "Lama masa member minimal 1 bulan.")
+    .max(36, "Lama masa member maksimal 36 bulan."),
+});
 export const historySchema = pageSchema
   .omit({ q: true })
   .extend({ from: day.optional(), to: day.optional() })

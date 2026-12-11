@@ -349,6 +349,8 @@ model Customer {
   birthDate          DateTime?             @map("birth_date") @db.Date
   /// Tanggal mulai jadi member (WIB); NULL = pelanggan biasa.
   memberSince        DateTime?             @map("member_since") @db.Date
+  /// Hari terakhir masih member (inklusif, WIB); terisi bila member_since terisi.
+  memberUntil        DateTime?             @map("member_until") @db.Date
   /// Terakhir tanggal lahir diisi/diubah (jam dinding WIB); dipakai untuk kunci 1 tahun.
   birthDateChangedAt DateTime?             @map("birth_date_changed_at") @db.Timestamp(6)
   transactions       CustomerTransaction[]
@@ -506,6 +508,15 @@ model Appointment {
   @@index([visitDate, visitTime], map: "appointment_visit_idx")
   @@index([phoneNumber, status], map: "appointment_phone_status_idx")
   @@map("appointment")
+}
+
+/// Pengaturan keanggotaan, satu baris (id = 1).
+model MembershipSetting {
+  id           Int      @id @default(1)
+  periodMonths Int      @default(12) @map("period_months")
+  updatedAt    DateTime @default(dbgenerated("(now() AT TIME ZONE 'Asia/Jakarta'::text)")) @map("updated_at") @db.Timestamp(3)
+
+  @@map("membership_setting")
 }
 
 model AppointmentItem {

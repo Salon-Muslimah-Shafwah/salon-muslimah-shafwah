@@ -85,7 +85,7 @@ export function whatsappNumber(phone: string) {
 }
 
 /** Nama sapaan: kata pertama, tanpa gelar umum. */
-function callName(name: string) {
+export function callName(name: string) {
   const words = name.trim().split(/\s+/);
   const first = /^(ibu|bu|hj\.?|hajjah)$/i.test(words[0] ?? "") ? words[1] : words[0];
   return first ?? name.trim();

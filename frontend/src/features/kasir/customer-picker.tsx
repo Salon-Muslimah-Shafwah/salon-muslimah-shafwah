@@ -22,7 +22,8 @@ import { UserAvatar } from "@/components/user-avatar";
 import { errorMessage } from "@/lib/errors";
 import { formatDate, maskPhone } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { isMember } from "@/features/member/membership";
+import { todayJakarta } from "@/features/member/birthday";
+import { MembershipBadge } from "@/features/member/membership-badge";
 import type { Customer } from "@/types/api";
 import { isGeneralCustomer as isGeneral, searchCustomers } from "./api";
 
@@ -56,7 +57,7 @@ function GeneralIcon({ className }: { className?: string }) {
 /**
  * Pemilih pelanggan Kasir. "Pelanggan Umum" selalu tersedia di atas daftar, untuk tamu yang
  * tidak mau dicatat datanya; tombol di samping mengembalikannya dengan cepat.
- * Badge "Member" hanya untuk pelanggan yang sudah ditandai member.
+ * Badge status member (Member / n hari lagi / berakhir) hanya untuk pelanggan yang pernah jadi member.
  */
 export function CustomerPicker({
   value,
@@ -138,11 +139,12 @@ export function CustomerPicker({
                         Umum
                       </Badge>
                     ) : (
-                      isMember(value) && (
-                        <Badge variant="success" className="shrink-0">
-                          Member
-                        </Badge>
-                      )
+                      <MembershipBadge
+                        customer={value}
+                        today={todayJakarta()}
+                        compact
+                        className="shrink-0"
+                      />
                     )}
                   </span>
                   <span className="mt-0.5 block truncate text-xs text-muted-foreground">
@@ -220,11 +222,11 @@ export function CustomerPicker({
                         <span className="min-w-0 flex-1 leading-tight">
                           <span className="flex items-center gap-2">
                             <span className="truncate font-medium">{customer.name}</span>
-                            {isMember(customer) && (
-                              <Badge variant="success" className="shrink-0">
-                                Member
-                              </Badge>
-                            )}
+                            <MembershipBadge
+                              customer={customer}
+                              today={todayJakarta()}
+                              className="shrink-0"
+                            />
                           </span>
                           <span className="block truncate text-xs text-muted-foreground">
                             {customerMeta(customer)}

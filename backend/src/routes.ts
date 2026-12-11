@@ -19,9 +19,11 @@ import {
   createCustomer,
   updateCustomer,
   startMembership,
+  renewMembership,
   endMembership,
   treatmentHistory,
 } from "./services/customers.js";
+import { getMembershipSettings, updateMembershipSettings } from "./services/membership.js";
 import { birthdayVoucherStatus, issueBirthdayVoucher } from "./services/birthday-voucher.js";
 import { customerSegments } from "./services/segments.js";
 import { listSales, getSale, createSale } from "./services/sales.js";
@@ -155,6 +157,22 @@ api.patch(
 api.post(
   "/customers/:id/membership",
   route(async (r) => startMembership(await requireActor(r), resourceId(r))),
+);
+api.post(
+  "/customers/:id/membership/renew",
+  route(async (r) =>
+    renewMembership(await requireActor(r), resourceId(r), input(r, v.membershipRenewSchema)),
+  ),
+);
+api.get(
+  "/membership/settings",
+  route(async (r) => getMembershipSettings(await requireActor(r))),
+);
+api.patch(
+  "/membership/settings",
+  route(async (r) =>
+    updateMembershipSettings(await requireActor(r), input(r, v.membershipSettingsSchema)),
+  ),
 );
 api.delete(
   "/customers/:id/membership",

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { CalendarCheck, Cake, CircleAlert, LoaderCircle } from "lucide-react";
+import { CalendarCheck, CalendarClock, Cake, CircleAlert, LoaderCircle } from "lucide-react";
 import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,8 @@ import { useAdmin } from "@/features/auth/session";
 import { birthdayVoucherStatus, getCustomer } from "@/features/member/api";
 import { birthdayOffset, birthdayRelative, todayJakarta } from "@/features/member/birthday";
 import { MemberFormSheet } from "@/features/member/member-form";
-import { isMember, offersBirthdayVoucher } from "@/features/member/membership";
+import { isMember, membershipStatus, offersBirthdayVoucher } from "@/features/member/membership";
+import { MembershipDialog } from "@/features/member/membership-dialog";
 import {
   cartLinesFor,
   isOpen,
@@ -69,6 +70,7 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
   const [generalCustomer, setGeneralCustomer] = useState<Customer | null | undefined>(undefined);
   const [birthdayOpen, setBirthdayOpen] = useState(false);
   const [memberFormOpen, setMemberFormOpen] = useState(false);
+  const [renewOpen, setRenewOpen] = useState(false);
   const admin = useAdmin();
   const tablet = useMediaQuery(breakpoints.md);
   const location = useLocation();
@@ -82,10 +84,18 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
     return map;
   }, [cart.lines]);
   const { total } = cartTotals(cart);
-  // Voucher ulang tahun hanya untuk member; aturan masa voucher dihitung server.
+  // Voucher ulang tahun untuk member (yang sudah berakhir hanya bisa memakai voucher yang sudah
+  // terbit); aturan masa voucher dan keanggotaan dihitung server.
   const memberCustomer =
     cart.customer && !isGeneralCustomer(cart.customer) && isMember(cart.customer)
       ? cart.customer
+      : null;
+  const membership = memberCustomer ? membershipStatus(memberCustomer, today) : null;
+  const renewal =
+    memberCustomer &&
+    membership &&
+    (membership.state === "expiring" || membership.state === "expired")
+      ? { customer: memberCustomer, expired: membership.state === "expired" }
       : null;
   const [birthdayVersion, setBirthdayVersion] = useState(0);
   const birthday = useRequest(`ultah-${memberCustomer?.id ?? "-"}-${birthdayVersion}`, (signal) =>
@@ -263,6 +273,36 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
           </Button>
         </div>
       )}
+      {renewal && membership && (
+        <div
+          className={
+            renewal.expired
+              ? "flex shrink-0 items-center gap-3 border-b bg-muted px-4 py-2 text-sm md:px-6"
+              : "flex shrink-0 items-center gap-3 border-b bg-tone-amber-soft px-4 py-2 text-sm md:px-6"
+          }
+        >
+          <CalendarClock
+            className={renewal.expired ? "size-4 shrink-0" : "size-4 shrink-0 text-warning"}
+            aria-hidden
+          />
+          <p className="min-w-0 flex-1">
+            <span className="font-medium">Keanggotaan {renewal.customer.name.split(/\s+/)[0]}</span>{" "}
+            {renewal.expired
+              ? "sudah berakhir"
+              : membership.daysLeft === 0
+                ? "berakhir hari ini"
+                : `berakhir ${membership.daysLeft} hari lagi`}
+            <span className="hidden text-muted-foreground sm:inline">
+              {renewal.expired
+                ? ` pada ${formatDate(renewal.customer.memberUntil!)} · benefit member tidak berlaku`
+                : ` (${formatDate(renewal.customer.memberUntil!)}) · tawarkan perpanjangan`}
+            </span>
+          </p>
+          <Button variant="outline" className="h-10 md:h-9" onClick={() => setRenewOpen(true)}>
+            Perpanjang
+          </Button>
+        </div>
+      )}
       {birthdayCustomer && birthdayStatus && (
         <div className="flex shrink-0 items-center gap-3 border-b bg-brand-pink-soft px-4 py-2 text-sm md:px-6">
           <Cake className="size-4 shrink-0 text-brand-pink-hover" aria-hidden />
@@ -320,6 +360,17 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
         </SheetContent>
       </Sheet>
 
+      {renewal && (
+        <MembershipDialog
+          customer={renewal.customer}
+          open={renewOpen}
+          onOpenChange={setRenewOpen}
+          onSaved={(customer) => {
+            dispatch({ type: "setCustomer", customer });
+            setBirthdayVersion((value) => value + 1);
+          }}
+        />
+      )}
       <BirthdayModal
         open={birthdayOpen}
         customer={birthdayCustomer}

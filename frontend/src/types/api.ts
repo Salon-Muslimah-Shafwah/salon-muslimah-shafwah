@@ -59,6 +59,8 @@ export interface Customer {
   birthDate: string | null;
   /** Tanggal mulai member (YYYY-MM-DD); null = pelanggan biasa. */
   memberSince: string | null;
+  /** Hari terakhir masih member (inklusif, YYYY-MM-DD); sehari setelahnya berakhir otomatis. */
+  memberUntil: string | null;
   /** Terakhir tanggal lahir diisi/diubah; tanggal lahir terkunci setahun sesudahnya. */
   birthDateChangedAt: string | null;
   lastVisitDate: string;
@@ -72,12 +74,29 @@ export interface SavedCustomer extends Customer {
 }
 
 export type BirthdayVoucherReason =
-  "general" | "not-member" | "no-template" | "inactive-template" | "no-window";
+  "general" | "not-member" | "member-expired" | "no-template" | "inactive-template" | "no-window";
+
+export type MembershipState = "none" | "active" | "expiring" | "expired";
+/** Status keanggotaan hari ini; `daysLeft` 0 = berakhir hari ini. */
+export interface MembershipStatus {
+  state: MembershipState;
+  daysLeft: number | null;
+}
+/** Filter daftar pelanggan; `active` termasuk yang segera berakhir. */
+export type MembershipFilter = "active" | "expiring" | "expired" | "none";
+
+export interface MembershipSettings {
+  /** Lama masa member untuk pendaftaran dan perpanjangan berikutnya. */
+  periodMonths: number;
+}
 
 /** GET /customers/:id/birthday-voucher. */
 export interface BirthdayVoucherStatus {
+  /** Keanggotaan masih berlaku hari ini (aktif atau segera berakhir). */
   member: boolean;
   memberSince: string | null;
+  memberUntil: string | null;
+  membership: MembershipStatus;
   birthDate: string | null;
   /** Dasar masa voucher: hari ultah, atau ulang tahun keanggotaan bila tanggal lahir kosong. */
   basis: "birthday" | "anniversary" | null;

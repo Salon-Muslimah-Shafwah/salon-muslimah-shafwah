@@ -140,9 +140,15 @@ export function jsonValue(this: Record<string, unknown>, key: string, value: unk
   if (original instanceof Date) {
     const iso = original.toISOString();
     if (
-      ["birthDate", "memberSince", "payDate", "nextDueDate", "startDate", "endDate"].includes(
-        key,
-      ) ||
+      [
+        "birthDate",
+        "memberSince",
+        "memberUntil",
+        "payDate",
+        "nextDueDate",
+        "startDate",
+        "endDate",
+      ].includes(key) ||
       (key === "date" && !("actualPrice" in this))
     )
       return iso.slice(0, 10);
