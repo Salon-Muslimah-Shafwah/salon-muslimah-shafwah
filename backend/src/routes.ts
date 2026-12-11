@@ -56,6 +56,7 @@ import {
   setAppointmentStatus,
 } from "./services/appointments.js";
 import { createClosing, getClosingDay, updateClosing } from "./services/cash-closing.js";
+import { askChatbot, chatbotStatus } from "./services/chatbot.js";
 import { rateLimit } from "./rate-limit.js";
 
 export const api = Router();
@@ -200,6 +201,18 @@ api.post(
     // Dihitung sebelum validasi supaya kiriman tidak valid pun ikut dibatasi.
     await rateLimit(`appointment:${r.ip ?? "unknown"}`, 10);
     return createPublicAppointment(input(r, v.publicAppointmentSchema));
+  }),
+);
+// Chatbot di halaman publik: diteruskan ke layanan chatbot-salon, token chatbot tetap di server.
+api.get(
+  "/public/chat",
+  route(() => chatbotStatus()),
+);
+api.post(
+  "/public/chat",
+  route(async (r) => {
+    await rateLimit(`chat:${r.ip ?? "unknown"}`, 30);
+    return askChatbot(input(r, v.publicChatSchema).message);
   }),
 );
 api.get(

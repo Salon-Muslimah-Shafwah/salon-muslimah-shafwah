@@ -555,6 +555,13 @@ export interface AppointmentInput {
 }
 
 /** Ringkasan yang dikembalikan ke pelanggan setelah mengirim formulir publik. */
+/** Jawaban chatbot publik (`POST /public/chat`). */
+export interface ChatReply {
+  answer: string;
+  /** Chatbot menawarkan reservasi; arahkan ke formulir /janji-temu. */
+  reservation: boolean;
+}
+
 export interface AppointmentReceipt {
   code: string;
   customerName: string;

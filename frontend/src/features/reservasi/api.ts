@@ -6,12 +6,24 @@ import type {
   AppointmentInput,
   AppointmentOptions,
   AppointmentReceipt,
+  ChatReply,
   Id,
 } from "@/types/api";
 import { isGeneralCustomer, searchCustomers } from "@/features/kasir/api";
 import { normalizePhone, type StaffSource } from "./appointment";
 
 /** Menu, paket, stylist dan slot untuk formulir (endpoint publik, juga dipakai kasir). */
+/** Status chatbot publik; widget disembunyikan bila belum diatur di server. */
+export async function chatStatus(signal?: AbortSignal) {
+  const { data } = await api.get<{ enabled: boolean }>("/public/chat", { signal });
+  return data;
+}
+
+export async function askChat(message: string) {
+  const { data } = await api.post<ChatReply>("/public/chat", { message });
+  return data;
+}
+
 export async function loadOptions(signal?: AbortSignal) {
   const { data } = await api.get<AppointmentOptions>("/public/appointment-options", { signal });
   return data;

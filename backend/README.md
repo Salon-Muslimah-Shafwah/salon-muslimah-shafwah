@@ -21,6 +21,7 @@ API Express berada pada `/api/v1`. Instalasi, migrasi dan pembuatan **satu admin
 | `GET/POST /sales`, `GET /sales/{id}`                           | Transaksi kasir dan item pekerjaan                              |
 | `GET/POST /staff`, `PATCH /staff/{id}`                         | Staf/kapster, tanpa akun login                                  |
 | `GET /public/appointment-options`, `POST /public/appointments` | Formulir reservasi publik (tanpa login)                         |
+| `GET/POST /public/chat`                                        | Chatbot salon di halaman publik (diteruskan ke chatbot-salon)   |
 | `GET/POST /appointments`, `GET /appointments/{id}`             | Daftar reservasi per tanggal dan pencatatan oleh kasir          |
 | `GET /appointments/calendar?month=`                            | Jumlah reservasi per hari dalam sebulan                         |
 | `PATCH /appointments/{id}/status`                              | Konfirmasi atau batalkan reservasi (alasan wajib)               |
@@ -101,6 +102,15 @@ Tabel baru `appointment` dan `appointment_item` (migrasi `202612040001_appointme
 - Nomor dinormalisasi ke `08…`. Bila tepat satu pelanggan memakai nomor yang sama (format apa pun), `customer_id` ditautkan.
 - Respons hanya ringkasan (kode, nama, tanggal, jam, judul layanan, nama stylist). Status member dan id internal tidak dikirim balik.
 - `GET /public/appointment-options` memberi kategori, menu dan paket aktif (tanpa tarif komisi), stylist aktif (id dan nama), slot, `today`, `now` dan `lastDate`.
+
+**Chatbot publik** (`/public/chat`, `src/services/chatbot.ts`). Jembatan ke layanan RAG repo `chatbot-salon`, supaya token chatbot tidak pernah sampai ke browser.
+
+- Diaktifkan dengan `CHATBOT_URL` (alamat layanan chatbot) dan `CHATBOT_TOKEN` (`API_ACCESS_TOKEN` milik chatbot). Bila salah satu kosong, `GET` mengembalikan `{ enabled: false }` dan `POST` 503.
+- `POST { message }` (1–1.000 karakter) diteruskan ke `POST {CHATBOT_URL}/api/chat` dengan Bearer token, batas waktu `CHATBOT_TIMEOUT_MS` (default 20 detik). Respons ke klien hanya `{ answer, reservation }`; sumber dokumen dan tautan WhatsApp dari chatbot tidak diteruskan. `reservation: true` bila chatbot menawarkan form reservasi, dan frontend mengarahkannya ke formulir `/janji-temu` (sumber `CHATBOT`).
+- Chatbot error, jawaban tidak dikenal, atau timeout → 502. Isi pesan pelanggan tidak dicatat di log.
+- Rate limit 30 pesan per IP per 15 menit, dihitung sebelum validasi.
+
+**Reverse proxy.** `TRUST_PROXY` (mis. `1`) diteruskan ke `app.set("trust proxy")`, supaya rate limit login, formulir publik dan chatbot memakai IP asli dari `X-Forwarded-For`. Biarkan kosong bila backend diakses langsung.
 
 **Batas penyalahgunaan.**
 

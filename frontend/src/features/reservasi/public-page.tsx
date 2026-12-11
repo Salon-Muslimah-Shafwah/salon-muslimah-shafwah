@@ -29,7 +29,8 @@ import {
   type AppointmentDraft,
   type DraftErrors,
 } from "./appointment";
-import { loadOptions, sendPublicAppointment } from "./api";
+import { chatStatus, loadOptions, sendPublicAppointment } from "./api";
+import { ChatInvite, ChatPanel } from "./chat-widget";
 import { ServicePicker } from "./service-picker";
 
 /** Tanggal yang ditawarkan sebagai chip (formulir menerima sampai `lastDate`). */
@@ -40,14 +41,31 @@ const chip =
 const chipOn = "border-primary bg-primary text-primary-foreground hover:border-primary";
 
 /**
- * Formulir reservasi publik (mockup 12) tanpa login. Chatbot menautkan ke `/janji-temu?sumber=chatbot`
- * supaya sumbernya tercatat "Chatbot" di daftar reservasi kasir.
+ * Formulir reservasi publik (mockup 12) tanpa login. Chatbot menautkan ke `/janji-temu?sumber=chatbot`,
+ * atau pelanggan menekan "Isi formulir reservasi" di panel Tanya Shafwah, supaya sumbernya tercatat
+ * "Chatbot" di daftar reservasi kasir.
  */
 export function PublicReservationPage() {
   const [params] = useSearchParams();
-  const source = params.get("sumber") === "chatbot" ? "CHATBOT" : "FORM";
+  const [source, setSource] = useState<"FORM" | "CHATBOT">(
+    params.get("sumber") === "chatbot" ? "CHATBOT" : "FORM",
+  );
   const options = useRequest("janji-temu", loadOptions);
+  const chat = useRequest("chat-status", chatStatus);
+  const chatEnabled = chat.state.status === "success" && chat.state.data.enabled;
+  const [chatOpen, setChatOpen] = useState(false);
   const [receipt, setReceipt] = useState<AppointmentReceipt | null>(null);
+
+  /** Dari panel chat ke formulir: sumber jadi Chatbot, lalu fokus ke kolom nama. */
+  function reserveFromChat() {
+    setSource("CHATBOT");
+    setChatOpen(false);
+    setReceipt(null);
+    window.setTimeout(() => {
+      document.getElementById("rsv-customerName")?.scrollIntoView({ block: "center" });
+      document.getElementById("rsv-name")?.focus({ preventScroll: true });
+    }, 300);
+  }
 
   useEffect(() => {
     const previous = document.title;
@@ -66,9 +84,17 @@ export function PublicReservationPage() {
       <header className="border-b bg-card">
         <div className="mx-auto flex h-16 max-w-[640px] items-center justify-between gap-3 px-4">
           <Wordmark />
-          <span className="rounded-full bg-brand-pink-soft px-3 py-1 text-xs font-medium text-brand-pink">
-            Khusus wanita
-          </span>
+          <div className="flex items-center gap-2">
+            {chatEnabled && (
+              <Button variant="outline" size="sm" onClick={() => setChatOpen(true)}>
+                <MessageCircle />
+                Tanya
+              </Button>
+            )}
+            <span className="rounded-full bg-brand-pink-soft px-3 py-1 text-xs font-medium text-brand-pink">
+              Khusus wanita
+            </span>
+          </div>
         </div>
       </header>
 
@@ -85,6 +111,7 @@ export function PublicReservationPage() {
                 Isi data di bawah, admin akan mengonfirmasi jadwal melalui WhatsApp.
               </p>
             </div>
+            {chatEnabled && <ChatInvite onOpen={() => setChatOpen(true)} />}
             {options.state.status === "loading" && <FormSkeleton />}
             {options.state.status === "error" && (
               <div className="flex flex-col items-center gap-3 rounded-2xl border bg-card p-8 text-center shadow-card">
@@ -99,6 +126,9 @@ export function PublicReservationPage() {
           </>
         )}
       </main>
+      {chatEnabled && (
+        <ChatPanel open={chatOpen} onOpenChange={setChatOpen} onReserve={reserveFromChat} />
+      )}
     </div>
   );
 }

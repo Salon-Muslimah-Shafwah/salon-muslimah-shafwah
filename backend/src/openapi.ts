@@ -151,6 +151,7 @@ const inputs = {
   VoucherTemplateInput: v.voucherTemplateSchema,
   IssueVoucherInput: v.issueVoucherSchema,
   PublicAppointmentInput: v.publicAppointmentSchema,
+  PublicChatInput: v.publicChatSchema,
   StaffAppointmentInput: v.staffAppointmentSchema,
   AppointmentStatusInput: v.appointmentStatusSchema,
   CashClosingInput: v.cashClosingSchema,
@@ -413,6 +414,19 @@ export const openapi = {
         public: true,
         description:
           "Tanpa login; tetap wajib JSON dan Origin yang diizinkan. Status NEW sampai kasir mengonfirmasi. Rate limit 10 kiriman per IP per 15 menit (429). Tanggal hari ini sampai +30 hari, jam salah satu slot dan belum lewat. Maksimal 3 reservasi aktif per nomor; tanggal+jam yang sama dari nomor yang sama ditolak (409). Respons hanya ringkasan: kode RSV, nama, tanggal, jam, status, nama stylist, judul layanan.",
+      }),
+    },
+    "/api/v1/public/chat": {
+      get: op("Status chatbot publik", object, {
+        public: true,
+        description:
+          "`{ enabled }`: true bila `CHATBOT_URL` dan `CHATBOT_TOKEN` diatur di server. Widget chat disembunyikan bila false.",
+      }),
+      post: op("Tanya chatbot salon", object, {
+        input: "PublicChatInput",
+        public: true,
+        description:
+          "Tanpa login; tetap wajib JSON dan Origin yang diizinkan. Pesan diteruskan ke `POST {CHATBOT_URL}/api/chat` (repo chatbot-salon) dengan Bearer `CHATBOT_TOKEN`, batas waktu `CHATBOT_TIMEOUT_MS` (default 20 detik). Respons `{ answer, reservation }`; `reservation` true bila chatbot menawarkan form reservasi, dan klien mengarahkannya ke formulir `/janji-temu`. 503 bila chatbot belum diatur, 502 bila chatbot gagal/timeout. Rate limit 30 pesan per IP per 15 menit (429).",
       }),
     },
     "/api/v1/appointments": {

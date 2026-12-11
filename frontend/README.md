@@ -200,7 +200,11 @@ Aturan bersama (label status/sumber, nomor WhatsApp, tanggal, pesan WhatsApp, is
 - **Formulir publik `/janji-temu`.** Di luar login dan AppShell, dimuat sebagai chunk terpisah. Mobile-first, lebar maksimal 640px di desktop.
   - Isian: nama, No. WhatsApp (prefiks +62, terformat `812-3456-7890` saat diketik, divalidasi saat keluar dari kolom), layanan (`ServicePicker`: cari, chip kategori, Paket, maksimal 10, ringkasan estimasi harga), 14 hari ke depan, slot jam (yang sudah lewat ditandai "Lewat"), stylist "Bebas" atau nama, catatan, dan persetujuan penggunaan data.
   - Setelah terkirim: kode `RSV-…` dengan badge "Menunggu konfirmasi" dan tombol "Buat reservasi lain".
-  - **Chatbot** cukup menaut ke `/janji-temu?sumber=chatbot`, sehingga sumbernya tercatat "Chatbot".
+  - **Chatbot** menaut ke `/janji-temu?sumber=chatbot`, sehingga sumbernya tercatat "Chatbot".
+  - **Tanya Shafwah** (`chat-widget.tsx`, logika murni di `chat.ts`). Muncul hanya bila `GET /public/chat` mengembalikan `enabled: true`: kartu "Ada pertanyaan dulu?" di atas formulir dan tombol "Tanya" di header.
+    - Panel kanan 420px di tablet/laptop, layar penuh di HP. Pesan dikirim ke `POST /public/chat`; jawaban ditampilkan sebagai teks biasa, tautan http(s) bisa diklik.
+    - Bila chatbot menawarkan reservasi, tombol **Isi formulir reservasi** menutup panel, mengubah sumber jadi Chatbot, lalu memfokuskan kolom nama.
+    - Galat (chatbot mati, 429) tampil sebagai gelembung merah; formulir tetap bisa dipakai.
 - **Daftar kasir `/reservasi`** (mockup 07). Tanggal disimpan di `?tanggal=`.
   - Navigasi tanggal (‹ ›, pemilih tanggal, "Hari ini") dan banner jumlah reservasi Baru yang menunggu.
   - Tab status Semua/Baru/Dikonfirmasi/Selesai/Dibatalkan dengan jumlah.
