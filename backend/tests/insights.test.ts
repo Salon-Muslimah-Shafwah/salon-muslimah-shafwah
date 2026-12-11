@@ -95,14 +95,39 @@ test("INS-05 hanya stylist paling timpang dan butuh minimal 3 stylist", () => {
   const staff = [
     { name: "Eli", omzet: 130 },
     { name: "Dhiza", omzet: 100 },
-    { name: "Prapti", omzet: 60 },
+    { name: "Ningsih", omzet: 60 },
     { name: "Yuni", omzet: 110 },
   ];
   const result = evaluateInsights(metrics({ staff })).items.filter((i) => i.id === "INS-05");
   assert.equal(result.length, 1);
-  assert.equal(result[0].headline, "Prapti 40% di bawah rata-rata");
-  assert.match(result[0].message, /Pastikan bukan karena cuti atau perannya\.$/);
+  assert.equal(result[0].headline, "Ningsih 40% di bawah rata-rata");
+  assert.match(result[0].message, /Pastikan bukan karena cuti atau jadwal\.$/);
   assert.ok(!ids(metrics({ staff: staff.slice(0, 2) })).includes("INS-05"));
+});
+
+test("INS-05 v1.3 tidak membandingkan pemilik (Prapti) dengan stylist", () => {
+  const staff = [
+    { name: "Eli", omzet: 100 },
+    { name: "Dhiza", omzet: 100 },
+    { name: "Yuni", omzet: 100 },
+    { name: " prapti ", omzet: 10 },
+  ];
+  // Tanpa pengecualian Prapti jauh di bawah rata-rata; dengan pengecualian tim rata, tidak ada insight.
+  assert.ok(!ids(metrics({ staff })).includes("INS-05"));
+  // Rata-rata dihitung tanpa Prapti: 150/130/80 → rata-rata 120, Yuni 33% di bawah.
+  const uneven = [
+    { name: "Eli", omzet: 150 },
+    { name: "Dhiza", omzet: 130 },
+    { name: "Yuni", omzet: 80 },
+    { name: "Prapti", omzet: 400 },
+  ];
+  const result = evaluateInsights(metrics({ staff: uneven })).items.filter(
+    (i) => i.id === "INS-05",
+  );
+  assert.equal(result.length, 1);
+  assert.equal(result[0].headline, "Yuni 33% di bawah rata-rata");
+  // Setelah Prapti dikeluarkan hanya tersisa 2 stylist: di bawah minimal 3.
+  assert.ok(!ids(metrics({ staff: [uneven[0], uneven[2], uneven[3]] })).includes("INS-05"));
 });
 
 test("INS-06 paket di bawah 5% item, INS-07 tunai minimal 60%", () => {
@@ -146,8 +171,8 @@ function segments(spec: Partial<Record<Segment, [count: number, spend: number]>>
   );
 }
 
-test("aturan v1.2 dimuat dan semua aturan berjalan kecuali INS-08 (menunggu forecast)", () => {
-  assert.equal((defaultInsightConfig as unknown as { versi: string }).versi, "1.2-draft");
+test("aturan v1.3 dimuat dan semua aturan berjalan kecuali INS-08 (menunggu forecast)", () => {
+  assert.equal((defaultInsightConfig as unknown as { versi: string }).versi, "1.3-draft");
   assert.deepEqual(
     defaultInsightConfig.aturan.map((r) => r.id).filter((id) => !implementedRules().includes(id)),
     ["INS-08"],

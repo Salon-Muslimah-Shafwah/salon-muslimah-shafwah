@@ -9,7 +9,7 @@ import { summarizeSegments, type SegmentSummary } from "./rfm.js";
 import { scoredMembers } from "./segments.js";
 
 /**
- * Smart Business Insight (SCRUM-30) berbasis aturan SCRUM-21 v1.2
+ * Smart Business Insight (SCRUM-30) berbasis aturan SCRUM-21 v1.3-draft
  * (`insights/aturan_insight.json`, ambang diubah di file itu, bukan di kode).
  * Aturan retensi (INS-10/13/14) memakai segmen RFM SCRUM-24 yang dihitung ulang dari DB (`rfm.ts`).
  * Ketika API insight tim AI siap, cukup ganti loader `insights()`; bentuk respons tetap.
@@ -101,6 +101,19 @@ function signed(value: number) {
 function num(rule: RuleConfig, key: string, fallback: number) {
   const value = rule.ambang[key];
   return typeof value === "number" ? value : fallback;
+}
+/** Nama dibandingkan tanpa spasi tepi dan tanpa membedakan huruf besar. */
+function nameKey(name: string) {
+  return name.trim().toLocaleLowerCase("id-ID");
+}
+/** Daftar nama di ambang (mis. `kecualikan_stylist`), siap dicocokkan dengan `nameKey`. */
+function nameSet(rule: RuleConfig, key: string) {
+  const value = rule.ambang[key];
+  return new Set(
+    Array.isArray(value)
+      ? value.filter((item): item is string => typeof item === "string").map(nameKey)
+      : [],
+  );
 }
 function dayOf(date: string) {
   return new Date(`${date}T00:00:00Z`);
@@ -206,7 +219,9 @@ const evaluators: Record<string, Evaluator> = {
         });
       }),
   "INS-05": (rule, m) => {
-    const active = m.staff.filter((s) => s.omzet > 0);
+    // v1.3: pemilik (Prapti) dikeluarkan dari perbandingan karena perannya berbeda.
+    const excluded = nameSet(rule, "kecualikan_stylist");
+    const active = m.staff.filter((s) => s.omzet > 0 && !excluded.has(nameKey(s.name)));
     if (active.length < num(rule, "min_stylist_aktif", 3)) return [];
     const mean = active.reduce((s, x) => s + x.omzet, 0) / active.length;
     return (
@@ -224,7 +239,7 @@ const evaluators: Record<string, Evaluator> = {
             "peringatan",
             `${s.name} ${persen}% ${side} rata-rata`,
             { stylist: s.name, persen, di_bawah_atas: side },
-            " Pastikan bukan karena cuti atau perannya.",
+            " Pastikan bukan karena cuti atau jadwal.",
           );
         })
     );
