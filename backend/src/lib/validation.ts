@@ -130,6 +130,15 @@ const appointment = {
   items: appointmentItems,
 };
 /** Formulir publik /janji-temu dan chatbot: jam harus salah satu slot. */
+/** Pertanyaan pelanggan ke chatbot di halaman publik. */
+export const publicChatSchema = z.strictObject({
+  message: z
+    .string("Tulis pertanyaan dulu.")
+    .trim()
+    .min(1, "Tulis pertanyaan dulu.")
+    .max(1000, "Pertanyaan maksimal 1.000 karakter."),
+});
+
 export const publicAppointmentSchema = z.strictObject({
   ...appointment,
   time: z.enum(APPOINTMENT_SLOTS, "Pilih jam yang tersedia."),

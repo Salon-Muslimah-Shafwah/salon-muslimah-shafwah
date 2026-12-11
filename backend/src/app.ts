@@ -10,6 +10,13 @@ export function createApp(origin = process.env.FRONTEND_URL ?? "http://localhost
   const allowedOrigin = new URL(origin).origin;
   const app = express();
   app.set("json replacer", jsonValue);
+  // Di belakang reverse proxy (Caddy di deploy/), IP asli dibaca dari X-Forwarded-For untuk rate limit.
+  const trustProxy = process.env.TRUST_PROXY?.trim();
+  if (trustProxy)
+    app.set(
+      "trust proxy",
+      trustProxy === "true" ? true : /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy,
+    );
   app.disable("x-powered-by");
   app.use(security(allowedOrigin, new URL(process.env.API_URL ?? "http://localhost:8080").origin));
   app.use(jsonBody);
