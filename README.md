@@ -56,6 +56,10 @@ ID `bigint` dikirim sebagai **string desimal**. Nominal berupa angka Rupiah hing
 
 API mencakup kategori, treatment dan paket; pelanggan dan riwayat treatment; staf; transaksi beserta voucher; payroll; pengeluaran, kategori keuangan, recurring expense, anggaran dan rekonsiliasi; laporan harian dan ekspor CSV. Lihat [panduan backend](backend/README.md) dan [catatan skema](docs/database-dictionary.md).
 
+## Deploy
+
+Seluruh aplikasi (database, backend, web, dan chatbot opsional) dijalankan dengan Docker Compose dari folder `deploy/`. Langkah pasang, backup, dan pindah ke server ada di [panduan deploy](deploy/README.md).
+
 ## Database yang sudah ada
 
 Migrasi `202610270003_pdf_operational_schema` menambahkan tabel operasional PDF, `admin`, `pos_session` dan `pos_audit`. Tabel dan migrasi aplikasi lama dipertahankan agar tidak menghapus data. API sekarang hanya membaca tabel operasional baru. Akun `User`, invoice `Sale`, reservasi, produk, poin dan membership lama tidak otomatis dipindahkan dan tidak dipakai oleh API baru.
@@ -86,4 +90,4 @@ DATABASE_URL='postgresql://user:password@localhost:5432/shafwah_test?schema=publ
 psql 'postgresql://user:password@localhost:5432/shafwah_test' -v ON_ERROR_STOP=1 -f backend/tests/database-integrity.sql
 ```
 
-Tes integrasi membuat fixture unik dan memperbarui **admin tunggal pada database uji**. Jangan gunakan database operasional. Tes SQL di-rollback. Gen AI, model prediktif, pencocokan bank otomatis dan deployment belum dikerjakan.
+Tes integrasi membuat fixture unik dan memperbarui **admin tunggal pada database uji**. Jangan gunakan database operasional. Tes SQL di-rollback. Model prediktif (forecast) dan pencocokan bank otomatis belum dikerjakan.

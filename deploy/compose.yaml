@@ -1,0 +1,131 @@
+# Salon Muslimah Shafwah: database, backend, web (Caddy) dan chatbot (opsional).
+# Jalankan dari folder deploy/:  docker compose up -d --build
+# Semua rahasia dan alamat ada di deploy/.env (salin dari .env.example). Lihat deploy/README.md.
+name: shafwah
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: shafwah
+      POSTGRES_USER: shafwah
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di deploy/.env}
+      TZ: Asia/Jakarta
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shafwah -d shafwah"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build:
+      context: ..
+      dockerfile: deploy/backend.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://shafwah:${POSTGRES_PASSWORD}@db:5432/shafwah
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 8080
+      FRONTEND_URL: ${PUBLIC_URL:?isi PUBLIC_URL di deploy/.env}
+      API_URL: ${PUBLIC_URL}
+      # Satu hop proxy (Caddy) di depan backend.
+      TRUST_PROXY: 1
+      CHATBOT_URL: ${CHATBOT_URL:-}
+      CHATBOT_TOKEN: ${CHATBOT_TOKEN:-}
+      CHATBOT_TIMEOUT_MS: ${CHATBOT_TIMEOUT_MS:-20000}
+      TZ: Asia/Jakarta
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8080/readyz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-8088}:80"
+      - "${HTTP_BIND:-127.0.0.1}:${HTTPS_PORT:-8443}:443"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+
+  # Chatbot RAG dari repo chatbot-salon (clone di CHATBOT_DIR). Aktif bila COMPOSE_PROFILES=chatbot.
+  chatbot:
+    profiles: ["chatbot"]
+    build:
+      context: ${CHATBOT_DIR:-../../chatbot-salon}
+      dockerfile_inline: |
+        FROM python:3.12-slim
+        ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 HF_HOME=/cache/huggingface
+        WORKDIR /app
+        # Torch versi CPU (jauh lebih kecil dari versi CUDA bawaan).
+        RUN pip install torch --index-url https://download.pytorch.org/whl/cpu
+        COPY requirements.txt .
+        RUN pip install -r requirements.txt
+        COPY app.py ./
+        COPY src src
+        COPY data data
+        RUN useradd --create-home --uid 10001 app \
+          && mkdir -p /cache/huggingface data/chroma_db data/processed \
+          && chown -R app:app /cache data
+        USER app
+        EXPOSE 8000
+        # Knowledge base disinkronkan ke ChromaDB tiap start, jadi update KB cukup rebuild + restart.
+        CMD ["sh", "-c", "python src/preprocess.py && python src/vector_store.py && exec uvicorn app:app --host 0.0.0.0 --port 8000"]
+    restart: unless-stopped
+    environment:
+      # Tidak memakai ${VAR:?}: interpolasi berlaku walau profile chatbot mati, jadi stack tanpa chatbot gagal.
+      API_ACCESS_TOKEN: ${CHATBOT_TOKEN:-}
+      ADMIN_API_TOKEN: ${CHATBOT_ADMIN_TOKEN:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.cosmosin.io/v1}
+      LLM_MODEL: ${LLM_MODEL:-deepseek-v4-flash}
+      # Wajib diisi: chatbot hanya menawarkan form reservasi bila nomor ini valid (8–15 digit).
+      SALON_WHATSAPP: ${SALON_WHATSAPP:-}
+      KB_ALLOW_DRAFT: ${KB_ALLOW_DRAFT:-false}
+      RAG_WARMUP: "true"
+      FRONTEND_ORIGINS: ${PUBLIC_URL}
+    volumes:
+      - chatbot-cache:/cache
+      - chatbot-chroma:/app/data/chroma_db
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4).status == 200 else 1)",
+        ]
+      interval: 15s
+      timeout: 6s
+      retries: 20
+      start_period: 120s
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:
+  chatbot-cache:
+  chatbot-chroma:
