@@ -163,7 +163,7 @@ Baris lama dan `POST /finance/reconciliations` tidak berubah (kolom baru `NULL`)
 
 Data buku lama tidak mendukung analisis jam sibuk, retensi/churn/RFM pelanggan, atau market basket. API mengembalikan catatan batas tersebut bersama laporan. Baca [catatan kamus data](../docs/database-dictionary.md).
 
-`GET /reports/insights` menjalankan aturan `src/insights/aturan_insight.json` (SCRUM-21 v1.2). Ambang, template dan status aktif diubah di file itu, bukan di kode. Urutannya peringatan > peluang > info, dan di tingkat yang sama mengikuti urutan aturan di file, maksimal 2 per topik dan 5 total.
+`GET /reports/insights` menjalankan aturan `src/insights/aturan_insight.json` (SCRUM-21 v1.3-draft, sama dengan repo `business-insight-salon`). INS-05 tidak membandingkan nama di `ambang.kecualikan_stylist` (pemilik salon, dikonfirmasi 2026-12-03) karena perannya berbeda; pencocokan nama tanpa membedakan huruf besar. Ambang, template dan status aktif diubah di file itu, bukan di kode. Urutannya peringatan > peluang > info, dan di tingkat yang sama mengikuti urutan aturan di file, maksimal 2 per topik dan 5 total.
 
 - INS-10/13/14 memakai segmen RFM member (`src/services/rfm.ts`), yang mereplikasi notebook SCRUM-24: skor persentil R/F/M 1–5 lalu lima segmen Champions, Loyal, Potensial, At Risk, Tidak Aktif. Datanya kunjungan (tanggal unik) dan belanja item member pada 180 hari terakhir, tanpa Pelanggan Umum dan kategori teknis 14–19.
   - Data per member tersedia di `GET /customers/segments?to=YYYY-MM-DD` (`src/services/segments.ts`). Isinya `from`/`to`, `lookbackDays`, `summary`, dan `members[]`: id, nama, no. HP, segmen, kunjungan terakhir, `recencyDays`, `frequency`, `monetary`, skor R/F/M.
