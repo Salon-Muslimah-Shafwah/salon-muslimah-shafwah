@@ -9,3 +9,7 @@ coverage/
 .playwright-mcp/
 *.log
 dist/
+
+# Deploy: backup database lokal
+deploy/backups/
+*.dump

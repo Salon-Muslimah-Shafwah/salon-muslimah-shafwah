@@ -1,0 +1,12 @@
+# Konteks build Docker (deploy/backend.Dockerfile dan deploy/web.Dockerfile).
+.git
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+!**/.env.example
+**/*.log
+**/*.dump
+coverage
+deploy/backups
