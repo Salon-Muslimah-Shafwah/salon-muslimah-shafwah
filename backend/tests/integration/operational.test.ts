@@ -236,6 +236,160 @@ test("API operasional menggunakan tabel PDF dan satu admin", async (t) => {
       assert.equal(vouchers[0].status, "USED");
     },
   );
+  await t.test("pelanggan vs member dan voucher ulang tahun sekali setahun", async () => {
+    const day = (offset = 0) =>
+      new Date(Date.now() + 7 * 3600000 + offset * 86400000).toISOString().slice(0, 10);
+    const today = day();
+    const born = (date: string) => `1990-${date.slice(5)}`;
+    const until = (start: string) => {
+      const end = new Date(`${start}T00:00:00Z`);
+      end.setUTCDate(end.getUTCDate() + 30);
+      return `${end.toISOString().slice(0, 10)}T00:00:00.000+07:00`;
+    };
+    const template = await saved("/voucher-templates", {
+      name: "Voucher Ulang Tahun",
+      active: true,
+      discountType: "PERCENTAGE",
+      discountValue: 20,
+      minimumTransaction: 0,
+      validityDays: 30,
+      appliesToAll: true,
+      treatmentIds: [],
+      packageIds: [],
+    });
+    const status = async (id: string) =>
+      (await request(`/customers/${id}/birthday-voucher`)).json();
+
+    // Pelanggan biasa: tanggal lahir tersimpan, tapi voucher khusus member.
+    const guest = await saved("/customers", {
+      name: `Pelanggan ${prefix}`,
+      address: "Bogor",
+      phoneNumber: `ultah-1-${prefix}`,
+      birthDate: born(today),
+    });
+    assert.equal(guest.memberSince, null);
+    assert.equal(guest.grantedVoucher, null);
+    assert.equal((await status(guest.id)).reason, "not-member");
+    assert.equal(
+      (await request(`/customers/${guest.id}/birthday-voucher`, "POST", {})).status,
+      409,
+    );
+
+    // Jadi member setelah ultahnya lewat (hari ini): voucher langsung terbit, 30 hari.
+    const joined = await saved(`/customers/${guest.id}/membership`, {});
+    assert.equal(joined.memberSince, today);
+    assert.equal(joined.grantedVoucher.snapshotName, "Voucher Ulang Tahun");
+    assert.equal(joined.grantedVoucher.expiresAt, until(today));
+    assert.equal((await request(`/customers/${guest.id}/membership`, "POST", {})).status, 409);
+    const claimed = await status(guest.id);
+    assert.equal(claimed.eligible, false);
+    assert.equal(claimed.reason, "no-window");
+    assert.equal(claimed.voucher.id, joined.grantedVoucher.id);
+    assert.equal(
+      (await request(`/customers/${guest.id}/birthday-voucher`, "POST", {})).status,
+      409,
+    );
+    assert.equal(
+      (await request("/vouchers", "POST", { customerId: guest.id, templateId: template.id }))
+        .status,
+      409,
+    );
+
+    // Tanggal lahir: koreksi di hari yang sama boleh, setelah itu terkunci setahun.
+    const corrected = await saved(`/customers/${guest.id}`, { birthDate: born(day(-1)) }, "PATCH");
+    assert.equal(corrected.grantedVoucher, null);
+    const lastChange = (days: number) =>
+      db.customer.update({
+        where: { id: BigInt(guest.id) },
+        data: { birthDateChangedAt: new Date(Date.now() + 7 * 3600000 - days * 86400000) },
+      });
+    await lastChange(2);
+    const locked = await request(`/customers/${guest.id}`, "PATCH", { birthDate: born(today) });
+    assert.equal(locked.status, 409);
+    assert.match((await locked.json()).message, /setahun sekali/);
+    assert.equal(
+      (await request(`/customers/${guest.id}`, "PATCH", { birthDate: null })).status,
+      409,
+    );
+    assert.equal(
+      (await request(`/customers/${guest.id}`, "PATCH", { name: `Pelanggan ${prefix} edit` }))
+        .status,
+      200,
+    );
+    await lastChange(366);
+    await saved(`/customers/${guest.id}`, { birthDate: born(today) }, "PATCH");
+
+    // Member tanpa tanggal lahir: menunggu ulang tahun keanggotaan; mengisi tanggal lahir
+    // yang ultahnya sudah lewat langsung menerbitkan voucher.
+    const fresh = await saved("/customers", {
+      name: `Member baru ${prefix}`,
+      address: "Bogor",
+      phoneNumber: `ultah-2-${prefix}`,
+      member: true,
+    });
+    assert.equal(fresh.memberSince, today);
+    assert.equal(fresh.grantedVoucher, null);
+    const waiting = await status(fresh.id);
+    assert.equal(waiting.basis, "anniversary");
+    assert.equal(waiting.next?.slice(0, 4), String(Number(today.slice(0, 4)) + 1));
+    const filled = await saved(`/customers/${fresh.id}`, { birthDate: born(today) }, "PATCH");
+    assert.equal(filled.grantedVoucher.expiresAt, until(today));
+
+    // Member lama yang sedang di masa ultah: kasir menerbitkan sekali, berlaku sampai akhir masa.
+    const start = day(-5);
+    const regular = await db.customer.create({
+      data: {
+        name: `Member lama ${prefix}`,
+        address: "Bogor",
+        phoneNumber: `ultah-3-${prefix}`,
+        birthDate: new Date(`${born(start)}T00:00:00Z`),
+        memberSince: new Date(`${Number(today.slice(0, 4)) - 2}-01-10T00:00:00Z`),
+        lastVisitDate: new Date(),
+        totalVisitCount: 0,
+        visitCount: 0,
+      },
+    });
+    const open = await status(String(regular.id));
+    assert.equal(open.eligible, true);
+    assert.equal(open.window.start.slice(5), start.slice(5));
+    const issued = await Promise.all([
+      request(`/customers/${regular.id}/birthday-voucher`, "POST", {}),
+      request(`/customers/${regular.id}/birthday-voucher`, "POST", {}),
+    ]);
+    assert.deepEqual(issued.map((r) => r.status).sort(), [200, 409]);
+    const voucher = await issued.find((r) => r.status === 200)!.json();
+    assert.equal(voucher.expiresAt, until(open.window.start));
+
+    // Pelanggan Umum tidak bisa jadi member; filter daftar member.
+    assert.equal(
+      (
+        await request("/customers", "POST", {
+          name: "Pelanggan Umum uji",
+          address: "-",
+          phoneNumber: `ultah-4-${prefix}`,
+          member: true,
+        })
+      ).status,
+      422,
+    );
+    const members = await (await request(`/customers?member=true&q=${prefix}`)).json();
+    assert.deepEqual(
+      members.data.map((v: { id: string }) => v.id).sort(),
+      [guest.id, fresh.id, String(regular.id)].sort(),
+    );
+    const guests = await (await request(`/customers?member=false&q=${prefix}`)).json();
+    assert.ok(guests.data.every((v: { memberSince: string | null }) => v.memberSince === null));
+
+    // Akhiri keanggotaan: voucher yang sudah terbit tetap ada.
+    const ended = await saved(`/customers/${guest.id}/membership`, {}, "DELETE");
+    assert.equal(ended.memberSince, null);
+    assert.equal((await status(guest.id)).voucher.status, "ACTIVE");
+    assert.equal((await request(`/customers/${guest.id}/membership`, "DELETE", {})).status, 409);
+    await db.voucherTemplate.update({
+      where: { id: BigInt(template.id) },
+      data: { active: false },
+    });
+  });
   await t.test(
     "pencarian ulang tahun, riwayat, katalog dan ID besar berasal dari tabel PDF",
     async () => {

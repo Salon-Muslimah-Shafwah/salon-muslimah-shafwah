@@ -18,8 +18,11 @@ import {
   getCustomer,
   createCustomer,
   updateCustomer,
+  startMembership,
+  endMembership,
   treatmentHistory,
 } from "./services/customers.js";
+import { birthdayVoucherStatus, issueBirthdayVoucher } from "./services/birthday-voucher.js";
 import { customerSegments } from "./services/segments.js";
 import { listSales, getSale, createSale } from "./services/sales.js";
 import { listStaff, saveStaff } from "./services/staff.js";
@@ -129,7 +132,7 @@ api.get(
 );
 api.post(
   "/customers",
-  route(async (r) => createCustomer(await requireActor(r), input(r, v.customerSchema))),
+  route(async (r) => createCustomer(await requireActor(r), input(r, v.customerCreateSchema))),
 );
 // Harus sebelum "/customers/:id"; kalau tidak, "segments" terbaca sebagai id.
 api.get(
@@ -147,6 +150,22 @@ api.patch(
   route(async (r) =>
     updateCustomer(await requireActor(r), resourceId(r), input(r, v.customerSchema.partial())),
   ),
+);
+api.post(
+  "/customers/:id/membership",
+  route(async (r) => startMembership(await requireActor(r), resourceId(r))),
+);
+api.delete(
+  "/customers/:id/membership",
+  route(async (r) => endMembership(await requireActor(r), resourceId(r))),
+);
+api.get(
+  "/customers/:id/birthday-voucher",
+  route(async (r) => birthdayVoucherStatus(await requireActor(r), resourceId(r))),
+);
+api.post(
+  "/customers/:id/birthday-voucher",
+  route(async (r) => issueBirthdayVoucher(await requireActor(r), resourceId(r))),
 );
 api.get(
   "/customers/:id/treatments",

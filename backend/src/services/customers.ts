@@ -1,12 +1,26 @@
 import { Prisma } from "@prisma/client";
 import type { z } from "zod";
 import { db } from "../db.js";
-import { allow, dateValue, operations, wallTime, type Actor } from "../lib/rules.js";
-import type { customerSchema, customerFiltersSchema, historySchema } from "../lib/validation.js";
+import {
+  allow,
+  dateValue,
+  DomainError,
+  jakartaParts,
+  operations,
+  wallTime,
+  type Actor,
+} from "../lib/rules.js";
+import type {
+  customerCreateSchema,
+  customerSchema,
+  customerFiltersSchema,
+  historySchema,
+} from "../lib/validation.js";
+import { assertBirthDateEditable, grantOnFill, isGeneralCustomerName } from "./birthday-voucher.js";
 
 export async function listCustomers(actor: Actor, filters: z.infer<typeof customerFiltersSchema>) {
   allow(actor, operations);
-  const { page, limit, q, birthdayMonth, birthdayDay } = filters;
+  const { page, limit, q, birthdayMonth, birthdayDay, member } = filters;
   const birthdayIds = birthdayMonth
     ? await db.$queryRaw<
         { id: bigint }[]
@@ -17,6 +31,7 @@ export async function listCustomers(actor: Actor, filters: z.infer<typeof custom
       ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { phoneNumber: { contains: q } }] }
       : {}),
     ...(birthdayIds ? { id: { in: birthdayIds.map((v) => v.id) } } : {}),
+    ...(member === undefined ? {} : { memberSince: member ? { not: null } : null }),
   };
   const [data, total] = await db.$transaction([
     db.customer.findMany({ where, orderBy: { id: "desc" }, skip: (page - 1) * limit, take: limit }),
@@ -31,16 +46,26 @@ export async function getCustomer(actor: Actor, id: bigint) {
     include: { _count: { select: { transactions: true, vouchers: true } } },
   });
 }
-export async function createCustomer(actor: Actor, data: z.infer<typeof customerSchema>) {
+export async function createCustomer(actor: Actor, data: z.infer<typeof customerCreateSchema>) {
   allow(actor, operations);
-  return db.customer.create({
-    data: {
-      ...data,
-      birthDate: dateValue(data.birthDate),
-      lastVisitDate: wallTime(),
-      totalVisitCount: 0,
-      visitCount: 0,
-    },
+  const { member, ...profile } = data;
+  if (member && isGeneralCustomerName(profile.name))
+    throw new DomainError("Pelanggan Umum tidak bisa dijadikan member.", 422);
+  return db.$transaction(async (tx) => {
+    const now = wallTime();
+    const customer = await tx.customer.create({
+      data: {
+        ...profile,
+        birthDate: dateValue(profile.birthDate),
+        birthDateChangedAt: profile.birthDate ? now : null,
+        memberSince: member ? dateValue(jakartaParts(new Date()).day) : null,
+        lastVisitDate: now,
+        totalVisitCount: 0,
+        visitCount: 0,
+      },
+    });
+    const grantedVoucher = member ? await grantOnFill(tx, customer.id) : null;
+    return { ...customer, grantedVoucher };
   });
 }
 export async function updateCustomer(
@@ -49,9 +74,49 @@ export async function updateCustomer(
   data: Partial<z.infer<typeof customerSchema>>,
 ) {
   allow(actor, operations);
-  return db.customer.update({
-    where: { id },
-    data: { ...data, birthDate: dateValue(data.birthDate) },
+  return db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM customer WHERE id = ${id} FOR UPDATE`;
+    const current = await tx.customer.findUniqueOrThrow({ where: { id } });
+    const birthDate = dateValue(data.birthDate);
+    const changed =
+      birthDate !== undefined &&
+      (current.birthDate?.getTime() ?? null) !== (birthDate?.getTime() ?? null);
+    const now = wallTime();
+    // Mengisi dari kosong selalu boleh; mengubah/menghapus terkunci setahun (aturan Owner).
+    if (changed && current.birthDate) assertBirthDateEditable(current.birthDateChangedAt, now);
+    const customer = await tx.customer.update({
+      where: { id },
+      data: { ...data, birthDate, ...(changed ? { birthDateChangedAt: now } : {}) },
+    });
+    const filled = changed && !current.birthDate && !!birthDate;
+    const grantedVoucher = filled && customer.memberSince ? await grantOnFill(tx, id) : null;
+    return { ...customer, grantedVoucher };
+  });
+}
+/** Tandai pelanggan sebagai member mulai hari ini (WIB). */
+export async function startMembership(actor: Actor, id: bigint) {
+  allow(actor, operations);
+  return db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM customer WHERE id = ${id} FOR UPDATE`;
+    const current = await tx.customer.findUniqueOrThrow({ where: { id } });
+    if (isGeneralCustomerName(current.name))
+      throw new DomainError("Pelanggan Umum tidak bisa dijadikan member.", 422);
+    if (current.memberSince) throw new DomainError("Pelanggan ini sudah member.", 409);
+    const customer = await tx.customer.update({
+      where: { id },
+      data: { memberSince: dateValue(jakartaParts(new Date()).day) },
+    });
+    return { ...customer, grantedVoucher: await grantOnFill(tx, id) };
+  });
+}
+/** Akhiri keanggotaan; voucher yang sudah terbit tidak dicabut. */
+export async function endMembership(actor: Actor, id: bigint) {
+  allow(actor, operations);
+  return db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM customer WHERE id = ${id} FOR UPDATE`;
+    const current = await tx.customer.findUniqueOrThrow({ where: { id } });
+    if (!current.memberSince) throw new DomainError("Pelanggan ini bukan member.", 409);
+    return tx.customer.update({ where: { id }, data: { memberSince: null } });
   });
 }
 export async function treatmentHistory(

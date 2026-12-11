@@ -57,9 +57,47 @@ export interface Customer {
   address: string;
   phoneNumber: string;
   birthDate: string | null;
+  /** Tanggal mulai member (YYYY-MM-DD); null = pelanggan biasa. */
+  memberSince: string | null;
+  /** Terakhir tanggal lahir diisi/diubah; tanggal lahir terkunci setahun sesudahnya. */
+  birthDateChangedAt: string | null;
   lastVisitDate: string;
   visitCount: number;
   totalVisitCount: number;
+}
+
+/** Respons simpan pelanggan/jadi member; `grantedVoucher` = voucher ultah yang langsung terbit. */
+export interface SavedCustomer extends Customer {
+  grantedVoucher: MemberVoucher | null;
+}
+
+export type BirthdayVoucherReason =
+  "general" | "not-member" | "no-template" | "inactive-template" | "no-window";
+
+/** GET /customers/:id/birthday-voucher. */
+export interface BirthdayVoucherStatus {
+  member: boolean;
+  memberSince: string | null;
+  birthDate: string | null;
+  /** Dasar masa voucher: hari ultah, atau ulang tahun keanggotaan bila tanggal lahir kosong. */
+  basis: "birthday" | "anniversary" | null;
+  eligible: boolean;
+  reason: BirthdayVoucherReason | null;
+  /** Masa voucher yang sedang berjalan dan belum diambil. */
+  window: { cycle: number; start: string; end: string } | null;
+  /** Awal masa voucher berikutnya. */
+  next: string | null;
+  /** Voucher ultah aktif, atau voucher tahun ini. */
+  voucher: MemberVoucher | null;
+  birthDateLockedUntil: string | null;
+  template: {
+    id: Id;
+    active: boolean;
+    discountType: DiscountType;
+    discountValue: number;
+    minimumTransaction: number;
+    validityDays: number;
+  } | null;
 }
 
 export interface Page<T> {

@@ -30,6 +30,10 @@ export const APPOINTMENT_MAX_DAYS = 30;
 export const APPOINTMENT_ACTIVE_LIMIT = 3;
 /** Pecahan uang kertas untuk "Bantu hitung pecahan" di Tutup Kasir (SCRUM-52); koin dijumlah terpisah. */
 export const CASH_DENOMINATIONS = [100000, 50000, 20000, 10000, 5000, 2000, 1000] as const;
+/** Template voucher ulang tahun dikenali dari namanya (sama dengan frontend). */
+export const BIRTHDAY_TEMPLATE_NAME = "Voucher Ulang Tahun";
+/** Tanggal lahir terkunci 365 hari setelah diisi/diubah, kecuali koreksi di hari yang sama. */
+export const BIRTH_DATE_LOCK_DAYS = 365;
 /** Tutup kasir boleh dicatat untuk hari ini sampai 30 hari ke belakang (lupa menutup). */
 export const CASH_CLOSING_BACKDAYS = 30;
 /** "+62 812-3456-789", "62812…", "812…" → "0812…". */
@@ -136,7 +140,9 @@ export function jsonValue(this: Record<string, unknown>, key: string, value: unk
   if (original instanceof Date) {
     const iso = original.toISOString();
     if (
-      ["birthDate", "payDate", "nextDueDate", "startDate", "endDate"].includes(key) ||
+      ["birthDate", "memberSince", "payDate", "nextDueDate", "startDate", "endDate"].includes(
+        key,
+      ) ||
       (key === "date" && !("actualPrice" in this))
     )
       return iso.slice(0, 10);

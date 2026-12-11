@@ -79,14 +79,14 @@ export function CommandPalette({
       open={open}
       onOpenChange={close}
       title="Pencarian"
-      description="Cari halaman atau member"
+      description="Cari halaman atau pelanggan"
       className="sm:max-w-lg"
     >
       <Command shouldFilter={false}>
         <CommandInput
           value={query}
           onValueChange={setQuery}
-          placeholder="Cari halaman, nama, atau no. HP member…"
+          placeholder="Cari halaman, nama, atau no. HP pelanggan…"
         />
         <CommandList className="max-h-96">
           {pages.length > 0 && (
@@ -99,7 +99,7 @@ export function CommandPalette({
               ))}
             </CommandGroup>
           )}
-          <CommandGroup heading="Member">
+          <CommandGroup heading="Pelanggan">
             {members.status === "idle" && (
               <p className="px-2 py-2 text-sm text-muted-foreground">
                 Ketik minimal 2 huruf nama atau nomor HP.
@@ -108,7 +108,7 @@ export function CommandPalette({
             {members.status === "loading" && (
               <p className="flex items-center gap-2 px-2 py-2 text-sm text-muted-foreground">
                 <LoaderCircle className="size-4 animate-spin" aria-hidden />
-                Mencari member…
+                Mencari pelanggan…
               </p>
             )}
             {members.status === "error" && (
@@ -132,7 +132,7 @@ export function CommandPalette({
               ))}
           </CommandGroup>
           {members.status === "success" && members.results.length === 0 && (
-            <CommandEmpty>Member dengan kata kunci itu tidak ditemukan.</CommandEmpty>
+            <CommandEmpty>Pelanggan dengan kata kunci itu tidak ditemukan.</CommandEmpty>
           )}
         </CommandList>
       </Command>

@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
+import type { Prisma } from "@prisma/client";
 import type { z } from "zod";
 import { db } from "../db.js";
-import { allow, DomainError, wallTime, type Actor } from "../lib/rules.js";
+import { allow, BIRTHDAY_TEMPLATE_NAME, DomainError, wallTime, type Actor } from "../lib/rules.js";
 import type { voucherTemplateSchema, issueVoucherSchema } from "../lib/validation.js";
 
 export async function listTemplates(actor: Actor) {
@@ -48,6 +49,37 @@ export async function saveTemplate(
     });
   });
 }
+type TemplateWithItems = Prisma.VoucherTemplateGetPayload<{
+  include: { treatments: true; packages: true };
+}>;
+
+/** Data voucher pelanggan dengan snapshot aturan template saat diterbitkan. */
+export function voucherData(
+  template: TemplateWithItems,
+  customerId: bigint,
+  assignedAt: Date,
+  expiresAt: Date,
+): Prisma.MemberVoucherUncheckedCreateInput {
+  return {
+    customerId,
+    templateId: template.id,
+    assignedAt,
+    expiresAt,
+    code: randomUUID(),
+    status: "ACTIVE",
+    snapshotAppliesToAll: template.appliesToAll,
+    snapshotDescription: template.description,
+    snapshotDiscountType: template.discountType,
+    snapshotDiscountValue: template.discountValue,
+    snapshotMinTrx: template.minimumTransaction,
+    snapshotName: template.name,
+    snapshotValidityDays: template.validityDays,
+    treatments: { create: template.treatments.map((v) => ({ treatmentId: v.treatmentId })) },
+    packages: {
+      create: template.packages.map((v) => ({ treatmentPackageId: v.treatmentPackageId })),
+    },
+  };
+}
 export async function issueVoucher(actor: Actor, data: z.infer<typeof issueVoucherSchema>) {
   allow(actor, ["OWNER"]);
   return db.$transaction(async (tx) => {
@@ -57,27 +89,20 @@ export async function issueVoucher(actor: Actor, data: z.infer<typeof issueVouch
       include: { treatments: true, packages: true },
     });
     if (!template.active) throw new DomainError("Template voucher tidak aktif.", 409);
+    // Voucher ulang tahun punya aturan sendiri (member, masa ultah, sekali setahun).
+    if (template.name === BIRTHDAY_TEMPLATE_NAME)
+      throw new DomainError(
+        "Voucher ulang tahun diterbitkan lewat /customers/{id}/birthday-voucher.",
+        409,
+      );
     const assignedAt = wallTime();
     return tx.memberVoucher.create({
-      data: {
-        customerId: BigInt(data.customerId),
-        templateId: template.id,
+      data: voucherData(
+        template,
+        BigInt(data.customerId),
         assignedAt,
-        expiresAt: new Date(assignedAt.getTime() + template.validityDays * 86400000),
-        code: randomUUID(),
-        status: "ACTIVE",
-        snapshotAppliesToAll: template.appliesToAll,
-        snapshotDescription: template.description,
-        snapshotDiscountType: template.discountType,
-        snapshotDiscountValue: template.discountValue,
-        snapshotMinTrx: template.minimumTransaction,
-        snapshotName: template.name,
-        snapshotValidityDays: template.validityDays,
-        treatments: { create: template.treatments.map((v) => ({ treatmentId: v.treatmentId })) },
-        packages: {
-          create: template.packages.map((v) => ({ treatmentPackageId: v.treatmentPackageId })),
-        },
-      },
+        new Date(assignedAt.getTime() + template.validityDays * 86400000),
+      ),
     });
   });
 }

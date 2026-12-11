@@ -22,9 +22,9 @@ import type { DiscountType, VoucherTemplate } from "@/types/api";
 import { birthdayTemplate, saveBirthdayTemplate } from "./api";
 
 /**
- * Atur nilai voucher ulang tahun (template "Voucher Ulang Tahun"). Besar diskon
- * masih menunggu konfirmasi Owner, jadi nilainya bisa diubah di sini kapan saja.
- * Perubahan tidak memengaruhi voucher yang sudah terbit (server menyimpan snapshot).
+ * Atur nilai voucher ulang tahun (template "Voucher Ulang Tahun"). Keputusan Owner
+ * 2026-12-11: 20%, tanpa minimal belanja, 30 hari sejak hari ultah. Nilainya tetap bisa
+ * diubah di sini; voucher yang sudah terbit tidak berubah (server menyimpan snapshot).
  */
 export function BirthdayTemplateDialog({
   open,
@@ -39,7 +39,8 @@ export function BirthdayTemplateDialog({
         <DialogHeader>
           <DialogTitle>Voucher Ulang Tahun</DialogTitle>
           <DialogDescription>
-            Diterbitkan dari Kasir saat member berulang tahun dalam 7 hari.
+            Khusus member, sekali setahun. Berlaku mulai hari ulang tahun; tanpa tanggal lahir,
+            mulai ulang tahun keanggotaan.
           </DialogDescription>
         </DialogHeader>
         {open && <TemplateLoader onDone={() => onOpenChange(false)} />}
@@ -76,9 +77,9 @@ function TemplateForm({
   onDone: () => void;
 }) {
   const [type, setType] = useState<DiscountType>(template?.discountType ?? "PERCENTAGE");
-  const [value, setValue] = useState<number | null>(template?.discountValue ?? 10);
-  const [minimum, setMinimum] = useState<number | null>(template?.minimumTransaction ?? 50000);
-  const [days, setDays] = useState(String(template?.validityDays ?? 7));
+  const [value, setValue] = useState<number | null>(template?.discountValue ?? 20);
+  const [minimum, setMinimum] = useState<number | null>(template?.minimumTransaction ?? 0);
+  const [days, setDays] = useState(String(template?.validityDays ?? 30));
   const [active, setActive] = useState(template?.active ?? true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -178,7 +179,7 @@ function TemplateForm({
         </div>
       </div>
       <div className="space-y-2">
-        <Label htmlFor="tpl-days">Masa berlaku (hari sejak diterbitkan)</Label>
+        <Label htmlFor="tpl-days">Masa berlaku (hari sejak hari ultah)</Label>
         <Input
           id="tpl-days"
           inputMode="numeric"

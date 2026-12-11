@@ -32,6 +32,8 @@ import { formatBirthday, todayJakarta } from "./birthday";
 import { HabitsCard } from "./habits-card";
 import { groupVisits, memberStats } from "./history";
 import { MemberFormSheet } from "./member-form";
+import { MembershipCard } from "./membership-card";
+import { isMember } from "./membership";
 import { SegmentBadge } from "./segment-badge";
 import { BirthdayBadge, lastVisitLabel } from "./member-list-page";
 import { SegmentNote } from "./segment-note";
@@ -55,7 +57,7 @@ export function MemberDetailPage() {
       <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
         <CircleAlert className="size-8 text-destructive" aria-hidden />
         <p className="max-w-sm text-muted-foreground">
-          {state.message === "Data tidak ditemukan." ? "Member tidak ditemukan." : state.message}
+          {state.message === "Data tidak ditemukan." ? "Pelanggan tidak ditemukan." : state.message}
         </p>
         <div className="flex gap-2">
           <Button variant="outline" asChild>
@@ -98,7 +100,7 @@ function MemberDetail({
             to="/member"
             className="-my-3 inline-flex min-h-11 items-center hover:text-foreground"
           >
-            Member
+            Pelanggan
           </Link>
           <ChevronRight className="size-3.5" aria-hidden />
           <span className="truncate text-foreground">{customer.name}</span>
@@ -109,7 +111,11 @@ function MemberDetail({
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h2 className="text-2xl font-bold tracking-tight">{customer.name}</h2>
-              <Badge variant="success">Member</Badge>
+              {isMember(customer) ? (
+                <Badge variant="success">Member</Badge>
+              ) : (
+                <Badge variant="secondary">Pelanggan</Badge>
+              )}
               {segment.member && (
                 <SegmentBadge
                   segment={segment.member.segment}
@@ -236,6 +242,7 @@ function MemberDetail({
           </section>
 
           <div className="space-y-5 self-start">
+            <MembershipCard customer={customer} onChanged={onChanged} />
             <HabitsCard visits={visits} />
             <SideCard title="Menu Favorit">
               <RankList items={stats.favoriteMenus} unit="x" empty="Belum ada data." />
