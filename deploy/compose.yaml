@@ -96,11 +96,13 @@ services:
         CMD ["sh", "-c", "python src/preprocess.py && python src/vector_store.py && exec uvicorn app:app --host 0.0.0.0 --port 8000"]
     restart: unless-stopped
     environment:
-      API_ACCESS_TOKEN: ${CHATBOT_TOKEN:?isi CHATBOT_TOKEN di deploy/.env}
-      ADMIN_API_TOKEN: ${CHATBOT_ADMIN_TOKEN:?isi CHATBOT_ADMIN_TOKEN di deploy/.env}
+      # Tidak memakai ${VAR:?}: interpolasi berlaku walau profile chatbot mati, jadi stack tanpa chatbot gagal.
+      API_ACCESS_TOKEN: ${CHATBOT_TOKEN:-}
+      ADMIN_API_TOKEN: ${CHATBOT_ADMIN_TOKEN:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_BASE_URL: ${LLM_BASE_URL:-https://api.cosmosin.io/v1}
       LLM_MODEL: ${LLM_MODEL:-deepseek-v4-flash}
+      # Wajib diisi: chatbot hanya menawarkan form reservasi bila nomor ini valid (8–15 digit).
       SALON_WHATSAPP: ${SALON_WHATSAPP:-}
       KB_ALLOW_DRAFT: ${KB_ALLOW_DRAFT:-false}
       RAG_WARMUP: "true"

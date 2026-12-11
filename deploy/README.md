@@ -41,7 +41,7 @@ Hal lain yang perlu diisi:
 
 - `PUBLIC_URL`: alamat yang dibuka di browser, harus persis sama.
 - `LLM_API_KEY`: API key LLM untuk chatbot, dari tim AI.
-- `SALON_WHATSAPP`: nomor WhatsApp admin.
+- `SALON_WHATSAPP`: nomor WhatsApp admin. Wajib bila chatbot dipakai, karena tanpa nomor ini chatbot tidak menawarkan tombol reservasi.
 
 Tanpa chatbot: hapus `chatbot` dari `COMPOSE_PROFILES` dan kosongkan `CHATBOT_URL`.
 
