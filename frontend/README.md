@@ -60,7 +60,7 @@ src/
 ## Pembayaran dan struk
 
 - **Pelanggan Umum.** Kasir memakai baris pelanggan "Pelanggan Umum" (dikenali dari namanya, `kasir/api.ts`) sebagai default saat dibuka dan setelah tiap transaksi.
-  - Di pemilih pelanggan, "Pelanggan Umum" selalu ada paling atas; tombol di sampingnya mengembalikan pilihan ke Pelanggan Umum. Badge "Member" hanya untuk pelanggan yang sudah ditandai member.
+  - Di pemilih pelanggan, "Pelanggan Umum" selalu ada paling atas; tombol di sampingnya mengembalikan pilihan ke Pelanggan Umum. Badge status member (Member / n hari lagi / berakhir) hanya untuk pelanggan yang pernah ditandai member.
   - Bila data belum punya baris Pelanggan Umum, baris itu dibuat sekali (`phoneNumber`/`address` "-") saat dipilih.
 - **Alur.** Bayar → dialog Pembayaran (`payment-form.tsx`) → `POST /sales` → layar sukses (`payment-success.tsx`).
   - Tunai: uang diterima + tombol uang cepat + kembalian.
@@ -100,10 +100,12 @@ Angka mengikuti spesifikasi agregasi finansial SCRUM-25. Semuanya dihitung di fr
 
 ## Pelanggan, member dan voucher ulang tahun
 
-Menu **Pelanggan** (route tetap `/member`) berisi semua pelanggan. Member hanya penanda (`memberSince`); semua pelanggan lama jadi pelanggan biasa sampai ditandai. Aturan lengkap voucher ulang tahun ada di README backend ("Pelanggan, member dan voucher ulang tahun"); layar hanya menampilkan status dari server.
+Menu **Pelanggan** (route tetap `/member`) berisi semua pelanggan. Member hanya penanda (`memberSince` + `memberUntil`); semua pelanggan lama jadi pelanggan biasa sampai ditandai. Member berakhir otomatis sehari setelah `memberUntil`; status dihitung di `membership.ts` (`membershipStatus`, sama dengan server) dan tampil sebagai badge **Member** (hijau), **Member · n hari lagi** (kuning, 14 hari terakhir) atau **Member berakhir** (abu-abu) lewat `membership-badge.tsx`. Aturan lengkap voucher ulang tahun ada di README backend ("Pelanggan, member dan voucher ulang tahun"); layar hanya menampilkan status dari server.
 
 - **Daftar `/member`.**
-  - Kartu "Total pelanggan" dengan jumlah member dan tautan "Lihat member"; badge **Member** di baris pelanggan.
+  - Kartu "Total pelanggan" dengan jumlah member aktif dan tautan "n segera berakhir" (atau "Lihat member"); badge status member di baris pelanggan.
+  - Pilihan **Status member**: Member aktif, Segera berakhir, Member berakhir (`GET /customers?membership=`). Di dua status terakhir ada kolom tanggal berakhir dan tombol WhatsApp **Ingatkan** (`renewalReminderText`, tanpa janji promo).
+  - Tombol **Aturan member** membuka `membership-settings-dialog.tsx` untuk lama masa member (1–36 bulan). Biaya dan diskon member menyusul.
   - Cari nama atau no. HP, dengan filter "Member" (`GET /customers?member=true`) dan "Ulang tahun 7 hari". Query berupa nomor dicari tanpa strip dan tanpa awalan `0`/`62` (`phoneSearchTerm`), jadi `0812-3456` juga menemukan nomor tersimpan `62812…`. Aturan yang sama dipakai pencarian pelanggan di Kasir dan Catat Reservasi.
   - Tabel di tablet/laptop, kartu + tombol "+" di HP.
   - Pelanggan Umum tidak ditampilkan.
@@ -135,11 +137,13 @@ Menu **Pelanggan** (route tetap `/member`) berisi semua pelanggan. Member hanya 
     - Isi: jarak kunjungan (median dan rata-rata), hari favorit (maks. 2 bila seri), porsi Sabtu–Minggu, kategori favorit (paket dihitung "Paket").
     - Pola hari dan jarak baru tampil mulai 2 hari kunjungan.
     - Nama kategori dari `GET /categories`. Kalau gagal dimuat, baris kategori saja yang hilang.
-  - **Keanggotaan** (`membership-card.tsx`): status member/pelanggan biasa, ringkasan voucher ulang tahun (`birthdayVoucherSummary`), tombol **Jadikan Member** atau "Akhiri keanggotaan" dengan dialog konfirmasi.
+  - **Keanggotaan** (`membership-card.tsx`): status member/pelanggan biasa, masa berlaku (`membershipNote`), ringkasan voucher ulang tahun (`birthdayVoucherSummary`), tombol **Jadikan Member** / **Perpanjang** dan "Akhiri keanggotaan" (untuk koreksi) dengan dialog konfirmasi.
+  - `membership-dialog.tsx` menampilkan pratinjau masa baru (`nextPeriod`): masih berlaku → disambung dari tanggal berakhir (`POST …/membership/renew` dengan `currentUntil`); belum/sudah berakhir → mulai hari ini. Dialog yang sama dipakai di Kasir.
   - "Buat Transaksi" membuka Kasir dengan pelanggan terpilih.
 - **Voucher ulang tahun.**
   - **Template.** Template bernama "Voucher Ulang Tahun" diatur dari tombol "Atur voucher": persen/nominal, minimal transaksi, masa berlaku sejak hari ultah. Default form mengikuti keputusan Owner: 20%, tanpa minimal, 30 hari.
-  - **Kapan ditawarkan.** Saat kasir memilih member, Kasir memuat `GET /customers/:id/birthday-voucher`. Bila sedang masa voucher atau voucher ulang tahun masih aktif (`offersBirthdayVoucher`), banner pink muncul dan modal terbuka sekali. Kasir menerbitkan lewat `POST /customers/:id/birthday-voucher`, lalu memakai voucher. Pelanggan biasa tidak ditawari.
+  - **Kapan ditawarkan.** Saat kasir memilih member, Kasir memuat `GET /customers/:id/birthday-voucher`. Bila member yang masih berlaku sedang di masa voucher, atau voucher ulang tahun yang sudah terbit masih aktif (`offersBirthdayVoucher`), banner pink muncul dan modal terbuka sekali. Kasir menerbitkan lewat `POST /customers/:id/birthday-voucher`, lalu memakai voucher. Pelanggan biasa dan member yang sudah berakhir tidak ditawari voucher baru.
+  - **Masa member di Kasir.** Member yang segera berakhir (kuning) atau sudah berakhir (abu-abu) memunculkan banner dengan tombol **Perpanjang** (`MembershipDialog`).
   - **Estimasi di keranjang.** Diskon di keranjang dihitung `estimateVoucherDiscount` (`voucher.ts`) dengan rumus yang sama seperti backend. Kalau minimal transaksi belum terpenuhi, `voucherId` tidak dikirim, supaya transaksi tidak ditolak.
   - **Diskon final** dihitung server. Komisi tetap dari harga normal (R-04).
   - **Kode voucher** dari server berupa UUID, jadi layar menampilkan 8 karakter pertama dan struk memakai nama voucher.

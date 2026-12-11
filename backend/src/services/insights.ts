@@ -439,7 +439,7 @@ export async function insights(actor: Actor, filters: z.infer<typeof periodSchem
         FROM customer_transaction WHERE date >= ${wall(windowStart)} AND date < ${wall(end)}`,
     db.$queryRaw<{ count: number }[]>`
         SELECT COUNT(*)::int AS count FROM customer
-        WHERE member_since IS NOT NULL AND birth_date IS NOT NULL
+        WHERE member_until >= ${today.toISOString().slice(0, 10)}::date AND birth_date IS NOT NULL
           AND to_char(birth_date, 'MM-DD') = ANY(${upcomingMonthDays(today, birthdayDays)})`,
     scoredMembers(end),
     stylistCommissions({ start: windowStart, end }),

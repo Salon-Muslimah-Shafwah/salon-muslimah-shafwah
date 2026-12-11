@@ -7,6 +7,7 @@ export const customer: Customer = {
   phoneNumber: "081200000101",
   birthDate: null,
   memberSince: null,
+  memberUntil: null,
   birthDateChangedAt: null,
   lastVisitDate: "2026-12-01T14:32:00.000+07:00",
   visitCount: 1,

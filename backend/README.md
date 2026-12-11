@@ -16,7 +16,9 @@ API Express berada pada `/api/v1`. Instalasi, migrasi dan pembuatan **satu admin
 | `GET /customers/segments?to=`                                  | Segmen RFM per member (180 hari), sama dengan INS-10/13/14      |
 | `GET /customers/{id}/treatments`                               | Riwayat pekerjaan SINGLE/PACKAGE                                |
 | `GET /customers/{id}/vouchers`                                 | Voucher dan status pemakaian/kedaluwarsa                        |
-| `POST/DELETE /customers/{id}/membership`                       | Tandai pelanggan jadi member / akhiri keanggotaan               |
+| `POST/DELETE /customers/{id}/membership`                       | Jadikan member (atau mulai lagi) / akhiri keanggotaan           |
+| `POST /customers/{id}/membership/renew`                        | Perpanjang member yang masih berlaku                            |
+| `GET/PATCH /membership/settings`                               | Lama masa member (bulan)                                        |
 | `GET/POST /customers/{id}/birthday-voucher`                    | Status dan penerbitan voucher ulang tahun member                |
 | `GET/POST /sales`, `GET /sales/{id}`                           | Transaksi kasir dan item pekerjaan                              |
 | `GET/POST /staff`, `PATCH /staff/{id}`                         | Staf/kapster, tanpa akun login                                  |
@@ -56,7 +58,7 @@ API Express berada pada `/api/v1`. Instalasi, migrasi dan pembuatan **satu admin
 
 `birthDate` opsional; kalender tidak valid atau di masa depan ditolak. `visitCount` dan `totalVisitCount` awalnya nol, lalu bertambah sekali per transaksi baru. Karena `last_visit_date` wajib menurut PDF, pelanggan baru diisi waktu pembuatan sampai transaksi pertamanya. Belum ada aturan reset `visitCount` karena periodenya tidak dijelaskan PDF. Nomor telepon tidak diberi constraint unik tambahan yang tidak disebutkan dokumen.
 
-Daftar pelanggan menerima `q`, `member` (`true`/`false`), `birthdayMonth`, `birthdayDay`, `page`, `limit`. `birthdayDay` memerlukan `birthdayMonth`. Daftar transaksi/riwayat treatment menerima `from`, `to`, `page`, `limit`. Hasil berbentuk `{data,total,page,limit}`, default 20 dan maksimal 100. Filter tanggal inklusif menurut tanggal WIB.
+Daftar pelanggan menerima `q`, `member` (`true`/`false`), `membership` (`active`/`expiring`/`expired`/`none`), `birthdayMonth`, `birthdayDay`, `page`, `limit`. `birthdayDay` memerlukan `birthdayMonth`. Daftar transaksi/riwayat treatment menerima `from`, `to`, `page`, `limit`. Hasil berbentuk `{data,total,page,limit}`, default 20 dan maksimal 100. Filter tanggal inklusif menurut tanggal WIB.
 
 ```json
 {
@@ -133,7 +135,17 @@ Aturan voucher ulang tahun (keputusan Owner 2026-12-11, logika murni di `src/lib
 - **Tanpa tanggal lahir:** voucher datang di ulang tahun keanggotaan, mulai tahun kedua (`basis: "anniversary"`).
 - **Tanggal lahir hanya bisa diubah setahun sekali** (`birth_date_changed_at`, 365 hari; 409 dengan tanggal boleh ubah lagi). Mengisi dari kosong dan koreksi di hari yang sama selalu boleh.
 - Siklus voucher = tahun mulai berlaku (`expiresAt − snapshotValidityDays`). Penerbitan mengunci baris pelanggan (`FOR UPDATE`), jadi dua kasir bersamaan hanya menghasilkan satu voucher.
-- Wawasan INS-11 (ulang tahun mendatang) hanya menghitung member.
+- Wawasan INS-11 (ulang tahun mendatang) hanya menghitung member yang masih berlaku.
+
+**Masa berlaku member** (keputusan 2026-12-11, logika murni di `src/lib/membership-rules.ts`):
+
+- Kolom `member_until` (migrasi `202612110002_membership_expiry`) = hari terakhir masih member, inklusif. CHECK: terisi bersama `member_since` dan tidak lebih awal. Member yang sudah ada diberi 12 bulan sejak tanggal mulai.
+- Lama masa member diatur di `GET/PATCH /membership/settings` (`periodMonths` 1–36, tabel satu baris `membership_setting`, nilai awal 12 menunggu keputusan Owner). Perubahan hanya berlaku untuk pendaftaran/perpanjangan berikutnya.
+- Status dihitung dari tanggal hari ini (WIB), tanpa job terjadwal: `active`; `expiring` = 14 hari terakhir; `expired` = sehari setelah `member_until`. Benefit member (voucher ulang tahun, nanti diskon) hanya saat `active`/`expiring`. Status voucher mengembalikan `membership` dan alasan `member-expired`. Voucher yang sudah terbit tetap berlaku.
+- **Perpanjang** (`POST …/membership/renew {currentUntil}`) hanya untuk member yang masih berlaku: disambung dari hari setelah `member_until`, `member_since` tetap. `currentUntil` harus sama dengan data (409 bila berubah), jadi klik ganda atau dua kasir tidak memperpanjang dua kali.
+- Setelah berakhir, `POST …/membership` memulai lagi dari hari ini (`member_since` di-reset). Selama masih berlaku, `POST` ditolak 409.
+- Daftar `membership=expiring` diurutkan dari yang paling dekat habis; `expired` dari yang baru habis. `member=true` = masih berlaku; `member=false` = pelanggan biasa atau member yang sudah berakhir.
+- Daftar/perpanjang/akhiri dicatat di `pos_audit` (`MEMBER_JOIN`, `MEMBER_RENEW`, `MEMBER_END`). Biaya member belum dicatat (menunggu Owner).
 
 Pengaturan payroll menyimpan tarif/acuan per staf (satu pengaturan per staf; POST kedua ditolak 409, ubah lewat PATCH). Rekap gaji bulanan dihitung server mengikuti SCRUM-19: **gaji = komisi bulanan + gaji pokok + uang harian × hari kerja + bonus Jumat + bonus target + reward kuartal + bonus lain − potongan/kasbon**. Klien `POST /payroll` hanya mengirim `staffId`, `month` dan `workDays` (dari absen Owner). Server mengambil pengaturan terbaru, menyimpan `dailySalary` sebagai tarif × `workDays` (akumulasi), memberi `targetBonusAmount` hanya bila omzet dikerjakan bulan itu ≥ `targetRevenue` (> 0), memberi reward kuartal pada bulan ke-3/6/9… sejak `quarterlyRewardStartMonth`, dan bonus Jumat flat bila aktif. Komisi bulan itu (aturan rekap komisi) disimpan sebagai baris bonus `Komisi bagi hasil` (judul ini dicadangkan sistem), sehingga gaji yang sudah direkap tidak berubah walau tarif menu diubah. Satu staf hanya punya satu rekap per bulan (409); bulan yang belum dimulai dan staf tanpa pengaturan ditolak (422).
 

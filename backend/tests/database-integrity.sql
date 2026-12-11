@@ -113,6 +113,31 @@ BEGIN
     RAISE EXCEPTION 'Cash out without a note was accepted';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
+  BEGIN
+    INSERT INTO customer (address, last_visit_date, name, phone_number, total_visit_count,
+      visit_count, member_since)
+      VALUES ('-', now(), 'db-check-member', 'db-check-member', 0, 0, DATE '2030-01-01');
+    RAISE EXCEPTION 'Member without an end date was accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    INSERT INTO customer (address, last_visit_date, name, phone_number, total_visit_count,
+      visit_count, member_since, member_until)
+      VALUES ('-', now(), 'db-check-member', 'db-check-member', 0, 0, DATE '2030-01-01',
+        DATE '2029-12-31');
+    RAISE EXCEPTION 'Membership ending before it starts was accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    INSERT INTO membership_setting (id, period_months) VALUES (2, 12);
+    RAISE EXCEPTION 'A second membership setting row was accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    UPDATE membership_setting SET period_months = 0 WHERE id = 1;
+    RAISE EXCEPTION 'Membership period of zero months was accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
   IF NOT EXISTS (
     SELECT 1 FROM pg_trigger
     WHERE tgname = 'immutable_customer_transaction_items' AND tgenabled = 'O'

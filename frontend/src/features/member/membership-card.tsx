@@ -1,5 +1,13 @@
 import { useState } from "react";
-import { BadgeCheck, CircleAlert, LoaderCircle, Ticket, UserRound } from "lucide-react";
+import {
+  BadgeCheck,
+  CalendarClock,
+  CircleAlert,
+  LoaderCircle,
+  RefreshCw,
+  Ticket,
+  UserRound,
+} from "lucide-react";
 import { toast } from "sonner";
 import { ResponsiveDialog } from "@/components/responsive-dialog";
 import { IconBadge } from "@/components/stat-card";
@@ -11,9 +19,15 @@ import { errorMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Customer } from "@/types/api";
-import { birthdayVoucherStatus, endMembership, startMembership } from "./api";
-import { announceGrantedVoucher } from "./member-form";
-import { birthdayVoucherSummary, isMember, type VoucherTone } from "./membership";
+import { birthdayVoucherStatus, endMembership } from "./api";
+import { todayJakarta } from "./birthday";
+import { MembershipDialog } from "./membership-dialog";
+import {
+  birthdayVoucherSummary,
+  membershipNote,
+  membershipStatus,
+  type VoucherTone,
+} from "./membership";
 
 const TONE: Record<VoucherTone, string> = {
   active: "bg-brand-pink-soft",
@@ -23,8 +37,8 @@ const TONE: Record<VoucherTone, string> = {
 };
 
 /**
- * Kartu Keanggotaan di detail pelanggan: status member, voucher ulang tahun,
- * dan tombol Jadikan Member / Akhiri keanggotaan.
+ * Kartu Keanggotaan di detail pelanggan: status dan masa berlaku member, voucher ulang tahun,
+ * dan tombol Jadikan Member / Perpanjang / Akhiri keanggotaan.
  */
 export function MembershipCard({
   customer,
@@ -33,27 +47,26 @@ export function MembershipCard({
   customer: Customer;
   onChanged: () => void;
 }) {
-  const member = isMember(customer);
+  const today = todayJakarta();
+  const status = membershipStatus(customer, today);
+  const member = status.state !== "none";
+  const current = status.state === "active" || status.state === "expiring";
   const general = isGeneralCustomer(customer);
   const { state, retry } = useRequest(
-    `keanggotaan-${customer.id}-${customer.memberSince}-${customer.birthDate}`,
+    `keanggotaan-${customer.id}-${customer.memberSince}-${customer.memberUntil}-${customer.birthDate}`,
     (signal) => birthdayVoucherStatus(customer.id, signal),
   );
-  const [confirm, setConfirm] = useState<"start" | "end" | null>(null);
+  const [dialog, setDialog] = useState(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
   const [busy, setBusy] = useState(false);
+  const note = membershipNote(customer, status);
 
-  async function run() {
+  async function end() {
     setBusy(true);
     try {
-      if (confirm === "start") {
-        const saved = await startMembership(customer.id);
-        toast.success(`${customer.name} sekarang member`);
-        announceGrantedVoucher(saved);
-      } else {
-        await endMembership(customer.id);
-        toast.success("Keanggotaan diakhiri");
-      }
-      setConfirm(null);
+      await endMembership(customer.id);
+      toast.success("Keanggotaan diakhiri");
+      setConfirmEnd(false);
       onChanged();
     } catch (caught) {
       toast.error(errorMessage(caught, "Keanggotaan gagal diubah."));
@@ -69,10 +82,27 @@ export function MembershipCard({
       </h3>
       <div className="space-y-4 p-5">
         <div className="flex items-center gap-3">
-          <IconBadge icon={member ? BadgeCheck : UserRound} tone={member ? "green" : "blue"} />
+          <IconBadge
+            icon={!member ? UserRound : status.state === "active" ? BadgeCheck : CalendarClock}
+            tone={
+              !member
+                ? "blue"
+                : status.state === "active"
+                  ? "green"
+                  : status.state === "expiring"
+                    ? "amber"
+                    : "violet"
+            }
+          />
           <div className="min-w-0 leading-tight">
             <p className="font-semibold">
-              {member ? "Member" : general ? "Pelanggan Umum" : "Pelanggan biasa"}
+              {status.state === "expired"
+                ? "Member berakhir"
+                : member
+                  ? "Member"
+                  : general
+                    ? "Pelanggan Umum"
+                    : "Pelanggan biasa"}
             </p>
             <p className="mt-0.5 text-sm text-muted-foreground">
               {member
@@ -81,6 +111,21 @@ export function MembershipCard({
             </p>
           </div>
         </div>
+        {note && (
+          <p
+            className={cn(
+              "flex items-start gap-2 rounded-lg px-3 py-2.5 text-sm",
+              status.state === "expiring"
+                ? "bg-tone-amber-soft text-warning"
+                : status.state === "expired"
+                  ? "bg-muted"
+                  : "border",
+            )}
+          >
+            <CalendarClock className="mt-0.5 size-4 shrink-0" aria-hidden />
+            {note}
+          </p>
+        )}
 
         {!general && state.status === "loading" && <Skeleton className="h-16 rounded-lg" />}
         {!general && state.status === "error" && (
@@ -124,63 +169,55 @@ export function MembershipCard({
             );
           })()}
 
-        {!general &&
-          (member ? (
-            <button
-              type="button"
-              className="text-sm font-medium text-muted-foreground underline-offset-4 hover:text-danger hover:underline"
-              onClick={() => setConfirm("end")}
+        {!general && (
+          <div className="space-y-2.5">
+            <Button
+              className="w-full"
+              variant={status.state === "active" ? "outline" : "default"}
+              onClick={() => setDialog(true)}
             >
-              Akhiri keanggotaan
-            </button>
-          ) : (
-            <Button className="w-full" onClick={() => setConfirm("start")}>
-              <BadgeCheck />
-              Jadikan Member
+              {member ? <RefreshCw /> : <BadgeCheck />}
+              {member ? "Perpanjang" : "Jadikan Member"}
             </Button>
-          ))}
+            {current && (
+              <button
+                type="button"
+                className="text-sm font-medium text-muted-foreground underline-offset-4 hover:text-danger hover:underline"
+                onClick={() => setConfirmEnd(true)}
+              >
+                Akhiri keanggotaan
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
+      <MembershipDialog
+        customer={customer}
+        open={dialog}
+        onOpenChange={setDialog}
+        onSaved={onChanged}
+      />
       <ResponsiveDialog
-        open={confirm !== null}
-        onOpenChange={(next) => !next && !busy && setConfirm(null)}
-        title={confirm === "end" ? "Akhiri keanggotaan?" : "Jadikan member?"}
-        description={
-          confirm === "end"
-            ? `${customer.name} kembali jadi pelanggan biasa.`
-            : `${customer.name} jadi member mulai hari ini.`
-        }
+        open={confirmEnd}
+        onOpenChange={(next) => !next && !busy && setConfirmEnd(false)}
+        title="Akhiri keanggotaan?"
+        description={`${customer.name} kembali jadi pelanggan biasa mulai sekarang.`}
         className="sm:max-w-[440px]"
       >
         <div className="space-y-4">
-          {confirm === "start" ? (
-            <ul className="list-disc space-y-1.5 pl-5 text-sm">
-              <li>Dapat voucher ulang tahun sekali setahun, berlaku 30 hari sejak hari ultah.</li>
-              <li>Kalau ulang tahunnya tahun ini sudah lewat, voucher langsung aktif hari ini.</li>
-              {!customer.birthDate && (
-                <li className="text-warning">
-                  Tanggal lahir belum diisi: voucher baru diberikan setahun lagi. Isi dulu lewat
-                  Edit Data supaya dapat tepat di hari ultah.
-                </li>
-              )}
-            </ul>
-          ) : (
-            <p className="text-sm">
-              Voucher yang sudah terbit tetap bisa dipakai sampai masa berlakunya habis. Riwayat
-              transaksi tidak berubah.
-            </p>
-          )}
+          <p className="text-sm">
+            Pakai ini untuk koreksi salah input. Member yang masa berlakunya habis berakhir sendiri,
+            tidak perlu diakhiri. Voucher yang sudah terbit tetap bisa dipakai sampai masa
+            berlakunya habis, dan riwayat transaksi tidak berubah.
+          </p>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button variant="outline" disabled={busy} onClick={() => setConfirm(null)}>
+            <Button variant="outline" disabled={busy} onClick={() => setConfirmEnd(false)}>
               Batal
             </Button>
-            <Button
-              variant={confirm === "end" ? "destructive" : "default"}
-              disabled={busy}
-              onClick={() => void run()}
-            >
+            <Button variant="destructive" disabled={busy} onClick={() => void end()}>
               {busy && <LoaderCircle className="animate-spin" aria-hidden />}
-              {confirm === "end" ? "Akhiri keanggotaan" : "Jadikan Member"}
+              Akhiri keanggotaan
             </Button>
           </div>
         </div>

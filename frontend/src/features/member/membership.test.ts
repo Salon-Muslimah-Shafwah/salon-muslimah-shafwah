@@ -3,11 +3,25 @@ import assert from "node:assert/strict";
 import { voucherLastDay } from "@/features/kasir/voucher";
 import { formatDate } from "@/lib/format";
 import type { BirthdayVoucherStatus, MemberVoucher } from "@/types/api";
-import { birthDateLockedUntil, birthdayVoucherSummary, offersBirthdayVoucher } from "./membership";
+import {
+  addMonths,
+  birthDateLockedUntil,
+  birthdayVoucherSummary,
+  hasMemberBenefits,
+  membershipBadge,
+  membershipNote,
+  membershipStatus,
+  nextPeriod,
+  offersBirthdayVoucher,
+  periodEnd,
+  renewalReminderText,
+} from "./membership";
 
 const status = (patch: Partial<BirthdayVoucherStatus>): BirthdayVoucherStatus => ({
   member: true,
   memberSince: "2026-05-15",
+  memberUntil: "2028-05-14",
+  membership: { state: "active", daysLeft: 520 },
   birthDate: "1990-08-10",
   basis: "birthday",
   eligible: false,
@@ -66,4 +80,133 @@ test("ringkasan voucher ulang tahun mengikuti status", () => {
   );
   assert.match(anniversary.title, /15 Mei 2027/);
   assert.match(anniversary.detail!, /ulang tahun keanggotaan/);
+});
+
+test("status member: aktif, segera berakhir 14 hari terakhir, lalu berakhir", () => {
+  const member = (memberUntil: string) => ({ memberSince: "2026-01-10", memberUntil });
+  const today = "2026-12-11";
+  assert.deepEqual(membershipStatus({ memberSince: null, memberUntil: null }, today), {
+    state: "none",
+    daysLeft: null,
+  });
+  assert.deepEqual(membershipStatus(member("2026-12-25"), today), {
+    state: "active",
+    daysLeft: 14,
+  });
+  assert.deepEqual(membershipStatus(member("2026-12-24"), today), {
+    state: "expiring",
+    daysLeft: 13,
+  });
+  assert.deepEqual(membershipStatus(member("2026-12-11"), today), {
+    state: "expiring",
+    daysLeft: 0,
+  });
+  assert.deepEqual(membershipStatus(member("2026-12-10"), today), {
+    state: "expired",
+    daysLeft: null,
+  });
+  assert.equal(hasMemberBenefits(member("2026-12-11"), today), true);
+  assert.equal(hasMemberBenefits(member("2026-12-10"), today), false);
+});
+
+test("badge dan keterangan masa member", () => {
+  assert.equal(membershipBadge({ state: "none", daysLeft: null }), null);
+  assert.deepEqual(membershipBadge({ state: "active", daysLeft: 200 }), {
+    text: "Member",
+    variant: "success",
+  });
+  assert.deepEqual(membershipBadge({ state: "expiring", daysLeft: 5 }), {
+    text: "Member · 5 hari lagi",
+    variant: "warning",
+  });
+  assert.equal(membershipBadge({ state: "expiring", daysLeft: 0 })?.text, "Berakhir hari ini");
+  assert.deepEqual(membershipBadge({ state: "expired", daysLeft: null }), {
+    text: "Member berakhir",
+    variant: "secondary",
+  });
+  assert.equal(membershipBadge({ state: "expiring", daysLeft: 5 }, true)?.text, "5 hari lagi");
+  assert.equal(membershipBadge({ state: "expired", daysLeft: null }, true)?.text, "Berakhir");
+  const customer = { memberSince: "2026-01-10", memberUntil: "2026-12-16" };
+  assert.equal(
+    membershipNote(customer, { state: "expiring", daysLeft: 5 }),
+    `Berakhir ${formatDate("2026-12-16")}, 5 hari lagi. Tawarkan perpanjangan.`,
+  );
+  assert.equal(
+    membershipNote(customer, { state: "expired", daysLeft: null }),
+    `Berakhir ${formatDate("2026-12-16")}. Benefit member tidak berlaku lagi.`,
+  );
+});
+
+test("perpanjangan disambung dari tanggal berakhir; setelah habis mulai hari ini", () => {
+  const today = "2026-12-11";
+  assert.deepEqual(
+    nextPeriod({ memberSince: "2026-01-10", memberUntil: "2026-12-20" }, today, 12),
+    {
+      start: "2026-12-21",
+      end: "2027-12-20",
+      extends: true,
+    },
+  );
+  assert.deepEqual(
+    nextPeriod({ memberSince: "2025-01-10", memberUntil: "2026-12-08" }, today, 12),
+    {
+      start: today,
+      end: "2027-12-10",
+      extends: false,
+    },
+  );
+  assert.deepEqual(nextPeriod({ memberSince: null, memberUntil: null }, today, 6), {
+    start: today,
+    end: "2027-06-10",
+    extends: false,
+  });
+  assert.equal(periodEnd("2027-01-31", 1), "2027-02-27");
+  assert.equal(addMonths("2028-01-31", 1), "2028-02-29");
+});
+
+test("voucher ultah yang sudah terbit tetap ditawarkan walau keanggotaan berakhir", () => {
+  const expired = {
+    member: false,
+    eligible: false,
+    reason: "member-expired" as const,
+    membership: { state: "expired" as const, daysLeft: null },
+  };
+  assert.equal(offersBirthdayVoucher(status({ ...expired, voucher: voucher({}) })), true);
+  assert.equal(offersBirthdayVoucher(status(expired)), false);
+  assert.equal(birthdayVoucherSummary(status(expired)).title, "Voucher ulang tahun berhenti");
+});
+
+test("pesan WhatsApp pengingat perpanjangan menyebut tanggal berakhir tanpa promo", () => {
+  const until = formatDate("2026-12-16");
+  assert.equal(
+    renewalReminderText(
+      "Ibu Rina Lestari",
+      { memberSince: "2026-01-10", memberUntil: "2026-12-16" },
+      "2026-12-11",
+    ),
+    `Assalamu'alaikum Kak Rina, ini dari Salon Muslimah Shafwah. Keanggotaan member Kakak berlaku sampai ${until}. Kakak bisa memperpanjangnya saat berkunjung berikutnya. Terima kasih.`,
+  );
+  assert.match(
+    renewalReminderText(
+      "Rina",
+      { memberSince: "2026-01-10", memberUntil: "2026-12-16" },
+      "2026-12-20",
+    ),
+    /sudah berakhir pada/,
+  );
+});
+
+test("voucher berikutnya setelah keanggotaan berakhir diberi catatan perpanjang", () => {
+  const summary = birthdayVoucherSummary(
+    status({ memberUntil: "2026-12-16", next: "2027-04-17", basis: "birthday" }),
+  );
+  assert.equal(summary.title, `Voucher berikutnya mulai ${formatDate("2027-04-17")}`);
+  assert.equal(
+    summary.detail,
+    `Perlu perpanjang member dulu, karena keanggotaan berakhir ${formatDate("2026-12-16")}.`,
+  );
+  assert.equal(
+    birthdayVoucherSummary(status({ memberUntil: "2027-12-01", next: "2027-04-17" })).detail,
+    "Mulai hari ulang tahun, berlaku 30 hari.",
+  );
 });

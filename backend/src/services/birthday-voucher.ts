@@ -17,6 +17,8 @@ import {
   type BasisDates,
   type Day,
 } from "../lib/birthday-rules.js";
+import { hasMemberBenefits } from "../lib/membership-rules.js";
+import { customerMembership } from "./membership.js";
 import { GENERAL_CUSTOMER_PREFIX } from "./segments.js";
 import { voucherData } from "./vouchers.js";
 
@@ -72,14 +74,17 @@ async function loadState(tx: Tx, customerId: bigint, lock: boolean) {
   };
   const claimed = new Set(vouchers.map(voucherCycle));
   const plan = planBirthdayVoucher(dates, today, template?.validityDays ?? 30, claimed);
-  return { customer, vouchers, template, now, today, dates, claimed, plan };
+  const membership = customerMembership(customer, today);
+  return { customer, vouchers, template, now, today, dates, claimed, plan, membership };
 }
 type State = Awaited<ReturnType<typeof loadState>>;
 
-type Reason = "general" | "not-member" | "no-template" | "inactive-template" | "no-window";
+type Reason =
+  "general" | "not-member" | "member-expired" | "no-template" | "inactive-template" | "no-window";
 function blockedBy(state: State): Reason | null {
   if (isGeneralCustomerName(state.customer.name)) return "general";
-  if (!state.dates.memberSince) return "not-member";
+  if (state.membership.state === "none") return "not-member";
+  if (!hasMemberBenefits(state.membership)) return "member-expired";
   if (!state.template) return "no-template";
   if (!state.template.active) return "inactive-template";
   if (!state.plan.window) return "no-window";
@@ -88,6 +93,7 @@ function blockedBy(state: State): Reason | null {
 const MESSAGES: Record<Reason, string> = {
   general: "Pelanggan Umum tidak mendapat voucher ulang tahun.",
   "not-member": "Voucher ulang tahun khusus member.",
+  "member-expired": "Keanggotaan sudah berakhir. Perpanjang dulu untuk voucher ulang tahun.",
   "no-template": "Voucher ulang tahun belum diatur.",
   "inactive-template": "Voucher ulang tahun sedang dinonaktifkan.",
   "no-window": "Belum masa voucher ulang tahun, atau voucher tahun ini sudah diberikan.",
@@ -113,6 +119,7 @@ function createVoucher(tx: Tx, state: State, start: Day) {
 export async function grantOnFill(tx: Tx, customerId: bigint) {
   const state = await loadState(tx, customerId, true);
   if (isGeneralCustomerName(state.customer.name) || !state.template?.active) return null;
+  if (!hasMemberBenefits(state.membership)) return null;
   if (immediateCycle(state.dates, state.today, state.claimed) === null) return null;
   return createVoucher(tx, state, state.today);
 }
@@ -134,8 +141,10 @@ export async function birthdayVoucherStatus(actor: Actor, customerId: bigint) {
       null;
     const template = state.template;
     return {
-      member: !!state.dates.memberSince,
+      member: hasMemberBenefits(state.membership),
       memberSince: state.dates.memberSince,
+      memberUntil: state.customer.memberUntil?.toISOString().slice(0, 10) ?? null,
+      membership: state.membership,
       birthDate: state.dates.birthDate,
       basis: state.plan.basis,
       eligible: reason === null,

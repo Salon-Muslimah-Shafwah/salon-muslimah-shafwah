@@ -34,6 +34,7 @@ import { groupVisits, memberStats } from "./history";
 import { MemberFormSheet } from "./member-form";
 import { MembershipCard } from "./membership-card";
 import { isMember } from "./membership";
+import { MembershipBadge } from "./membership-badge";
 import { SegmentBadge } from "./segment-badge";
 import { BirthdayBadge, lastVisitLabel } from "./member-list-page";
 import { SegmentNote } from "./segment-note";
@@ -112,7 +113,7 @@ function MemberDetail({
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h2 className="text-2xl font-bold tracking-tight">{customer.name}</h2>
               {isMember(customer) ? (
-                <Badge variant="success">Member</Badge>
+                <MembershipBadge customer={customer} today={today} />
               ) : (
                 <Badge variant="secondary">Pelanggan</Badge>
               )}

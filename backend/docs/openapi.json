@@ -153,6 +153,37 @@
         },
         "additionalProperties": false
       },
+      "MembershipRenewInput": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "currentUntil": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "Tanggal berakhir yang terlihat di layar; beda dengan data = 409"
+          }
+        },
+        "required": [
+          "currentUntil"
+        ],
+        "additionalProperties": false
+      },
+      "MembershipSettingsInput": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "periodMonths": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 36
+          }
+        },
+        "required": [
+          "periodMonths"
+        ],
+        "additionalProperties": false
+      },
       "CategoryInput": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -1832,6 +1863,19 @@
             ],
             "description": "Tanggal mulai member (WIB); null = pelanggan biasa"
           },
+          "memberUntil": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Hari terakhir masih member (inklusif, WIB). Sehari setelahnya keanggotaan berakhir otomatis; 14 hari terakhir = segera berakhir"
+          },
           "birthDateChangedAt": {
             "anyOf": [
               {
@@ -1868,6 +1912,7 @@
           "phoneNumber",
           "birthDate",
           "memberSince",
+          "memberUntil",
           "birthDateChangedAt",
           "lastVisitDate",
           "totalVisitCount",
@@ -1915,6 +1960,19 @@
               }
             ],
             "description": "Tanggal mulai member (WIB); null = pelanggan biasa"
+          },
+          "memberUntil": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Hari terakhir masih member (inklusif, WIB). Sehari setelahnya keanggotaan berakhir otomatis; 14 hari terakhir = segera berakhir"
           },
           "birthDateChangedAt": {
             "anyOf": [
@@ -1965,6 +2023,7 @@
           "phoneNumber",
           "birthDate",
           "memberSince",
+          "memberUntil",
           "birthDateChangedAt",
           "lastVisitDate",
           "totalVisitCount",
@@ -2178,6 +2237,19 @@
                   ],
                   "description": "Tanggal mulai member (WIB); null = pelanggan biasa"
                 },
+                "memberUntil": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Hari terakhir masih member (inklusif, WIB). Sehari setelahnya keanggotaan berakhir otomatis; 14 hari terakhir = segera berakhir"
+                },
                 "birthDateChangedAt": {
                   "anyOf": [
                     {
@@ -2214,6 +2286,7 @@
                 "phoneNumber",
                 "birthDate",
                 "memberSince",
+                "memberUntil",
                 "birthDateChangedAt",
                 "lastVisitDate",
                 "totalVisitCount",
@@ -4945,7 +5018,21 @@
                 "false"
               ]
             },
-            "description": "true = hanya member, false = hanya pelanggan biasa"
+            "description": "true = member yang masih berlaku hari ini, false = pelanggan biasa atau member yang sudah berakhir"
+          },
+          {
+            "in": "query",
+            "name": "membership",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "expiring",
+                "expired",
+                "none"
+              ]
+            },
+            "description": "Status keanggotaan hari ini (WIB): active = masih berlaku (termasuk segera berakhir), expiring = berakhir dalam 14 hari, expired = sudah berakhir, none = belum pernah/diakhiri"
           }
         ],
         "responses": {
@@ -5063,7 +5150,7 @@
       },
       "post": {
         "summary": "Tambah pelanggan tanpa akun login",
-        "description": "`member: true` menandai member mulai hari ini. Bila tanggal lahir diisi dan ultah tahun ini sudah lewat, voucher ulang tahun langsung terbit (`grantedVoucher`).",
+        "description": "`member: true` menandai member mulai hari ini selama masa member di pengaturan. Bila tanggal lahir diisi dan ultah tahun ini sudah lewat, voucher ulang tahun langsung terbit (`grantedVoucher`).",
         "requestBody": {
           "required": true,
           "content": {
@@ -5585,7 +5672,7 @@
     "/api/v1/customers/{id}/membership": {
       "post": {
         "summary": "Jadikan member mulai hari ini",
-        "description": "Kirim body `{}`. 409 bila sudah member, 422 untuk Pelanggan Umum. Bila tanggal lahir terisi dan ultah tahun ini sudah lewat, voucher ulang tahun langsung terbit.",
+        "description": "Kirim body `{}`. Masa berlaku = `periodMonths` di pengaturan (memberUntil = hari ini + periode − 1 hari). Juga untuk memulai lagi keanggotaan yang sudah berakhir (memberSince ikut di-reset). 409 bila masih member aktif (pakai /renew), 422 untuk Pelanggan Umum. Bila tanggal lahir terisi dan ultah tahun ini sudah lewat, voucher ulang tahun langsung terbit.",
         "parameters": [
           {
             "in": "path",
@@ -5711,8 +5798,8 @@
         }
       },
       "delete": {
-        "summary": "Akhiri keanggotaan",
-        "description": "Kirim body `{}`. Voucher yang sudah terbit tidak dicabut. 409 bila bukan member.",
+        "summary": "Akhiri keanggotaan sekarang",
+        "description": "Kirim body `{}`. memberSince dan memberUntil dikosongkan (untuk koreksi). Voucher yang sudah terbit tidak dicabut. 409 bila bukan member.",
         "parameters": [
           {
             "in": "path",
@@ -5838,10 +5925,395 @@
         }
       }
     },
+    "/api/v1/customers/{id}/membership/renew": {
+      "post": {
+        "summary": "Perpanjang member yang masih aktif",
+        "description": "Disambung dari memberUntil: masa baru = hari setelah memberUntil + periodMonths − 1 hari; memberSince tetap. `currentUntil` harus sama dengan memberUntil saat ini (409 bila sudah berubah, mencegah perpanjangan ganda). 409 bila keanggotaan sudah berakhir atau belum ada (pakai POST /membership).",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MembershipRenewInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Customer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesi admin diperlukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/membership/settings": {
+      "get": {
+        "summary": "Pengaturan keanggotaan",
+        "description": "`periodMonths` = lama masa member untuk pendaftaran dan perpanjangan berikutnya.",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesi admin diperlukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Ubah pengaturan keanggotaan",
+        "description": "periodMonths 1–36. Hanya berlaku untuk pendaftaran/perpanjangan berikutnya; memberUntil yang sudah ada tidak berubah.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MembershipSettingsInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesi admin diperlukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/customers/{id}/birthday-voucher": {
       "get": {
         "summary": "Status voucher ulang tahun member",
-        "description": "`eligible` bila member berada di masa voucher (hari ultah s.d. +validityDays−1; tanpa tanggal lahir: ulang tahun keanggotaan mulai tahun kedua) dan voucher siklus itu belum terbit. `reason`: general | not-member | no-template | inactive-template | no-window. `voucher` = voucher aktif, atau voucher tahun ini. `next` = awal masa berikutnya. `birthDateLockedUntil` = kapan tanggal lahir boleh diubah lagi.",
+        "description": "`eligible` bila member berada di masa voucher (hari ultah s.d. +validityDays−1; tanpa tanggal lahir: ulang tahun keanggotaan mulai tahun kedua) dan voucher siklus itu belum terbit. `reason`: general | not-member | member-expired | no-template | inactive-template | no-window. `member` = keanggotaan masih berlaku hari ini; `membership` = { state: none|active|expiring|expired, daysLeft }. `voucher` = voucher aktif, atau voucher tahun ini. `next` = awal masa berikutnya. `birthDateLockedUntil` = kapan tanggal lahir boleh diubah lagi.",
         "parameters": [
           {
             "in": "path",

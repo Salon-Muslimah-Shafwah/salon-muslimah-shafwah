@@ -25,6 +25,12 @@ const customer = z.object({
     .date()
     .nullable()
     .describe("Tanggal mulai member (WIB); null = pelanggan biasa"),
+  memberUntil: z.iso
+    .date()
+    .nullable()
+    .describe(
+      "Hari terakhir masih member (inklusif, WIB). Sehari setelahnya keanggotaan berakhir otomatis; 14 hari terakhir = segera berakhir",
+    ),
   birthDateChangedAt: date
     .nullable()
     .describe("Terakhir tanggal lahir diisi/diubah; dikunci 365 hari kecuali hari yang sama"),
@@ -134,6 +140,8 @@ const inputs = {
   AdminInput: v.adminSchema.partial(),
   CustomerInput: v.customerCreateSchema,
   CustomerPatch: v.customerSchema.partial(),
+  MembershipRenewInput: v.membershipRenewSchema,
+  MembershipSettingsInput: v.membershipSettingsSchema,
   CategoryInput: v.categorySchema,
   TreatmentInput: v.treatmentSchema,
   PackageInput: v.packageSchema,
@@ -329,14 +337,22 @@ export const openapi = {
             in: "query",
             name: "member",
             schema: { type: "string", enum: ["true", "false"] },
-            description: "true = hanya member, false = hanya pelanggan biasa",
+            description:
+              "true = member yang masih berlaku hari ini, false = pelanggan biasa atau member yang sudah berakhir",
+          },
+          {
+            in: "query",
+            name: "membership",
+            schema: { type: "string", enum: ["active", "expiring", "expired", "none"] },
+            description:
+              "Status keanggotaan hari ini (WIB): active = masih berlaku (termasuk segera berakhir), expiring = berakhir dalam 14 hari, expired = sudah berakhir, none = belum pernah/diakhiri",
           },
         ],
       }),
       post: op("Tambah pelanggan tanpa akun login", ref("SavedCustomer"), {
         input: "CustomerInput",
         description:
-          "`member: true` menandai member mulai hari ini. Bila tanggal lahir diisi dan ultah tahun ini sudah lewat, voucher ulang tahun langsung terbit (`grantedVoucher`).",
+          "`member: true` menandai member mulai hari ini selama masa member di pengaturan. Bila tanggal lahir diisi dan ultah tahun ini sudah lewat, voucher ulang tahun langsung terbit (`grantedVoucher`).",
       }),
     },
     "/api/v1/customers/segments": {
@@ -359,19 +375,38 @@ export const openapi = {
       post: op("Jadikan member mulai hari ini", ref("SavedCustomer"), {
         parameters: [pathId],
         description:
-          "Kirim body `{}`. 409 bila sudah member, 422 untuk Pelanggan Umum. Bila tanggal lahir terisi dan ultah tahun ini sudah lewat, voucher ulang tahun langsung terbit.",
+          "Kirim body `{}`. Masa berlaku = `periodMonths` di pengaturan (memberUntil = hari ini + periode − 1 hari). Juga untuk memulai lagi keanggotaan yang sudah berakhir (memberSince ikut di-reset). 409 bila masih member aktif (pakai /renew), 422 untuk Pelanggan Umum. Bila tanggal lahir terisi dan ultah tahun ini sudah lewat, voucher ulang tahun langsung terbit.",
       }),
-      delete: op("Akhiri keanggotaan", ref("Customer"), {
+      delete: op("Akhiri keanggotaan sekarang", ref("Customer"), {
         parameters: [pathId],
         description:
-          "Kirim body `{}`. Voucher yang sudah terbit tidak dicabut. 409 bila bukan member.",
+          "Kirim body `{}`. memberSince dan memberUntil dikosongkan (untuk koreksi). Voucher yang sudah terbit tidak dicabut. 409 bila bukan member.",
+      }),
+    },
+    "/api/v1/customers/{id}/membership/renew": {
+      post: op("Perpanjang member yang masih aktif", ref("Customer"), {
+        input: "MembershipRenewInput",
+        parameters: [pathId],
+        description:
+          "Disambung dari memberUntil: masa baru = hari setelah memberUntil + periodMonths − 1 hari; memberSince tetap. `currentUntil` harus sama dengan memberUntil saat ini (409 bila sudah berubah, mencegah perpanjangan ganda). 409 bila keanggotaan sudah berakhir atau belum ada (pakai POST /membership).",
+      }),
+    },
+    "/api/v1/membership/settings": {
+      get: op("Pengaturan keanggotaan", object, {
+        description:
+          "`periodMonths` = lama masa member untuk pendaftaran dan perpanjangan berikutnya.",
+      }),
+      patch: op("Ubah pengaturan keanggotaan", object, {
+        input: "MembershipSettingsInput",
+        description:
+          "periodMonths 1–36. Hanya berlaku untuk pendaftaran/perpanjangan berikutnya; memberUntil yang sudah ada tidak berubah.",
       }),
     },
     "/api/v1/customers/{id}/birthday-voucher": {
       get: op("Status voucher ulang tahun member", object, {
         parameters: [pathId],
         description:
-          "`eligible` bila member berada di masa voucher (hari ultah s.d. +validityDays−1; tanpa tanggal lahir: ulang tahun keanggotaan mulai tahun kedua) dan voucher siklus itu belum terbit. `reason`: general | not-member | no-template | inactive-template | no-window. `voucher` = voucher aktif, atau voucher tahun ini. `next` = awal masa berikutnya. `birthDateLockedUntil` = kapan tanggal lahir boleh diubah lagi.",
+          "`eligible` bila member berada di masa voucher (hari ultah s.d. +validityDays−1; tanpa tanggal lahir: ulang tahun keanggotaan mulai tahun kedua) dan voucher siklus itu belum terbit. `reason`: general | not-member | member-expired | no-template | inactive-template | no-window. `member` = keanggotaan masih berlaku hari ini; `membership` = { state: none|active|expiring|expired, daysLeft }. `voucher` = voucher aktif, atau voucher tahun ini. `next` = awal masa berikutnya. `birthDateLockedUntil` = kapan tanggal lahir boleh diubah lagi.",
       }),
       post: op("Terbitkan voucher ulang tahun di masa voucher", object, {
         parameters: [pathId],

@@ -275,7 +275,7 @@ function MemberForm({
             <span className="text-sm">
               <span className="block font-medium">Daftarkan sebagai member</span>
               <span className="text-muted-foreground">
-                Member mulai hari ini dan berhak voucher ulang tahun.
+                Member mulai hari ini selama masa di Aturan Member, dan berhak voucher ulang tahun.
               </span>
             </span>
           </label>

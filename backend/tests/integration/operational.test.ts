@@ -6,6 +6,8 @@ import { randomUUID } from "node:crypto";
 import { createApp } from "../../src/app.js";
 import { db } from "../../src/db.js";
 import { hashPassword } from "../../src/lib/password.js";
+import { addDays } from "../../src/lib/rules.js";
+import { periodEnd } from "../../src/lib/membership-rules.js";
 
 const url = new URL(process.env.DATABASE_URL ?? "postgresql://localhost/missing");
 assert.ok(
@@ -344,6 +346,7 @@ test("API operasional menggunakan tabel PDF dan satu admin", async (t) => {
         phoneNumber: `ultah-3-${prefix}`,
         birthDate: new Date(`${born(start)}T00:00:00Z`),
         memberSince: new Date(`${Number(today.slice(0, 4)) - 2}-01-10T00:00:00Z`),
+        memberUntil: new Date(`${day(180)}T00:00:00Z`),
         lastVisitDate: new Date(),
         totalVisitCount: 0,
         visitCount: 0,
@@ -390,6 +393,146 @@ test("API operasional menggunakan tabel PDF dan satu admin", async (t) => {
       data: { active: false },
     });
   });
+  await t.test(
+    "masa berlaku member: segera berakhir, berakhir otomatis, perpanjangan",
+    async () => {
+      const today = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+      const tag = randomUUID();
+      const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
+      const status = async (id: string) =>
+        (await request(`/customers/${id}/birthday-voucher`)).json();
+      const ids = async (query: string) =>
+        (
+          (await (await request(`/customers?q=${tag}&limit=100&${query}`)).json()).data as {
+            id: string;
+          }[]
+        ).map((v) => v.id);
+
+      // Pengaturan: 1–36 bulan, hanya angka bulat.
+      const original = await (await request("/membership/settings")).json();
+      assert.equal(typeof original.periodMonths, "number");
+      for (const periodMonths of [0, 37, 1.5, "6"])
+        assert.equal(
+          (await request("/membership/settings", "PATCH", { periodMonths })).status,
+          422,
+        );
+      assert.deepEqual(await saved("/membership/settings", { periodMonths: 6 }, "PATCH"), {
+        periodMonths: 6,
+      });
+
+      // Daftar member: berlaku 6 bulan sejak hari ini.
+      const joined = await saved("/customers", {
+        name: `Masa member ${tag}`,
+        address: "Bogor",
+        phoneNumber: `masa-1-${tag}`,
+        member: true,
+      });
+      assert.equal(joined.memberSince, today);
+      assert.equal(joined.memberUntil, periodEnd(today, 6));
+      assert.equal((await request(`/customers/${joined.id}/membership`, "POST", {})).status, 409);
+
+      // Perpanjang: disambung dari tanggal berakhir; tanggal lama yang basi atau klik ganda → 409.
+      const firstUntil = joined.memberUntil as string;
+      assert.equal(
+        (
+          await request(`/customers/${joined.id}/membership/renew`, "POST", {
+            currentUntil: today,
+          })
+        ).status,
+        409,
+      );
+      const renewed = await Promise.all([
+        request(`/customers/${joined.id}/membership/renew`, "POST", { currentUntil: firstUntil }),
+        request(`/customers/${joined.id}/membership/renew`, "POST", { currentUntil: firstUntil }),
+      ]);
+      assert.deepEqual(renewed.map((r) => r.status).sort(), [200, 409]);
+      const extended = await renewed.find((r) => r.status === 200)!.json();
+      assert.equal(extended.memberSince, today);
+      assert.equal(extended.memberUntil, periodEnd(addDays(firstUntil, 1), 6));
+      assert.equal(
+        await db.posAudit.count({
+          where: { entityId: BigInt(joined.id), action: { in: ["MEMBER_JOIN", "MEMBER_RENEW"] } },
+        }),
+        2,
+      );
+
+      // Segera berakhir (sisa 5 hari): masih dapat benefit.
+      const expiring = await db.customer.create({
+        data: {
+          name: `Hampir habis ${tag}`,
+          address: "Bogor",
+          phoneNumber: `masa-2-${tag}`,
+          memberSince: asDate(addDays(today, -300)),
+          memberUntil: asDate(addDays(today, 5)),
+          lastVisitDate: new Date(),
+          totalVisitCount: 0,
+          visitCount: 0,
+        },
+      });
+      const soon = await status(String(expiring.id));
+      assert.equal(soon.member, true);
+      assert.deepEqual(soon.membership, { state: "expiring", daysLeft: 5 });
+
+      // Sudah berakhir 3 hari lalu, padahal sedang masa ultah: voucher ditolak, perpanjang = mulai lagi.
+      const lapsed = await db.customer.create({
+        data: {
+          name: `Sudah habis ${tag}`,
+          address: "Bogor",
+          phoneNumber: `masa-3-${tag}`,
+          birthDate: asDate(`1990-${today.slice(5)}`),
+          memberSince: asDate(addDays(today, -400)),
+          memberUntil: asDate(addDays(today, -3)),
+          lastVisitDate: new Date(),
+          totalVisitCount: 0,
+          visitCount: 0,
+        },
+      });
+      const expired = await status(String(lapsed.id));
+      assert.equal(expired.member, false);
+      assert.equal(expired.eligible, false);
+      assert.equal(expired.reason, "member-expired");
+      assert.deepEqual(expired.membership, { state: "expired", daysLeft: null });
+      assert.equal(
+        (await request(`/customers/${lapsed.id}/birthday-voucher`, "POST", {})).status,
+        409,
+      );
+      assert.equal(
+        (
+          await request(`/customers/${lapsed.id}/membership/renew`, "POST", {
+            currentUntil: addDays(today, -3),
+          })
+        ).status,
+        409,
+      );
+
+      // Filter daftar per status hari ini.
+      assert.deepEqual((await ids("membership=expiring")).sort(), [String(expiring.id)]);
+      assert.deepEqual((await ids("membership=expired")).sort(), [String(lapsed.id)]);
+      assert.deepEqual(
+        (await ids("membership=active")).sort(),
+        [joined.id, String(expiring.id)].sort(),
+      );
+      assert.deepEqual((await ids("member=true")).sort(), [joined.id, String(expiring.id)].sort());
+      assert.ok((await ids("member=false")).includes(String(lapsed.id)));
+      assert.ok(!(await ids("membership=none")).includes(String(lapsed.id)));
+      assert.equal((await request("/customers?membership=lama")).status, 422);
+
+      // Mulai lagi: tanggal mulai di-reset ke hari ini, periode dari pengaturan.
+      const restarted = await saved(`/customers/${lapsed.id}/membership`, {});
+      assert.equal(restarted.memberSince, today);
+      assert.equal(restarted.memberUntil, periodEnd(today, 6));
+      assert.deepEqual((await status(String(lapsed.id))).membership, {
+        state: "active",
+        daysLeft: Math.round((Date.parse(periodEnd(today, 6)) - Date.parse(today)) / 86400000),
+      });
+
+      // Database menolak member tanpa tanggal berakhir.
+      await assert.rejects(
+        db.customer.update({ where: { id: expiring.id }, data: { memberUntil: null } }),
+      );
+      await saved("/membership/settings", { periodMonths: original.periodMonths }, "PATCH");
+    },
+  );
   await t.test(
     "pencarian ulang tahun, riwayat, katalog dan ID besar berasal dari tabel PDF",
     async () => {
