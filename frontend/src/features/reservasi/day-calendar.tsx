@@ -16,6 +16,63 @@ const WEEKDAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 
 type Days = AppointmentCalendar["days"];
 
+/** Nama bulan dengan tombol pindah; `min`/`max` membatasi bulan yang bisa dibuka. */
+export function MonthHeader({
+  month,
+  min,
+  max,
+  onMonth,
+}: {
+  month: string;
+  min?: string;
+  max?: string;
+  onMonth: (month: string) => void;
+}) {
+  return (
+    <div className="mb-3 flex items-center justify-between gap-2">
+      <h3 className="font-semibold" aria-live="polite">
+        {monthLabel(month)}
+      </h3>
+      <div className="flex gap-1">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label="Bulan sebelumnya"
+          disabled={!!min && month <= min}
+          onClick={() => onMonth(shiftMonth(month, -1))}
+        >
+          <ChevronLeft />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label="Bulan berikutnya"
+          disabled={!!max && month >= max}
+          onClick={() => onMonth(shiftMonth(month, 1))}
+        >
+          <ChevronRight />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export function WeekdayRow() {
+  return (
+    <thead>
+      <tr>
+        {WEEKDAYS.map((day) => (
+          <th key={day} scope="col" className="pb-1 text-xs font-medium text-muted-foreground">
+            {day}
+          </th>
+        ))}
+      </tr>
+    </thead>
+  );
+}
+
 function dayInfo(days: Days, date: string) {
   return days.find((day) => day.date === date);
 }
@@ -57,37 +114,9 @@ export function MonthCalendar({
 }) {
   return (
     <section aria-label="Kalender reservasi" className="rounded-xl border bg-card p-4 shadow-card">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h3 className="font-semibold">{monthLabel(month)}</h3>
-        <div className="flex gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Bulan sebelumnya"
-            onClick={() => onMonth(shiftMonth(month, -1))}
-          >
-            <ChevronLeft />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Bulan berikutnya"
-            onClick={() => onMonth(shiftMonth(month, 1))}
-          >
-            <ChevronRight />
-          </Button>
-        </div>
-      </div>
+      <MonthHeader month={month} onMonth={onMonth} />
       <table className="w-full table-fixed border-collapse text-center text-sm">
-        <thead>
-          <tr>
-            {WEEKDAYS.map((day) => (
-              <th key={day} scope="col" className="pb-1 text-xs font-medium text-muted-foreground">
-                {day}
-              </th>
-            ))}
-          </tr>
-        </thead>
+        <WeekdayRow />
         <tbody>
           {monthGrid(month).map((week, row) => (
             <tr key={row}>

@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { todayJakarta } from "@/features/member/birthday";
 import { FieldError, FormFailure, FormFooter, FormSheet } from "@/features/menu/form-parts";
 import { useRequest } from "@/hooks/use-request";
 import { errorMessage } from "@/lib/errors";
@@ -22,21 +23,27 @@ import {
   type DraftErrors,
   type StaffSource,
 } from "./appointment";
-import { createAppointment, loadOptions } from "./api";
+import { createAppointment, loadOptions, loadStaffSchedule } from "./api";
 import { CustomerSearch } from "./customer-search";
+import { scheduleNotices, type Schedule } from "./schedule";
+import { ScheduleNotice } from "./schedule-notice";
 import { ServicePicker } from "./service-picker";
+import { StylistChips } from "./stylist-chips";
 
 /** "Catat Reservasi": janji temu dari WhatsApp, Google Maps atau telepon, langsung Dikonfirmasi. */
 export function AppointmentFormSheet({
   open,
   onOpenChange,
   date,
+  time,
   onSaved,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Tanggal awal (tanggal yang sedang dilihat, bila belum lewat). */
   date: string;
+  /** Jam awal bila dibuka dari Isi per jam; "" = belum dipilih. */
+  time: string;
   onSaved: (appointment: Appointment) => void;
 }) {
   return (
@@ -46,21 +53,30 @@ export function AppointmentFormSheet({
       title="Catat Reservasi"
       description="Untuk janji temu dari WhatsApp, Google Maps atau telepon. Langsung tercatat Dikonfirmasi."
     >
-      <OptionsLoader date={date} onCancel={() => onOpenChange(false)} onSaved={onSaved} />
+      <OptionsLoader
+        date={date}
+        time={time}
+        onCancel={() => onOpenChange(false)}
+        onSaved={onSaved}
+      />
     </FormSheet>
   );
 }
 
 function OptionsLoader({
   date,
+  time,
   onCancel,
   onSaved,
 }: {
   date: string;
+  time: string;
   onCancel: () => void;
   onSaved: (appointment: Appointment) => void;
 }) {
-  const options = useRequest("reservasi-options", loadOptions);
+  const options = useRequest("reservasi-options", (signal) =>
+    Promise.all([loadOptions(signal), loadStaffSchedule(todayJakarta(), signal)]),
+  );
   if (options.state.status === "loading")
     return (
       <div className="space-y-4 p-5" role="status" aria-label="Memuat pilihan layanan">
@@ -77,26 +93,39 @@ function OptionsLoader({
         <Button onClick={options.retry}>Coba lagi</Button>
       </div>
     );
+  const [choices, schedule] = options.state.data;
   return (
-    <StaffForm options={options.state.data} date={date} onCancel={onCancel} onSaved={onSaved} />
+    <StaffForm
+      options={choices}
+      schedule={schedule}
+      date={date}
+      time={time}
+      onCancel={onCancel}
+      onSaved={onSaved}
+    />
   );
 }
 
 function StaffForm({
   options,
+  schedule,
   date,
+  time,
   onCancel,
   onSaved,
 }: {
   options: AppointmentOptions;
+  schedule: Schedule;
   date: string;
+  time: string;
   onCancel: () => void;
   onSaved: (appointment: Appointment) => void;
 }) {
   const [source, setSource] = useState<StaffSource>("WHATSAPP");
-  const [draft, setDraft] = useState<AppointmentDraft>(() =>
-    emptyDraft(date >= options.today ? date : options.today),
-  );
+  const [draft, setDraft] = useState<AppointmentDraft>(() => ({
+    ...emptyDraft(date >= options.today ? date : options.today),
+    time,
+  }));
   const [errors, setErrors] = useState<DraftErrors>({});
   /** Pelanggan baru (bukan member yang dipilih dari pencarian). */
   const [adding, setAdding] = useState(false);
@@ -197,27 +226,17 @@ function StaffForm({
           </div>
         </div>
 
-        <fieldset className="min-w-0 space-y-2">
-          <legend className="mb-2 text-sm font-medium">Stylist</legend>
-          <div className="flex flex-wrap gap-2">
-            {[{ id: "", name: "Bebas" }, ...options.staff].map((item) => (
-              <button
-                key={item.id || "bebas"}
-                type="button"
-                aria-pressed={draft.staffId === item.id}
-                onClick={() => update({ staffId: item.id })}
-                className={cn(
-                  "inline-flex h-11 items-center rounded-md border px-3.5 text-sm font-medium transition-colors md:h-10",
-                  draft.staffId === item.id
-                    ? "border-primary bg-primary-soft text-primary"
-                    : "bg-card hover:bg-muted",
-                )}
-              >
-                {item.name}
-              </button>
-            ))}
-          </div>
-        </fieldset>
+        <StylistChips
+          staff={options.staff}
+          value={draft.staffId}
+          onChange={(staffId) => update({ staffId })}
+        />
+        <ScheduleNotice
+          notices={scheduleNotices(schedule, {
+            ...draft,
+            staffName: options.staff.find((item) => item.id === draft.staffId)?.name,
+          })}
+        />
 
         <fieldset className="min-w-0 space-y-2" id="catat-keys">
           <legend className="mb-2 flex w-full items-baseline justify-between gap-2 text-sm font-medium">

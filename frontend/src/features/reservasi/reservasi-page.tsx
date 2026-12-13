@@ -1,6 +1,14 @@
 import { useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { BellRing, CalendarDays, ChevronLeft, ChevronRight, CircleAlert, Plus } from "lucide-react";
+import {
+  BellRing,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  CircleAlert,
+  Plus,
+  Settings2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { BrandMark } from "@/components/brand";
 import { IconBadge } from "@/components/stat-card";
@@ -10,39 +18,73 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { todayJakarta } from "@/features/member/birthday";
 import { useRequest } from "@/hooks/use-request";
 import { errorMessage } from "@/lib/errors";
-import type { Appointment, AppointmentDay, AppointmentStatus, Id } from "@/types/api";
+import type {
+  Appointment,
+  AppointmentClosure,
+  AppointmentDay,
+  AppointmentStatus,
+  Id,
+} from "@/types/api";
 import {
   addDays,
   dayLabel,
+  monthLabel,
+  rescheduleMessage,
+  shiftMonth,
   shortDayLabel,
   STATUS_LABEL,
   STATUS_ORDER,
+  timeLabel,
   whatsappLink,
 } from "./appointment";
 import { AppointmentCard } from "./appointment-card";
 import { AppointmentFormSheet } from "./appointment-form";
-import { cancelAppointment, confirmAppointment, loadCalendar, loadDay } from "./api";
+import {
+  cancelAppointment,
+  confirmAppointment,
+  loadCalendar,
+  loadDay,
+  reopenSchedule,
+} from "./api";
 import { CancelDialog } from "./cancel-dialog";
 import { MonthCalendar, WeekStrip } from "./day-calendar";
+import { HourStrip } from "./hour-strip";
+import { MonthBoard } from "./month-board";
+import { RescheduleSheet } from "./reschedule-sheet";
+import { ScheduleSettingsSheet, type ClosurePreset } from "./schedule-settings";
 
 type Filter = AppointmentStatus | "ALL";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-function openWhatsapp(appointment: Appointment) {
-  window.open(whatsappLink(appointment), "_blank", "noopener,noreferrer");
+function openWhatsapp(appointment: Appointment, message?: string) {
+  window.open(whatsappLink(appointment, message), "_blank", "noopener,noreferrer");
 }
 
-/** Daftar reservasi / janji temu (mockup 07). Tanggal disimpan di `?tanggal=`. */
+function relativeDay(date: string, today: string) {
+  if (date === today) return "Hari ini";
+  if (date === addDays(today, 1)) return "Besok";
+  if (date === addDays(today, -1)) return "Kemarin";
+  return "Janji temu pelanggan";
+}
+
+/**
+ * Reservasi / janji temu (mockup 07). Tampilan Hari: isi per jam dan daftar. Tampilan Bulan: semua
+ * booking sebulan. Disimpan di `?tanggal=` dan `?tampilan=bulan`.
+ */
 export function ReservasiPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const today = todayJakarta();
   const requested = params.get("tanggal");
   const date = requested && DATE_PATTERN.test(requested) ? requested : today;
+  const monthView = params.get("tampilan") === "bulan";
   const [month, setMonth] = useState(date.slice(0, 7));
   const [filter, setFilter] = useState<Filter>("ALL");
-  const [formOpen, setFormOpen] = useState(false);
+  const [adding, setAdding] = useState<{ time: string } | null>(null);
+  const [moving, setMoving] = useState<Appointment | null>(null);
+  const [settings, setSettings] = useState<ClosurePreset | null>(null);
+  const [reopening, setReopening] = useState(false);
   const [cancelling, setCancelling] = useState<Appointment | null>(null);
   const [busyId, setBusyId] = useState<Id | null>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -59,9 +101,43 @@ export function ReservasiPage() {
     setMonth(next.slice(0, 7));
   }
 
+  function showView(view: "hari" | "bulan") {
+    setMonth(date.slice(0, 7));
+    setParams(
+      {
+        ...(date === today ? {} : { tanggal: date }),
+        ...(view === "bulan" ? { tampilan: "bulan" } : {}),
+      },
+      { replace: true },
+    );
+  }
+
   function refresh() {
     day.refresh();
     calendar.refresh();
+  }
+
+  /** Setelah mencatat atau memindah reservasi: buka harinya. */
+  function show(target: string) {
+    if (target === date) day.refresh();
+    calendar.refresh();
+    goTo(target);
+    setFilter("ALL");
+  }
+
+  async function reopen(closure: AppointmentClosure) {
+    setReopening(true);
+    try {
+      await reopenSchedule(closure.id);
+      toast.success(
+        `${dayLabel(closure.date)}${closure.time ? ` jam ${timeLabel(closure.time)}` : ""} dibuka lagi`,
+      );
+      refresh();
+    } catch (caught) {
+      toast.error(errorMessage(caught, "Jadwal gagal dibuka lagi."));
+    } finally {
+      setReopening(false);
+    }
   }
 
   async function confirm(appointment: Appointment) {
@@ -101,69 +177,93 @@ export function ReservasiPage() {
   }
 
   const data = day.state.status === "success" ? day.state.data : null;
+  const monthTotal = calendarDays.reduce((sum, item) => sum + item.total, 0);
+  const monthNew = calendarDays.reduce((sum, item) => sum + item.newCount, 0);
+  const monthSummary = `${monthTotal} reservasi${monthNew ? `, ${monthNew} menunggu konfirmasi` : ""}`;
 
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-7xl space-y-4 px-4 py-5 pb-28 md:space-y-5 md:px-6 md:pb-8">
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <div className="flex min-w-0 basis-full items-center gap-1 sm:flex-1 sm:basis-auto">
+          <div className="flex min-w-0 basis-full items-center gap-1 lg:flex-1 lg:basis-auto">
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Hari sebelumnya"
-              onClick={() => goTo(addDays(date, -1))}
+              aria-label={monthView ? "Bulan sebelumnya" : "Hari sebelumnya"}
+              onClick={() =>
+                monthView ? setMonth(shiftMonth(month, -1)) : goTo(addDays(date, -1))
+              }
             >
               <ChevronLeft />
             </Button>
-            <div className="min-w-0 flex-1 px-1 text-center sm:flex-none sm:text-left">
+            <div className="min-w-0 flex-1 px-1 text-center lg:flex-none lg:text-left">
               <h2 className="truncate text-lg leading-tight font-semibold md:text-xl">
-                {dayLabel(date)}
+                {monthView ? monthLabel(month) : dayLabel(date)}
               </h2>
-              <p className="text-xs text-muted-foreground">
-                {date === today
-                  ? "Hari ini"
-                  : date === addDays(today, 1)
-                    ? "Besok"
-                    : date === addDays(today, -1)
-                      ? "Kemarin"
-                      : "Janji temu pelanggan"}
+              <p className="text-xs text-muted-foreground" aria-live="polite">
+                {monthView ? monthSummary : relativeDay(date, today)}
               </p>
             </div>
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Hari berikutnya"
-              onClick={() => goTo(addDays(date, 1))}
+              aria-label={monthView ? "Bulan berikutnya" : "Hari berikutnya"}
+              onClick={() => (monthView ? setMonth(shiftMonth(month, 1)) : goTo(addDays(date, 1)))}
             >
               <ChevronRight />
             </Button>
-            <span className="relative">
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Pilih tanggal"
-                onClick={() => picker.current?.showPicker?.()}
-              >
-                <CalendarDays />
-              </Button>
-              <input
-                ref={picker}
-                type="date"
-                tabIndex={-1}
-                aria-hidden
-                className="pointer-events-none absolute inset-0 opacity-0"
-                value={date}
-                onChange={(event) => goTo(event.target.value)}
-              />
-            </span>
+            {!monthView && (
+              <span className="relative">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Pilih tanggal"
+                  onClick={() => picker.current?.showPicker?.()}
+                >
+                  <CalendarDays />
+                </Button>
+                <input
+                  ref={picker}
+                  type="date"
+                  tabIndex={-1}
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 opacity-0"
+                  value={date}
+                  onChange={(event) => goTo(event.target.value)}
+                />
+              </span>
+            )}
           </div>
-          <div className="flex w-full items-center gap-2 sm:w-auto">
-            {date !== today && (
-              <Button variant="outline" onClick={() => goTo(today)}>
-                Hari ini
+          <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
+            <div className={segmentedGroup} role="group" aria-label="Tampilan">
+              {(["hari", "bulan"] as const).map((view) => (
+                <button
+                  key={view}
+                  type="button"
+                  aria-pressed={monthView === (view === "bulan")}
+                  className={segmentedItem(monthView === (view === "bulan"))}
+                  onClick={() => showView(view)}
+                >
+                  {view === "hari" ? "Hari" : "Bulan"}
+                </button>
+              ))}
+            </div>
+            {(monthView ? month !== today.slice(0, 7) : date !== today) && (
+              <Button
+                variant="outline"
+                onClick={() => (monthView ? setMonth(today.slice(0, 7)) : goTo(today))}
+              >
+                {monthView ? "Bulan ini" : "Hari ini"}
               </Button>
             )}
-            <Button className="flex-1 sm:flex-none" onClick={() => setFormOpen(true)}>
+            <Button
+              variant="outline"
+              onClick={() => setSettings({ date: date < today ? today : date, time: null })}
+            >
+              <Settings2 />
+              Atur Jadwal
+            </Button>
+            <Button className="flex-1 lg:flex-none" onClick={() => setAdding({ time: "" })}>
               <Plus />
               Catat Reservasi
             </Button>
@@ -173,7 +273,7 @@ export function ReservasiPage() {
         {data && data.pendingNew.total > 0 && (
           <PendingBanner
             pending={data.pendingNew}
-            date={date}
+            date={monthView ? null : date}
             onOpen={(next) => {
               goTo(next);
               setFilter("NEW");
@@ -181,60 +281,107 @@ export function ReservasiPage() {
           />
         )}
 
-        <div className="grid gap-4 md:gap-5 xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start">
-          <div className="min-w-0 space-y-4">
-            <div className="xl:hidden">
-              <WeekStrip date={date} today={today} days={calendarDays} onDate={goTo} />
-            </div>
-
-            {day.state.status === "loading" && <ListSkeleton />}
-            {day.state.status === "error" && (
-              <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-card">
-                <CircleAlert className="size-8 text-destructive" aria-hidden />
-                <p className="text-muted-foreground">{day.state.message}</p>
-                <Button onClick={day.retry}>Coba lagi</Button>
+        {monthView ? (
+          <>
+            {calendar.state.status === "loading" && (
+              <Skeleton
+                className="h-[32rem] rounded-xl"
+                role="status"
+                aria-label="Memuat kalender"
+              />
+            )}
+            {calendar.state.status === "error" && (
+              <LoadError message={calendar.state.message} onRetry={calendar.retry} />
+            )}
+            {calendar.state.status === "success" && (
+              <MonthBoard calendar={calendar.state.data} today={today} onDate={goTo} />
+            )}
+          </>
+        ) : (
+          <div className="grid gap-4 md:gap-5 xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start">
+            <div className="min-w-0 space-y-4">
+              <div className="xl:hidden">
+                <WeekStrip date={date} today={today} days={calendarDays} onDate={goTo} />
               </div>
-            )}
-            {data && (
-              <DayList
-                data={data}
-                filter={filter}
-                onFilter={setFilter}
-                busyId={busyId}
-                onConfirm={(appointment) => void confirm(appointment)}
-                onCancel={setCancelling}
-                onStart={(appointment) => navigate(`/kasir?reservasi=${appointment.id}`)}
-                onAdd={() => setFormOpen(true)}
-              />
-            )}
-          </div>
 
-          <aside className="space-y-4">
-            <div className="hidden xl:block">
-              <MonthCalendar
-                month={month}
-                date={date}
-                today={today}
-                days={calendarDays}
-                onMonth={setMonth}
-                onDate={goTo}
-              />
+              {day.state.status === "loading" && <ListSkeleton />}
+              {day.state.status === "error" && (
+                <LoadError message={day.state.message} onRetry={day.retry} />
+              )}
+              {data && (
+                <HourStrip
+                  data={data}
+                  editable={date >= today}
+                  busy={reopening}
+                  onAdd={(time) => setAdding({ time })}
+                  onClose={(time) => setSettings({ date, time })}
+                  onReopen={(closure) => void reopen(closure)}
+                />
+              )}
+              {data && (
+                <DayList
+                  data={data}
+                  filter={filter}
+                  onFilter={setFilter}
+                  busyId={busyId}
+                  onConfirm={(appointment) => void confirm(appointment)}
+                  onReschedule={setMoving}
+                  onCancel={setCancelling}
+                  onStart={(appointment) => navigate(`/kasir?reservasi=${appointment.id}`)}
+                  onAdd={() => setAdding({ time: "" })}
+                />
+              )}
             </div>
-            {data && <StaffLoad data={data} />}
-          </aside>
-        </div>
+
+            <aside className="space-y-4">
+              <div className="hidden xl:block">
+                <MonthCalendar
+                  month={month}
+                  date={date}
+                  today={today}
+                  days={calendarDays}
+                  onMonth={setMonth}
+                  onDate={goTo}
+                />
+              </div>
+              {data && <StaffLoad data={data} />}
+            </aside>
+          </div>
+        )}
       </div>
 
       <AppointmentFormSheet
-        open={formOpen}
-        onOpenChange={setFormOpen}
+        open={!!adding}
+        onOpenChange={(open) => !open && setAdding(null)}
         date={date}
+        time={adding?.time ?? ""}
         onSaved={(saved) => {
-          setFormOpen(false);
-          if (saved.date === date) refresh();
-          else goTo(saved.date);
-          setFilter("ALL");
+          setAdding(null);
+          show(saved.date);
         }}
+      />
+      <RescheduleSheet
+        appointment={moving}
+        onClose={() => setMoving(null)}
+        onSaved={(before, saved) => {
+          setMoving(null);
+          toast.success(`Jadwal ${saved.customerName} diubah`, {
+            description: `${dayLabel(saved.date)} pukul ${timeLabel(saved.time)}`,
+            action: {
+              label: "Kabari via WhatsApp",
+              onClick: () => openWhatsapp(saved, rescheduleMessage(before, saved)),
+            },
+            duration: 8000,
+          });
+          show(saved.date);
+        }}
+      />
+      <ScheduleSettingsSheet
+        preset={settings}
+        busy={reopening}
+        onClose={() => setSettings(null)}
+        onChanged={refresh}
+        onReopen={reopen}
       />
       <CancelDialog
         appointment={cancelling}
@@ -252,7 +399,8 @@ function PendingBanner({
   onOpen,
 }: {
   pending: AppointmentDay["pendingNew"];
-  date: string;
+  /** Tanggal yang sedang dibuka; null di tampilan Bulan. */
+  date: string | null;
   onOpen: (date: string) => void;
 }) {
   const elsewhere = pending.nextDate && pending.nextDate !== date;
@@ -267,7 +415,11 @@ function PendingBanner({
         Hubungi pelanggan via WhatsApp sebelum mengonfirmasi.
       </p>
       {elsewhere && (
-        <Button variant="outline" className="bg-card" onClick={() => onOpen(pending.nextDate!)}>
+        <Button
+          variant="outline"
+          className="w-full bg-card sm:w-auto"
+          onClick={() => onOpen(pending.nextDate!)}
+        >
           Lihat {shortDayLabel(pending.nextDate!)}
         </Button>
       )}
@@ -281,6 +433,7 @@ function DayList({
   onFilter,
   busyId,
   onConfirm,
+  onReschedule,
   onCancel,
   onStart,
   onAdd,
@@ -290,6 +443,7 @@ function DayList({
   onFilter: (filter: Filter) => void;
   busyId: Id | null;
   onConfirm: (appointment: Appointment) => void;
+  onReschedule: (appointment: Appointment) => void;
   onCancel: (appointment: Appointment) => void;
   onStart: (appointment: Appointment) => void;
   onAdd: () => void;
@@ -352,6 +506,7 @@ function DayList({
                 appointment={appointment}
                 busy={busyId === appointment.id}
                 onConfirm={() => onConfirm(appointment)}
+                onReschedule={() => onReschedule(appointment)}
                 onCancel={() => onCancel(appointment)}
                 onStart={() => onStart(appointment)}
               />
@@ -363,7 +518,7 @@ function DayList({
   );
 }
 
-/** Jumlah reservasi per stylist pada tanggal ini (tanpa yang dibatalkan). Kapasitas belum diatur. */
+/** Jumlah reservasi per stylist pada tanggal ini (tanpa yang dibatalkan). */
 function StaffLoad({ data }: { data: AppointmentDay }) {
   const max = Math.max(1, ...data.perStaff.map((row) => row.count));
   return (
@@ -398,6 +553,16 @@ function StaffLoad({ data }: { data: AppointmentDay }) {
         <p className="mt-3 text-sm text-muted-foreground">Belum ada stylist yang dipesan.</p>
       )}
     </section>
+  );
+}
+
+function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-card">
+      <CircleAlert className="size-8 text-destructive" aria-hidden />
+      <p className="text-muted-foreground">{message}</p>
+      <Button onClick={onRetry}>Coba lagi</Button>
+    </div>
   );
 }
 

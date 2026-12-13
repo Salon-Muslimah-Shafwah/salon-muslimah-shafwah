@@ -493,7 +493,7 @@ export const openapi = {
       get: op("Reservasi satu tanggal", object, {
         parameters: [{ in: "query", name: "date", schema: { type: "string", format: "date" } }],
         description:
-          "Default hari ini (WIB). `appointments` (Appointment[], urut jam), `counts` per status, `perStaff` (tanpa yang dibatalkan; staffId null = bebas), `capacity` + `hours` ({ time, used, closure } per jam), `closure` (tutup seharian atau null) dan `pendingNew` (jumlah reservasi NEW hari ini ke depan + tanggal terdekat).",
+          "Default hari ini (WIB). `appointments` (Appointment[], urut jam), `counts` per status, `perStaff` (tanpa yang dibatalkan; staffId null = bebas), `capacity` + `hours` ({ time, bookable (jam booking biasa), used, closure } per jam), `closure` (tutup seharian atau null) dan `pendingNew` (jumlah reservasi NEW hari ini ke depan + tanggal terdekat).",
       }),
       post: op("Catat reservasi dari WhatsApp/Google Maps/telepon", ref("Appointment"), {
         input: "StaffAppointmentInput",

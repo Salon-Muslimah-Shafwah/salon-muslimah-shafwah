@@ -9,6 +9,11 @@ export function errorMessage(error: unknown, fallback = "Terjadi kesalahan. Sila
   return fallback;
 }
 
+/** 409: data di server sudah berubah, misalnya jam reservasi keburu penuh. */
+export function isConflict(error: unknown) {
+  return isAxiosError(error) && error.response?.status === 409;
+}
+
 export function isUnauthorized(error: unknown) {
   return isAxiosError(error) && error.response?.status === 401;
 }

@@ -165,12 +165,14 @@ export async function dayHours(date: string) {
     const hour = slotHour(booking.time);
     used.set(hour, (used.get(hour) ?? 0) + 1);
   }
-  const hours = [...new Set([...slotsFor(date), ...used.keys()])].sort();
+  const slots = slotsFor(date);
+  const hours = [...new Set([...slots, ...used.keys()])].sort();
   return {
     capacity,
     closure: closures.find((closure) => closure.time === null) ?? null,
     hours: hours.map((time) => ({
       time,
+      bookable: slots.includes(time),
       used: used.get(time) ?? 0,
       closure: closures.find((closure) => closure.time === time) ?? null,
     })),

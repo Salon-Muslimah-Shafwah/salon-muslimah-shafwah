@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { CalendarCheck, CircleAlert, LoaderCircle, MessageCircle } from "lucide-react";
 import { BrandMark, Wordmark } from "@/components/brand";
@@ -13,29 +13,25 @@ import { chatStatus } from "@/features/chat/api";
 import { ChatInvite, PublicChatPanel } from "@/features/chat/public-chat";
 import { CheckboxCard, FieldError, FormFailure } from "@/features/menu/form-parts";
 import { useRequest } from "@/hooks/use-request";
-import { errorMessage } from "@/lib/errors";
+import { errorMessage, isConflict } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 import type { AppointmentOptions, AppointmentReceipt } from "@/types/api";
 import {
   appointmentInput,
   dayLabel,
-  dayParts,
   emptyDraft,
   estimateLabel,
-  FIELD_ORDER,
   isValidPhone,
+  PUBLIC_FIELD_ORDER,
   shortDayLabel,
-  slotPassed,
   timeLabel,
-  upcomingDays,
   type AppointmentDraft,
   type DraftErrors,
 } from "./appointment";
-import { loadOptions, sendPublicAppointment } from "./api";
+import { loadPublicForm, loadPublicSchedule, sendPublicAppointment } from "./api";
+import { findSlot, firstBookableDay, slotBookable, type Schedule } from "./schedule";
+import { ScheduleCalendar, SlotGrid } from "./schedule-picker";
 import { ServicePicker } from "./service-picker";
-
-/** Tanggal yang ditawarkan sebagai chip (formulir menerima sampai `lastDate`). */
-const DATE_CHIPS = 14;
 
 const chip =
   "inline-flex items-center justify-center rounded-xl border bg-card text-sm font-medium transition-colors duration-150 hover:border-primary/50 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-border";
@@ -51,7 +47,9 @@ export function PublicReservationPage() {
   const [source, setSource] = useState<"FORM" | "CHATBOT">(
     params.get("sumber") === "chatbot" ? "CHATBOT" : "FORM",
   );
-  const options = useRequest("janji-temu", loadOptions);
+  /** Formulir dimuat ulang tiap "Buat reservasi lain" supaya jadwalnya terbaru. */
+  const [visit, setVisit] = useState(0);
+  const form = useRequest(`janji-temu-${visit}`, loadPublicForm);
   const chat = useRequest("chat-status", chatStatus);
   const chatEnabled = chat.state.status === "success" && chat.state.data.enabled;
   const [chatOpen, setChatOpen] = useState(false);
@@ -101,7 +99,13 @@ export function PublicReservationPage() {
 
       <main className="mx-auto max-w-[640px] px-4 pt-5 pb-48">
         {receipt ? (
-          <Success receipt={receipt} onAgain={() => setReceipt(null)} />
+          <Success
+            receipt={receipt}
+            onAgain={() => {
+              setVisit((value) => value + 1);
+              setReceipt(null);
+            }}
+          />
         ) : (
           <>
             <div className="mb-5">
@@ -109,20 +113,21 @@ export function PublicReservationPage() {
                 Reservasi Janji Temu
               </h1>
               <p className="mt-1.5 text-muted-foreground">
-                Isi data di bawah, admin akan mengonfirmasi jadwal melalui WhatsApp.
+                Lihat tanggal dan jam yang kosong, lalu isi data Anda. Admin mengonfirmasi lewat
+                WhatsApp.
               </p>
             </div>
             {chatEnabled && <ChatInvite onOpen={() => setChatOpen(true)} />}
-            {options.state.status === "loading" && <FormSkeleton />}
-            {options.state.status === "error" && (
+            {form.state.status === "loading" && <FormSkeleton />}
+            {form.state.status === "error" && (
               <div className="flex flex-col items-center gap-3 rounded-2xl border bg-card p-8 text-center shadow-card">
                 <CircleAlert className="size-8 text-destructive" aria-hidden />
-                <p className="text-muted-foreground">{options.state.message}</p>
-                <Button onClick={options.retry}>Coba lagi</Button>
+                <p className="text-muted-foreground">{form.state.message}</p>
+                <Button onClick={form.retry}>Coba lagi</Button>
               </div>
             )}
-            {options.state.status === "success" && (
-              <PublicForm options={options.state.data} source={source} onSent={setReceipt} />
+            {form.state.status === "success" && (
+              <PublicForm {...form.state.data} source={source} onSent={setReceipt} />
             )}
           </>
         )}
@@ -148,21 +153,18 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 
 function PublicForm({
   options,
+  schedule: initialSchedule,
   source,
   onSent,
 }: {
   options: AppointmentOptions;
+  schedule: Schedule;
   source: "FORM" | "CHATBOT";
   onSent: (receipt: AppointmentReceipt) => void;
 }) {
-  const { today, now, slots } = options;
-  const days = useMemo(
-    () => upcomingDays(today, DATE_CHIPS).filter((day) => day <= options.lastDate),
-    [today, options.lastDate],
-  );
-  const open = (day: string) => slots.some((slot) => !slotPassed(slot, day, today, now));
+  const [schedule, setSchedule] = useState(initialSchedule);
   const [draft, setDraft] = useState<AppointmentDraft>(() =>
-    emptyDraft(days.find(open) ?? days[0] ?? ""),
+    emptyDraft(firstBookableDay(initialSchedule)),
   );
   const [errors, setErrors] = useState<DraftErrors>({});
   const [phoneTouched, setPhoneTouched] = useState(false);
@@ -185,23 +187,37 @@ function PublicForm({
   const estimate = estimateLabel(draft.keys, options);
   const stylist = options.staff.find((item) => item.id === draft.staffId)?.name ?? "Bebas";
 
+  const slot = draft.time ? findSlot(schedule, draft.date, draft.time) : undefined;
+
+  function showErrors(next: DraftErrors) {
+    setErrors(next);
+    const first = PUBLIC_FIELD_ORDER.find((field) => next[field]);
+    document
+      .getElementById(`rsv-${first}`)
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  /** Jam keburu diambil orang lain: muat jadwal terbaru, isian lain tetap. */
+  async function reloadSchedule() {
+    const fresh = await loadPublicSchedule(options).catch(() => null);
+    if (!fresh) return;
+    setSchedule(fresh);
+    if (slotBookable(findSlot(fresh, draft.date, draft.time), draft.staffId)) return;
+    update({ time: "" });
+    showErrors({ time: "Jam tadi sudah tidak tersedia. Pilih jam lain." });
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFailure(null);
     const result = appointmentInput(draft, "public");
-    if (!result.ok) {
-      setErrors(result.errors);
-      const first = FIELD_ORDER.find((field) => result.errors[field]);
-      document
-        .getElementById(`rsv-${first}`)
-        ?.scrollIntoView({ behavior: "smooth", block: "center" });
-      return;
-    }
+    if (!result.ok) return showErrors(result.errors);
     setSending(true);
     try {
       onSent(await sendPublicAppointment({ ...result.input, consent: true, source }));
     } catch (caught) {
       setFailure(errorMessage(caught, "Reservasi gagal dikirim. Silakan coba lagi."));
+      if (isConflict(caught)) await reloadSchedule();
     } finally {
       setSending(false);
     }
@@ -209,6 +225,77 @@ function PublicForm({
 
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
+      <Section title="Jadwal*" hint="Pilih tanggal, lalu jam yang masih kosong.">
+        <fieldset className="min-w-0 space-y-2" id="rsv-date">
+          <legend className="sr-only">Tanggal</legend>
+          <ScheduleCalendar
+            schedule={schedule}
+            date={draft.date}
+            onDate={(date) =>
+              update({
+                date,
+                time: slotBookable(findSlot(schedule, date, draft.time), draft.staffId)
+                  ? draft.time
+                  : "",
+              })
+            }
+          />
+          <FieldError id="rsv-date-error" message={errors.date} />
+        </fieldset>
+
+        {draft.date && (
+          <>
+            <fieldset className="min-w-0 space-y-2 border-t pt-4" id="rsv-time">
+              <legend className="sr-only">Jam</legend>
+              <p className="text-sm font-medium" aria-hidden>
+                Jam · {dayLabel(draft.date)}
+              </p>
+              <SlotGrid
+                schedule={schedule}
+                date={draft.date}
+                time={draft.time}
+                staffId={draft.staffId}
+                onTime={(time) => update({ time })}
+              />
+              <FieldError id="rsv-time-error" message={errors.time} />
+            </fieldset>
+
+            <fieldset className="min-w-0 space-y-2">
+              <legend className="mb-2 text-sm font-medium">
+                Stylist <span className="font-normal text-muted-foreground">(opsional)</span>
+              </legend>
+              <div className="flex flex-wrap gap-2">
+                {[{ id: "", name: "Bebas" }, ...options.staff].map((item) => {
+                  const busy = !!item.id && !!slot?.busyStaff.includes(item.id);
+                  return (
+                    <button
+                      key={item.id || "bebas"}
+                      type="button"
+                      disabled={busy}
+                      aria-pressed={draft.staffId === item.id}
+                      onClick={() => update({ staffId: item.id })}
+                      className={cn(
+                        chip,
+                        "h-11 flex-col gap-0 px-4",
+                        draft.staffId === item.id && chipOn,
+                      )}
+                    >
+                      {item.name}
+                      {busy && <span className="text-[11px] font-normal">Ada janji</span>}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {draft.staffId
+                  ? `Jam bertanda "Ada janji" berarti ${stylist} sudah dipesan. Pilih Bebas untuk melihat semua jam.`
+                  : "Bebas berarti dilayani stylist yang tersedia."}
+              </p>
+            </fieldset>
+          </>
+        )}
+      </Section>
+
       <Section title="Data diri">
         <div className="space-y-2" id="rsv-customerName">
           <Label htmlFor="rsv-name">Nama lengkap*</Label>
@@ -274,94 +361,6 @@ function PublicForm({
           <FieldError id="rsv-keys-error" message={errors.keys} />
         </Section>
       </div>
-
-      <Section title="Jadwal kunjungan*" hint="Jam yang dipilih akan dikonfirmasi admin.">
-        <fieldset className="min-w-0 space-y-2" id="rsv-date">
-          <legend className="mb-2 text-sm font-medium">Tanggal</legend>
-          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none sm:-mx-5 sm:px-5">
-            {days.map((day) => {
-              const parts = dayParts(day);
-              const selected = draft.date === day;
-              return (
-                <button
-                  key={day}
-                  type="button"
-                  disabled={!open(day)}
-                  aria-pressed={selected}
-                  aria-label={dayLabel(day)}
-                  onClick={() =>
-                    update({
-                      date: day,
-                      time: draft.time && slotPassed(draft.time, day, today, now) ? "" : draft.time,
-                    })
-                  }
-                  className={cn(
-                    chip,
-                    "h-[4.5rem] w-16 shrink-0 flex-col gap-0",
-                    selected && chipOn,
-                  )}
-                >
-                  <span
-                    className={cn("text-xs", selected ? "opacity-90" : "text-muted-foreground")}
-                  >
-                    {day === today ? "Hari ini" : parts.weekday}
-                  </span>
-                  <span className="text-xl leading-tight font-bold tabular">{parts.day}</span>
-                  <span
-                    className={cn("text-xs", selected ? "opacity-90" : "text-muted-foreground")}
-                  >
-                    {parts.month}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <FieldError id="rsv-date-error" message={errors.date} />
-        </fieldset>
-
-        <fieldset className="min-w-0 space-y-2" id="rsv-time">
-          <legend className="mb-2 text-sm font-medium">Jam</legend>
-          <div className="grid grid-cols-4 gap-2">
-            {slots.map((slot) => {
-              const passed = slotPassed(slot, draft.date, today, now);
-              const selected = draft.time === slot;
-              return (
-                <button
-                  key={slot}
-                  type="button"
-                  disabled={passed}
-                  aria-pressed={selected}
-                  onClick={() => update({ time: slot })}
-                  className={cn(chip, "h-12 flex-col gap-0 tabular", selected && chipOn)}
-                >
-                  {timeLabel(slot)}
-                  {passed && <span className="text-[11px] font-normal">Lewat</span>}
-                </button>
-              );
-            })}
-          </div>
-          <FieldError id="rsv-time-error" message={errors.time} />
-        </fieldset>
-
-        <fieldset className="min-w-0 space-y-2">
-          <legend className="mb-2 text-sm font-medium">
-            Stylist <span className="font-normal text-muted-foreground">(opsional)</span>
-          </legend>
-          <div className="flex flex-wrap gap-2">
-            {[{ id: "", name: "Bebas" }, ...options.staff].map((item) => (
-              <button
-                key={item.id || "bebas"}
-                type="button"
-                aria-pressed={draft.staffId === item.id}
-                onClick={() => update({ staffId: item.id })}
-                className={cn(chip, "h-11 px-4", draft.staffId === item.id && chipOn)}
-              >
-                {item.name}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-      </Section>
 
       <Section title="Catatan">
         <div className="space-y-2">

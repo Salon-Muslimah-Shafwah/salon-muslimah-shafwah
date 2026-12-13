@@ -8144,7 +8144,7 @@
     "/api/v1/appointments": {
       "get": {
         "summary": "Reservasi satu tanggal",
-        "description": "Default hari ini (WIB). `appointments` (Appointment[], urut jam), `counts` per status, `perStaff` (tanpa yang dibatalkan; staffId null = bebas), `capacity` + `hours` ({ time, used, closure } per jam), `closure` (tutup seharian atau null) dan `pendingNew` (jumlah reservasi NEW hari ini ke depan + tanggal terdekat).",
+        "description": "Default hari ini (WIB). `appointments` (Appointment[], urut jam), `counts` per status, `perStaff` (tanpa yang dibatalkan; staffId null = bebas), `capacity` + `hours` ({ time, bookable (jam booking biasa), used, closure } per jam), `closure` (tutup seharian atau null) dan `pendingNew` (jumlah reservasi NEW hari ini ke depan + tanggal terdekat).",
         "parameters": [
           {
             "in": "query",

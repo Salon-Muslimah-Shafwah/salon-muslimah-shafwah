@@ -1,4 +1,5 @@
 import {
+  CalendarClock,
   Check,
   CircleX,
   Globe,
@@ -32,12 +33,14 @@ export function AppointmentCard({
   appointment,
   busy,
   onConfirm,
+  onReschedule,
   onCancel,
   onStart,
 }: {
   appointment: Appointment;
   busy: boolean;
   onConfirm: () => void;
+  onReschedule: () => void;
   onCancel: () => void;
   onStart: () => void;
 }) {
@@ -167,6 +170,10 @@ export function AppointmentCard({
                 <span className="sm:hidden">WhatsApp</span>
                 <span className="hidden sm:inline">Hubungi via WhatsApp</span>
               </a>
+            </Button>
+            <Button variant="outline" onClick={onReschedule} disabled={busy}>
+              <CalendarClock />
+              Ubah Jadwal
             </Button>
             <Button
               variant="ghost"
