@@ -35,6 +35,14 @@ export const adminSchema = z.strictObject({
   password,
   phoneNumber: optionalText,
 });
+/** Ubah akun admin. Mengganti username atau kata sandi harus disertai kata sandi sekarang. */
+export const accountUpdateSchema = adminSchema
+  .partial()
+  .extend({ currentPassword: z.string().min(1).max(72).optional() })
+  .refine((v) => (!v.password && !v.username) || !!v.currentPassword, {
+    path: ["currentPassword"],
+    message: "Isi kata sandi sekarang.",
+  });
 export const customerSchema = z.strictObject({
   name: text,
   address: z.string().trim().max(255),

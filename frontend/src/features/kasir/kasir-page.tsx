@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { CalendarCheck, CalendarClock, Cake, CircleAlert, LoaderCircle } from "lucide-react";
-import { useLocation, useNavigate } from "react-router";
+import {
+  CalendarCheck,
+  CalendarClock,
+  Cake,
+  CircleAlert,
+  LoaderCircle,
+  Scissors,
+} from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -252,6 +259,18 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
           className="hidden min-w-0 md:flex"
         />
       </div>
+      {!staff.length && (
+        <div className="flex shrink-0 items-center gap-3 border-b bg-tone-amber-soft px-4 py-2 text-sm md:px-6">
+          <Scissors className="size-4 shrink-0 text-warning" aria-hidden />
+          <p className="min-w-0 flex-1">
+            <span className="font-medium">Belum ada stylist aktif.</span> Transaksi baru bisa
+            dibayar setelah stylist ditambahkan.
+          </p>
+          <Button variant="outline" className="h-10 md:h-9" asChild>
+            <Link to="/stylist">Atur stylist</Link>
+          </Button>
+        </div>
+      )}
       {cart.appointment && (
         <div className="flex shrink-0 items-center gap-3 border-b bg-primary-soft px-4 py-2 text-sm md:px-6">
           <CalendarCheck className="size-4 shrink-0 text-primary" aria-hidden />

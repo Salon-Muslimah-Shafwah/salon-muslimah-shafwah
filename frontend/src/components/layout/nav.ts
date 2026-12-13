@@ -4,6 +4,7 @@ import {
   HandCoins,
   LayoutDashboard,
   MessageCircle,
+  Scissors,
   ShoppingBag,
   Tags,
   Users,
@@ -34,6 +35,7 @@ export const navItems: NavItem[] = [
   { to: "/komisi", label: "Komisi", icon: HandCoins, group: "Laporan" },
   { to: "/gaji", label: "Penggajian", icon: Banknote, group: "Keuangan" },
   { to: "/menu", label: "Menu & Harga", icon: Tags, group: "Kelola" },
+  { to: "/stylist", label: "Stylist", icon: Scissors, group: "Kelola" },
   { to: "/whatsapp", label: "WhatsApp", icon: MessageCircle, group: "Kelola" },
 ];
 

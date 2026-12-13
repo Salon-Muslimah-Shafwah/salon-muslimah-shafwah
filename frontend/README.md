@@ -26,11 +26,11 @@ src/
 ├── components/
 │   ├── ui/            # komponen shadcn/ui (button, badge, dialog, sheet, command, …) + segmented.ts
 │   ├── layout/        # AppShell + topbar, Sidebar (rail md / sidebar lg+), BottomNav (HP), nav.ts,
-│   │                  # CommandPalette (Ctrl/⌘ K: halaman + pelanggan), UserMenu (avatar + Keluar)
+│   │                  # CommandPalette (Ctrl/⌘ K: halaman + pelanggan), UserMenu (akun, kata sandi, Keluar)
 │   ├── stat-card.tsx    # StatCard + IconBadge (kartu angka dengan ikon ber-tone)
 │   └── user-avatar.tsx  # avatar inisial, warna tetap per nama
 ├── features/
-│   ├── auth/          # SessionProvider (GET /me), LoginPage (/masuk), RequireAuth
+│   ├── auth/          # SessionProvider (GET /me), LoginPage (/masuk), RequireAuth, AccountDialog
 │   ├── kasir/         # KasirPage (/kasir): katalog, keranjang, voucher, pembayaran, komisi, struk 58mm
 │   ├── reservasi/     # /reservasi (daftar janji temu kasir) dan /janji-temu (formulir publik)
 │   ├── chat/          # panel Tanya Shafwah: pelanggan (/janji-temu) dan kasir (bar atas), harga pendamping
@@ -39,7 +39,8 @@ src/
 │   ├── dashboard/     # /dashboard: KPI, wawasan 30 hari, tren omzet, metode bayar, stylist, PDF A4
 │   ├── komisi/        # /komisi: rekap komisi stylist, rincian kategori, detail item, slip A5, CSV
 │   ├── gaji/          # /gaji: penggajian stylist, pengaturan gaji, rekap bulanan, kasbon, bayar, slip A5
-│   └── menu/          # /menu: kelola menu satuan, kategori, paket, harga dan tarif komisi
+│   ├── menu/          # /menu: kelola menu satuan, kategori, paket, harga dan tarif komisi
+│   └── stylist/       # /stylist: tambah, ubah dan nonaktifkan stylist
 ├── hooks/             # useRequest, useMediaQuery, useStoredBoolean
 ├── lib/               # api (Axios), format (Rupiah/tanggal), errors, avatar (inisial + tone)
 └── types/api.ts       # tipe respons backend (ID bigint = string)
@@ -197,6 +198,21 @@ Halaman Owner untuk katalog yang dipakai Kasir (mockup 10). Data dari `GET /cata
 - **Kategori.** Tambah dan ubah nama (belum bisa dihapus). Kategori baru langsung terpilih.
 - **Paket.** Kartu dengan harga, komisi paket 10% (R-02, konstanta yang sama dengan Kasir), dan isi paket. Form paket memilih isi dari menu aktif (menu nonaktif yang sudah ada di paket tetap tampil).
 - Ringkasan "Komisi belum diisi" menghitung menu aktif tanpa tarif, yang di Rekap Komisi tampil sebagai "Perlu review".
+
+## Stylist (`/stylist`)
+
+Daftar stylist dari `GET /staff` (termasuk yang nonaktif); simpan lewat `POST`/`PATCH /staff`. Aturan form ada di `features/stylist/stylist.ts` (diuji di `stylist.test.ts`).
+
+- **Tambah dan ubah:** nama (wajib, tidak boleh kembar) dan No. HP (opsional, tampil tersamar). `PATCH` memakai skema lengkap, jadi status dan peran lama dikirim ulang apa adanya.
+- **Nonaktifkan** meminta konfirmasi dan memperingatkan bila itu stylist aktif terakhir. Stylist nonaktif hilang dari Kasir dan formulir reservasi; riwayat transaksi, komisi dan gajinya tetap. Tidak ada hapus.
+- Bila belum ada stylist aktif, Kasir menampilkan pita "Belum ada stylist aktif" dengan tautan ke halaman ini.
+
+## Akun & kata sandi (menu avatar)
+
+`features/auth/account-dialog.tsx` mengirim `PATCH /me` berisi kolom yang berubah saja (aturan di `account.ts`).
+
+- Ganti nama langsung tersimpan. Ganti nama pengguna atau kata sandi perlu kata sandi sekarang; bila salah, server menjawab 422 dan pengguna tetap masuk.
+- Setelah kata sandi diganti, server mencabut semua sesi. Aplikasi kembali ke `/masuk` dengan penjelasan (`endSession`).
 
 ## Reservasi (`/reservasi`, `/janji-temu`, SCRUM-51)
 
