@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { APPOINTMENT_SLOTS, CASH_DENOMINATIONS, jakartaParts, normalizePhone } from "./rules.js";
+import { WHATSAPP_STATUSES } from "./whatsapp-messages.js";
 z.config(z.locales.id());
 export const idSchema = z
   .string()
@@ -158,11 +159,14 @@ export const staffAppointmentSchema = z.strictObject({
   /** Member yang dipilih kasir. Tanpa ini, reservasi ditautkan lewat nomor yang sama. */
   customerId: idSchema.nullable().optional(),
 });
+/** false = reservasi berubah tanpa mengabari pelanggan lewat WhatsApp otomatis. */
+const notify = z.boolean().default(true);
 export const appointmentStatusSchema = z.discriminatedUnion("status", [
-  z.strictObject({ status: z.literal("CONFIRMED") }),
+  z.strictObject({ status: z.literal("CONFIRMED"), notify }),
   z.strictObject({
     status: z.literal("CANCELLED"),
     reason: z.string().trim().min(1, "Isi alasan pembatalan.").max(500),
+    notify,
   }),
 ]);
 /** Ubah Jadwal: ketiganya selalu dikirim; staffId null = stylist bebas. */
@@ -170,6 +174,21 @@ export const appointmentScheduleSchema = z.strictObject({
   date: day,
   time: staffTime,
   staffId: idSchema.nullable(),
+  notify,
+});
+/** Jenis pesan WhatsApp otomatis yang dikirim dan jam pengingat H-1. */
+export const whatsappSettingsSchema = z.strictObject({
+  sendConfirmed: z.boolean(),
+  sendCancelled: z.boolean(),
+  sendRescheduled: z.boolean(),
+  sendReminder: z.boolean(),
+  reminderTime: z.string().regex(/^(0[89]|1[0-8]):00$/, "Jam pengingat antara 08.00 dan 18.00."),
+});
+export const whatsappTestSchema = z.strictObject({ phoneNumber: whatsapp });
+export const whatsappHistorySchema = z.strictObject({
+  status: z.enum(WHATSAPP_STATUSES).exclude(["SENDING"]).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 export const appointmentSettingsSchema = z.strictObject({
   slotCapacity: z

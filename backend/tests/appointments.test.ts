@@ -80,6 +80,7 @@ test("kasir boleh memilih member; formulir publik tidak", () => {
 test("pembatalan wajib beralasan", () => {
   assert.deepEqual(appointmentStatusSchema.parse({ status: "CONFIRMED" }), {
     status: "CONFIRMED",
+    notify: true,
   });
   assert.equal(appointmentStatusSchema.safeParse({ status: "CANCELLED" }).success, false);
   assert.equal(

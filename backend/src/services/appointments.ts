@@ -21,7 +21,9 @@ import type {
   publicAppointmentSchema,
   staffAppointmentSchema,
 } from "../lib/validation.js";
+import { rescheduleText, statusText, type MessageAppointment } from "../lib/whatsapp-messages.js";
 import { assertSlotFree, clock, dayHours, lockDay, STAFF_MAX_DAYS, today } from "./schedule.js";
+import { presentMessage, queueAppointmentMessage } from "./whatsapp.js";
 
 type Tx = Prisma.TransactionClient;
 type PublicInput = z.infer<typeof publicAppointmentSchema>;
@@ -31,7 +33,7 @@ type Status = "NEW" | "CONFIRMED" | "DONE" | "CANCELLED";
 /** Reservasi yang masih menunggu dilayani. */
 const OPEN: Status[] = ["NEW", "CONFIRMED"];
 
-const include = {
+export const appointmentInclude = {
   items: {
     include: {
       treatment: { select: { title: true, priceType: true, prices: true, active: true } },
@@ -42,7 +44,9 @@ const include = {
   staff: { select: { id: true, name: true } },
   customer: { select: { id: true, name: true } },
   transaction: { select: { id: true, date: true, actualPrice: true } },
+  messages: { orderBy: { id: "desc" }, take: 1 },
 } satisfies Prisma.AppointmentInclude;
+const include = appointmentInclude;
 type Row = Prisma.AppointmentGetPayload<{ include: typeof include }>;
 
 export function appointmentCode(id: bigint) {
@@ -57,7 +61,34 @@ function prices(value: string | null) {
   }
 }
 
-function present(row: Row) {
+/** Bagian reservasi yang disebut di pesan WhatsApp. */
+export function messageAppointment(row: Row): MessageAppointment & {
+  id: bigint;
+  phoneNumber: string;
+} {
+  return {
+    id: row.id,
+    code: appointmentCode(row.id),
+    customerName: row.customerName,
+    phoneNumber: row.phoneNumber,
+    date: row.visitDate.toISOString().slice(0, 10),
+    time: row.visitTime,
+    status: row.status as Status,
+    services: row.items.map((item) => item.treatment?.title ?? item.package!.title),
+    staffName: row.staff?.name ?? null,
+    cancelReason: row.cancelReason,
+  };
+}
+
+function currentText(row: Row) {
+  // "Ditolak" dan "dibatalkan" berstatus sama; pesan yang sudah dibuat tahu bedanya.
+  const last = row.messages[0];
+  if (row.status === "CANCELLED" && last?.kind === "CANCELLED") return last.body;
+  return statusText(messageAppointment(row));
+}
+
+/** `whatsappText` = teks untuk tombol WhatsApp manual, sama dengan yang dikirim otomatis. */
+function present(row: Row, whatsappText = currentText(row)) {
   return {
     id: row.id,
     code: appointmentCode(row.id),
@@ -76,6 +107,8 @@ function present(row: Row) {
     transactionId: row.transactionId,
     transaction: row.transaction,
     createdAt: row.createdAt,
+    whatsappText,
+    whatsapp: row.messages[0] ? presentMessage(row.messages[0]) : null,
     items: row.items.map((item) =>
       item.treatment
         ? {
@@ -339,7 +372,7 @@ export async function listAppointments(
   return {
     date: day,
     ...schedule,
-    appointments: rows.map(present),
+    appointments: rows.map((row) => present(row)),
     counts,
     perStaff: [...staff.values()].sort(
       (a, b) =>
@@ -357,22 +390,25 @@ export async function getAppointment(actor: Actor, id: bigint) {
   return present(await db.appointment.findUniqueOrThrow({ where: { id }, include }));
 }
 
-/** NEW → CONFIRMED, NEW/CONFIRMED → CANCELLED (beralasan). Mengulang status yang sama aman. */
+/**
+ * NEW → CONFIRMED, NEW/CONFIRMED → CANCELLED (beralasan). Mengulang status yang sama aman dan tidak
+ * mengirim pesan lagi. `notify` false = pelanggan tidak dikabari otomatis.
+ */
 export async function setAppointmentStatus(
   actor: Actor,
   id: bigint,
   data: z.infer<typeof appointmentStatusSchema>,
 ) {
   allow(actor, operations);
-  const row = await db.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM appointment WHERE id = ${id} FOR UPDATE`;
     const current = await tx.appointment.findUniqueOrThrow({ where: { id }, include });
-    if (current.status === data.status) return current;
+    if (current.status === data.status) return present(current);
     if (current.status === "DONE")
       throw new DomainError("Reservasi sudah selesai dan tertaut ke transaksi.", 409);
     if (current.status === "CANCELLED")
       throw new DomainError("Reservasi sudah dibatalkan. Catat reservasi baru bila perlu.", 409);
-    return tx.appointment.update({
+    const saved = await tx.appointment.update({
       where: { id },
       data: {
         status: data.status,
@@ -381,8 +417,22 @@ export async function setAppointmentStatus(
       },
       include,
     });
+    const text = statusText(messageAppointment(saved), current.status === "NEW");
+    return notified(tx, data.status, saved, text, data.notify);
   });
-  return present(row);
+}
+
+/** Antrekan pesan bila diminta, lalu baca ulang supaya status pesannya ikut di respons. */
+async function notified(
+  tx: Tx,
+  kind: "CONFIRMED" | "CANCELLED" | "RESCHEDULED",
+  row: Row,
+  text: string,
+  notify: boolean,
+) {
+  if (!notify) return present(row, text);
+  await queueAppointmentMessage(tx, kind, messageAppointment(row), text);
+  return present(await tx.appointment.findUniqueOrThrow({ where: { id: row.id }, include }), text);
 }
 
 /** Ubah Jadwal tanpa membatalkan: status dan layanan tetap, hanya untuk yang belum dilayani. */
@@ -393,7 +443,7 @@ export async function rescheduleAppointment(
 ) {
   allow(actor, operations);
   const staffId = data.staffId ? BigInt(data.staffId) : null;
-  const row = await db.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM appointment WHERE id = ${id} FOR UPDATE`;
     const current = await tx.appointment.findUniqueOrThrow({ where: { id }, include });
     if (!OPEN.includes(current.status as Status))
@@ -403,7 +453,7 @@ export async function rescheduleAppointment(
       );
     const moved =
       current.visitDate.toISOString().slice(0, 10) !== data.date || current.visitTime !== data.time;
-    if (!moved && current.staffId === staffId) return current;
+    if (!moved && current.staffId === staffId) return present(current);
     if (moved) assertStaffDate(data.date);
     if (
       staffId !== null &&
@@ -415,7 +465,7 @@ export async function rescheduleAppointment(
     await tx.posAudit.create({
       data: { adminId: actor.id, action: "APPOINTMENT_RESCHEDULE", entityId: id },
     });
-    return tx.appointment.update({
+    const saved = await tx.appointment.update({
       where: { id },
       data: {
         visitDate: dateValue(data.date),
@@ -425,8 +475,9 @@ export async function rescheduleAppointment(
       },
       include,
     });
+    const text = rescheduleText(messageAppointment(current), messageAppointment(saved));
+    return notified(tx, "RESCHEDULED", saved, text, data.notify);
   });
-  return present(row);
 }
 
 /** Dipanggil di dalam transaksi penjualan: kunci, cek masih terbuka, lalu tandai DONE. */

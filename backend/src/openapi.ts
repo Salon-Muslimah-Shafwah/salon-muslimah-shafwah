@@ -1,5 +1,6 @@
 import { z } from "zod";
 import * as v from "./lib/validation.js";
+import { WHATSAPP_KINDS, WHATSAPP_STATUSES } from "./lib/whatsapp-messages.js";
 
 const id = v.idSchema;
 const date = z.iso.datetime({ offset: true });
@@ -75,6 +76,41 @@ const sale = z.object({
     }),
   ),
 });
+const whatsappMessage = z.object({
+  id,
+  kind: z.enum(WHATSAPP_KINDS),
+  status: z
+    .enum(WHATSAPP_STATUSES)
+    .describe("PENDING/SENDING = di antrean, SKIPPED = sengaja tidak dikirim (lihat reason)"),
+  reason: nullableText,
+  at: date.describe("Waktu selesai, atau waktu masuk antrean bila belum selesai"),
+});
+const whatsappStatus = z.object({
+  enabled: z.boolean().describe("false = gateway tidak diatur di server; field lain tidak dikirim"),
+  mode: z
+    .enum(["test", "live"])
+    .optional()
+    .describe("test = hanya mengirim ke WHATSAPP_TEST_NUMBERS"),
+  testNumberCount: z.number().int().optional(),
+  state: z
+    .enum(["UNREACHABLE", "DISCONNECTED", "STARTING", "SCAN", "PASSKEY", "CONNECTED", "FAILED"])
+    .optional(),
+  phone: nullableText.optional().describe("Nomor yang sedang login"),
+  name: nullableText.optional(),
+  restriction: z
+    .object({ until: date.nullable() })
+    .nullable()
+    .optional()
+    .describe("Terisi bila WhatsApp membatasi nomor ini; antrean berhenti"),
+  settings: v.whatsappSettingsSchema.optional(),
+  counts: z
+    .object({
+      pending: z.number().int(),
+      sentToday: z.number().int(),
+      failedToday: z.number().int(),
+    })
+    .optional(),
+});
 const appointment = z.object({
   id,
   code: z.string().describe("RSV-0001, dibentuk dari id"),
@@ -93,6 +129,10 @@ const appointment = z.object({
   transactionId: id.nullable(),
   transaction: z.object({ id, date, actualPrice: z.number() }).nullable(),
   createdAt: date,
+  whatsappText: z
+    .string()
+    .describe("Teks untuk tombol WhatsApp manual, sama dengan yang dikirim otomatis"),
+  whatsapp: whatsappMessage.nullable().describe("Pesan otomatis terakhir, atau null"),
   items: z.array(
     z.object({
       treatmentType: z.enum(["SINGLE", "PACKAGE"]),
@@ -163,6 +203,8 @@ const inputs = {
   StaffAppointmentInput: v.staffAppointmentSchema,
   AppointmentStatusInput: v.appointmentStatusSchema,
   AppointmentScheduleInput: v.appointmentScheduleSchema,
+  WhatsappSettingsInput: v.whatsappSettingsSchema,
+  WhatsappTestInput: v.whatsappTestSchema,
   AppointmentSettingsInput: v.appointmentSettingsSchema,
   AppointmentClosureInput: v.appointmentClosureSchema,
   CashClosingInput: v.cashClosingSchema,
@@ -180,6 +222,8 @@ const outputs = {
   CustomerPage: paged(customer),
   SalePage: paged(sale),
   Appointment: appointment,
+  WhatsappMessage: whatsappMessage,
+  WhatsappStatus: whatsappStatus,
   CashClosing: cashClosing,
 };
 const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
@@ -557,7 +601,7 @@ export const openapi = {
         input: "AppointmentScheduleInput",
         parameters: [pathId],
         description:
-          "Pindah tanggal, jam atau stylist tanpa membatalkan; status dan layanan tetap. Hanya NEW/CONFIRMED (selain itu 409). Tanggal hari ini sampai +90 hari, jam kelipatan 15 menit.",
+          "Pindah tanggal, jam atau stylist tanpa membatalkan; status dan layanan tetap. Hanya NEW/CONFIRMED (selain itu 409). Tanggal hari ini sampai +90 hari, jam kelipatan 15 menit. `notify` (default true) mengabari pelanggan lewat WhatsApp otomatis bila aktif.",
       }),
     },
     "/api/v1/appointments/{id}/status": {
@@ -565,7 +609,59 @@ export const openapi = {
         input: "AppointmentStatusInput",
         parameters: [pathId],
         description:
-          "NEW → CONFIRMED, NEW/CONFIRMED → CANCELLED (alasan wajib). Mengirim status yang sama tidak mengubah apa pun. DONE hanya lewat POST /sales dengan appointmentId.",
+          "NEW → CONFIRMED, NEW/CONFIRMED → CANCELLED (alasan wajib). Mengirim status yang sama tidak mengubah apa pun. `notify` (default true) mengabari pelanggan lewat WhatsApp otomatis bila aktif. DONE hanya lewat POST /sales dengan appointmentId.",
+      }),
+    },
+    "/api/v1/whatsapp": {
+      get: op("Status WhatsApp otomatis", ref("WhatsappStatus"), {
+        description: "Sambungan gateway, pengaturan jenis pesan, dan jumlah pesan hari ini.",
+      }),
+    },
+    "/api/v1/whatsapp/qr": {
+      get: op("QR untuk menghubungkan nomor", object, {
+        description:
+          "`image` = data URL PNG, atau null bila gateway tidak sedang menunggu scan. QR berganti berkala, jadi minta ulang selama state SCAN.",
+      }),
+    },
+    "/api/v1/whatsapp/connect": {
+      post: op("Nyalakan sesi sampai QR siap", ref("WhatsappStatus")),
+    },
+    "/api/v1/whatsapp/disconnect": {
+      post: op("Keluarkan nomor yang sedang login", ref("WhatsappStatus"), {
+        description:
+          "Dipakai untuk Ganti Nomor: panggil ini, lalu connect dan scan dengan nomor baru.",
+      }),
+    },
+    "/api/v1/whatsapp/settings": {
+      patch: op("Ubah jenis pesan dan jam pengingat", ref("WhatsappStatus"), {
+        input: "WhatsappSettingsInput",
+      }),
+    },
+    "/api/v1/whatsapp/test": {
+      post: op("Kirim pesan uji", ref("WhatsappMessage"), {
+        input: "WhatsappTestInput",
+        description: "Masuk antrean. Di mode test hanya menerima nomor uji (selain itu 422).",
+      }),
+    },
+    "/api/v1/whatsapp/messages": {
+      get: op("Riwayat pesan WhatsApp", object, {
+        parameters: [
+          ...page,
+          {
+            in: "query",
+            name: "status",
+            schema: { type: "string", enum: ["PENDING", "SENT", "FAILED", "SKIPPED"] },
+          },
+        ],
+        description:
+          "Terbaru dulu: `data` (WhatsappMessage + phoneNumber, body, customerName, visitDate, visitTime), `total`, `page`, `limit`.",
+      }),
+    },
+    "/api/v1/whatsapp/messages/{id}/retry": {
+      post: op("Kirim ulang pesan yang gagal atau dilewati", ref("WhatsappMessage"), {
+        parameters: [pathId],
+        description:
+          "409 bila sudah terkirim, masih di antrean, atau isinya tidak cocok lagi dengan reservasinya.",
       }),
     },
     "/api/v1/cash-closings": {

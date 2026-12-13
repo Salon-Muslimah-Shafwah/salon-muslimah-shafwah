@@ -28,6 +28,10 @@ API Express berada pada `/api/v1`. Instalasi, migrasi dan pembuatan **satu admin
 | `GET/POST /appointments`, `GET /appointments/{id}`             | Daftar reservasi per tanggal dan pencatatan oleh kasir          |
 | `GET /appointments/calendar?month=`                            | Jumlah reservasi per hari dalam sebulan                         |
 | `PATCH /appointments/{id}/status`                              | Konfirmasi atau batalkan reservasi (alasan wajib)               |
+| `GET /whatsapp`, `GET /whatsapp/qr`                            | Status WhatsApp otomatis dan QR untuk menghubungkan nomor       |
+| `POST /whatsapp/connect`, `POST /whatsapp/disconnect`          | Hubungkan atau keluarkan nomor pengirim                         |
+| `PATCH /whatsapp/settings`, `POST /whatsapp/test`              | Jenis pesan, jam pengingat, dan pesan uji                       |
+| `GET /whatsapp/messages`, `POST /whatsapp/messages/{id}/retry` | Riwayat pesan dan kirim ulang                                   |
 | `GET /finance`                                                 | Kategori, pengeluaran, recurring, anggaran dan rekonsiliasi     |
 | `POST /finance/categories`, `PATCH /finance/categories/{id}`   | Kategori pengeluaran                                            |
 | `POST /finance/expenses`                                       | Pengeluaran kas                                                 |
@@ -90,7 +94,7 @@ Tabel baru `appointment` dan `appointment_item` (migrasi `202612040001_appointme
 **Alur status.**
 
 - Formulir publik dan chatbot masuk sebagai `NEW`.
-- Kasir mengonfirmasi (`CONFIRMED`) lalu mengabari pelanggan lewat WhatsApp.
+- Kasir mengonfirmasi (`CONFIRMED`); pelanggan dikabari lewat WhatsApp, otomatis bila gateway aktif.
 - Saat transaksi dibuat dengan `appointmentId`, reservasi menjadi `DONE`.
 - `NEW`/`CONFIRMED` bisa dibatalkan (`CANCELLED`) dengan alasan wajib.
 - Constraint database menjaga bahwa `DONE` ⇔ `transaction_id` terisi dan `CANCELLED` ⇔ `cancel_reason` terisi.
@@ -124,6 +128,19 @@ Tabel baru `appointment` dan `appointment_item` (migrasi `202612040001_appointme
 - Chatbot error, jawaban tidak dikenal, atau timeout → 502. Isi pesan pelanggan tidak dicatat di log.
 - Rate limit publik 30 pesan per IP per 15 menit, dihitung sebelum validasi.
 - `POST /chat` wajib login dan memakai kontrak yang sama. Kuotanya 60 pesan per akun per 15 menit, terpisah dari kuota publik supaya kasir dan pelanggan di WiFi salon tidak saling menghabiskan jatah.
+
+**WhatsApp otomatis** (`src/services/whatsapp*.ts`, teks dan aturan murni di `lib/whatsapp-messages.ts`). Pengirimnya WAHA, gateway **tidak resmi** yang login dengan scan QR. Hanya `whatsapp-gateway.ts` yang mengenal WAHA, jadi pindah ke WhatsApp Cloud API cukup mengganti file itu.
+
+- Aktif bila `WHATSAPP_URL` dan `WHATSAPP_API_KEY` terisi. Tanpa itu `GET /whatsapp` mengembalikan `{ enabled: false }` dan tidak ada pesan yang dibuat.
+- `WHATSAPP_MODE` bawaannya `test`: hanya nomor di `WHATSAPP_TEST_NUMBERS` yang dikirimi, sisanya dicatat `SKIPPED`. Hanya nilai persis `live` yang mengirim ke semua. Diperiksa saat masuk antrean dan sekali lagi tepat sebelum dikirim.
+- Perubahan status dan jadwal memasukkan pesan ke `whatsapp_message` di transaksi yang sama. Mengirim status yang sama tidak membuat pesan baru, dan `notify: false` melewatkannya. Reservasi yang dicatat kasir langsung tidak dikirimi pesan "diterima", tapi tetap mendapat pengingat.
+- `whatsapp-worker.ts` dijalankan dari `index.ts` (bukan `createApp`). Satu pesan per giliran dengan jeda acak 10–20 detik, pengingat 30–60 detik.
+- **Pengingat H-1**: reservasi `CONFIRMED` besok, mulai `reminder_time` sampai sebelum 20.00. Dilewati bila reservasinya baru dibuat hari itu atau pelanggannya sudah dikirimi pesan hari itu. Indeks unik parsial menjaga satu pengingat per jadwal.
+- Tepat sebelum dikirim, pesan dicocokkan lagi dengan reservasinya (`staleReason`). Konfirmasi yang keburu dibatalkan atau dipindah menjadi `SKIPPED`, begitu juga pesan yang menunggu lebih dari 12 jam.
+- Gateway belum siap → pesan tetap `PENDING`. Timeout atau koneksi putus saat mengirim → `FAILED` tanpa dicoba lagi otomatis, karena pesannya mungkin sudah sampai.
+- Galat WhatsApp 463/475, atau status pembatasan dari gateway → antrean berhenti dan `restriction` terisi.
+- Alasan bawaan (Jadwal penuh, Stylist berhalangan) disebut ke pelanggan; catatan dan alasan yang diketik kasir tidak.
+- `whatsappText` di respons reservasi adalah teks yang sama untuk tombol WhatsApp manual. Isi pesan dan nomor tidak dicatat di log.
 
 **Reverse proxy.** `TRUST_PROXY` (mis. `1`) diteruskan ke `app.set("trust proxy")`, supaya rate limit login, formulir publik dan chatbot memakai IP asli dari `X-Forwarded-For`. Biarkan kosong bila backend diakses langsung.
 
@@ -233,6 +250,9 @@ Data buku lama tidak mendukung analisis jam sibuk, retensi/churn/RFM pelanggan, 
 | `NODE_ENV`                         | `production` mengaktifkan cookie Secure dan menolak seed   |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Hanya pembuatan admin pertama lewat `npm run admin:create` |
 | `SEED_DEMO_PASSWORD`               | Seed pengembangan pada tabel operasional kosong            |
+| `WHATSAPP_URL`, `WHATSAPP_API_KEY` | Gateway WAHA; kosong = tanpa pesan otomatis                |
+| `WHATSAPP_MODE`                    | `test` (bawaan) atau `live`                                |
+| `WHATSAPP_TEST_NUMBERS`            | Nomor yang boleh dikirimi di mode `test`, dipisah koma     |
 
 Login admin dibatasi 10 percobaan total per 15 menit. Password baru minimal 12 karakter, maksimal 72 byte UTF-8. CORS tidak memakai wildcard. Header Origin wajib pada mutasi.
 
