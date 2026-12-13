@@ -1,5 +1,7 @@
 # Shafwah: arah visual dan UX
 
+> **Arsip.** Ini rancangan visual versi awal (Next.js), disimpan sebagai riwayat. Aplikasi sekarang memakai React + Vite; lihat [README utama](../README.md) dan [README frontend](../frontend/README.md).
+
 ## Referensi yang diperiksa
 
 Riset pada 20 Oktober 2026, dengan membuka situs dan memeriksa tampilan di browser:
