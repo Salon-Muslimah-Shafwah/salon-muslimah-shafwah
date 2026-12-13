@@ -47,6 +47,7 @@ import { newRequestKey } from "./payment";
 import { voucherLastDay } from "./voucher";
 import { PaymentDialog } from "./payment-dialog";
 import { PriceDialog } from "./price-dialog";
+import { clearDraft, readDraft, restoreDraft, writeDraft } from "./draft";
 import { defaultPrice, priceError, toMenuItems, type MenuItem } from "./pricing";
 import { SourceChips } from "./source-chips";
 
@@ -66,13 +67,24 @@ export function KasirPage() {
 }
 
 function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
-  const [cart, dispatch] = useReducer(cartReducer, emptyCart);
+  const menu = useMemo(() => toMenuItems(catalog), [catalog]);
+  // Pesanan yang belum dibayar di tab ini, misalnya setelah halaman dimuat ulang atau sesi habis.
+  // Membuka reservasi ("Mulai Transaksi") selalu mulai dari layanan reservasi itu.
+  const location = useLocation();
+  const [draft] = useState(() => {
+    const saved = new URLSearchParams(location.search).has("reservasi") ? null : readDraft();
+    if (!saved) return null;
+    const staffIds = new Set(staff.map((member) => member.id));
+    return { requestKey: saved.requestKey, ...restoreDraft(saved, menu, staffIds) };
+  });
+  const [cart, dispatch] = useReducer(cartReducer, draft?.cart ?? emptyCart);
   const [pricing, setPricing] = useState<MenuItem | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [paying, setPaying] = useState(false);
+  const [paid, setPaid] = useState(false);
   // Satu kunci idempotensi per transaksi; dipakai ulang saat retry, diganti saat Transaksi Baru.
-  const [requestKey, setRequestKey] = useState(newRequestKey);
+  const [requestKey, setRequestKey] = useState(() => draft?.requestKey ?? newRequestKey());
   // undefined = masih dimuat, null = baris Pelanggan Umum belum ada di data.
   const [generalCustomer, setGeneralCustomer] = useState<Customer | null | undefined>(undefined);
   const [birthdayOpen, setBirthdayOpen] = useState(false);
@@ -80,11 +92,9 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
   const [renewOpen, setRenewOpen] = useState(false);
   const admin = useAdmin();
   const tablet = useMediaQuery(breakpoints.md);
-  const location = useLocation();
   const navigate = useNavigate();
   const today = todayJakarta();
 
-  const menu = useMemo(() => toMenuItems(catalog), [catalog]);
   const counts = useMemo(() => {
     const map = new Map<string, number>();
     for (const line of cart.lines) map.set(line.item.key, (map.get(line.item.key) ?? 0) + 1);
@@ -198,6 +208,24 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
     // Hanya saat halaman dibuka.
   }, []);
 
+  useEffect(() => {
+    if (paid || !cart.lines.length) clearDraft();
+    else writeDraft(cart, requestKey);
+  }, [cart, requestKey, paid]);
+
+  useEffect(() => {
+    if (!draft) return;
+    const notes = [
+      draft.removed.length ? `${draft.removed.join(", ")} sudah nonaktif dan dikeluarkan.` : "",
+      draft.repriced.length ? `Harga ${draft.repriced.join(", ")} berubah, periksa lagi.` : "",
+    ].filter(Boolean);
+    if (draft.cart.lines.length || notes.length)
+      toast.info("Pesanan yang belum dibayar dilanjutkan", {
+        id: "pesanan-dilanjutkan",
+        description: notes.join(" ") || "Kosongkan pesanan kalau ini pelanggan baru.",
+      });
+  }, [draft]);
+
   /** Pelanggan tanpa member; baris Pelanggan Umum dibuat sekali bila data belum punya. */
   async function chooseGeneral() {
     if (generalCustomer) return void dispatch({ type: "setCustomer", customer: generalCustomer });
@@ -234,6 +262,7 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
 
   function startNewTransaction() {
     setPaying(false);
+    setPaid(false);
     setShowErrors(false);
     setRequestKey(newRequestKey());
     dispatch({ type: "reset", customer: generalCustomer ?? null });
@@ -421,6 +450,7 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
         requestKey={requestKey}
         cashier={admin.name}
         onClose={() => setPaying(false)}
+        onPaid={() => setPaid(true)}
         onFinish={startNewTransaction}
       />
 

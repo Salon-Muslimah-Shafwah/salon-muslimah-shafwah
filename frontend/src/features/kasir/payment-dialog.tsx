@@ -32,6 +32,7 @@ export function PaymentDialog({
   requestKey,
   cashier,
   onClose,
+  onPaid,
   onFinish,
 }: {
   open: boolean;
@@ -39,6 +40,8 @@ export function PaymentDialog({
   requestKey: string;
   cashier: string;
   onClose: () => void;
+  /** Transaksi sudah tersimpan di server. */
+  onPaid: () => void;
   onFinish: () => void;
 }) {
   const desktop = useMediaQuery(breakpoints.md);
@@ -73,7 +76,10 @@ export function PaymentDialog({
       onBack={onClose}
       onSavingChange={setSaving}
       // Struk tidak dicetak otomatis; kasir menekan "Cetak Struk" di layar sukses bila perlu.
-      onSaved={(sale, received) => setPhase({ name: "success", sale, received })}
+      onSaved={(sale, received) => {
+        onPaid();
+        setPhase({ name: "success", sale, received });
+      }}
     />
   );
 

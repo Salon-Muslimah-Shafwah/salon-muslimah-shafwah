@@ -1,4 +1,5 @@
 import { createContext, use, useEffect, useState, type ReactNode } from "react";
+import { clearDraft } from "@/features/kasir/draft";
 import { api } from "@/lib/api";
 import { errorMessage, isUnauthorized } from "@/lib/errors";
 import type { Admin } from "@/types/api";
@@ -64,6 +65,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       try {
         await api.post("/auth/logout", {});
       } finally {
+        // Keluar dengan sengaja: pesanan (dan nama pelanggannya) tidak ditinggal di perangkat.
+        clearDraft();
         setState({ status: "anonymous" });
       }
     },
