@@ -269,9 +269,9 @@ export const FIELD_ORDER: DraftField[] = [
 export const PUBLIC_FIELD_ORDER: DraftField[] = [
   "date",
   "time",
+  "keys",
   "customerName",
   "phone",
-  "keys",
   "consent",
 ];
 

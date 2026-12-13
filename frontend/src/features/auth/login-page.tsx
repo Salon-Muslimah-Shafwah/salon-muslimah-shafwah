@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router";
+import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
-import { Wordmark } from "@/components/brand";
+import { LeafShape, Wordmark } from "@/components/brand";
 import { FullPageLoader } from "@/components/full-page-loader";
 import { PasswordInput } from "@/components/password-input";
 import { Button } from "@/components/ui/button";
@@ -42,23 +42,15 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      {/* Pita hijau polos: strip atas di HP, kolom kiri di desktop. */}
-      <aside className="bg-primary px-5 py-5 text-primary-foreground md:flex md:flex-col md:justify-between md:px-12 md:py-12 lg:px-16">
-        <Wordmark inverse className="md:hidden" />
-        <Wordmark inverse size="lg" className="hidden md:flex" />
-        <div className="hidden md:block">
-          <p className="max-w-sm text-3xl leading-snug font-semibold tracking-tight lg:text-4xl">
-            Kasir dan laporan Salon Muslimah Shafwah, Bojonggede.
-          </p>
-          <p className="mt-4 text-sm text-primary-foreground/85">Khusus wanita, sejak 2009.</p>
-        </div>
-      </aside>
-
-      <main className="flex flex-1 flex-col justify-between px-5 py-8 md:px-12 md:py-12">
-        <div className="w-full max-w-sm md:mx-auto md:my-auto md:max-w-md md:rounded-xl md:border md:bg-card md:p-8 md:shadow-card">
-          <h2 className="text-2xl font-bold tracking-tight">Masuk</h2>
-          <p className="mt-2 text-muted-foreground">Pakai akun admin salon untuk membuka kasir.</p>
+    <div className="relative isolate flex min-h-dvh flex-col items-center overflow-hidden bg-primary px-5 py-10 md:justify-center">
+      <LeafShape className="right-[-14rem] bottom-[-16rem] -z-10 size-[46rem] text-primary-deep/50 md:right-[-6rem]" />
+      <Link to="/" aria-label="Beranda Salon Muslimah Shafwah" className="rounded-lg">
+        <Wordmark inverse size="lg" />
+      </Link>
+      <main className="mt-8 w-full max-w-md">
+        <div className="rounded-3xl bg-card p-6 sm:p-9">
+          <h1 className="text-3xl leading-tight font-bold">Masuk kasir</h1>
+          <p className="mt-2 text-muted-foreground">Pakai akun admin salon.</p>
 
           {state.status === "anonymous" && state.notice && (
             <p
@@ -124,8 +116,14 @@ export function LoginPage() {
             Lupa kata sandi? Hubungi Owner salon.
           </p>
         </div>
-        <p className="mt-10 w-full max-w-sm text-xs text-muted-foreground md:mx-auto md:max-w-md">
-          © 2026 Salon Muslimah Shafwah · Prototipe Capstone Asah
+        <p className="mt-6 text-center text-sm text-on-primary">
+          Mau reservasi?{" "}
+          <Link
+            to="/janji-temu"
+            className="inline-flex min-h-11 items-center font-semibold text-primary-foreground underline underline-offset-4"
+          >
+            Buat janji temu di sini
+          </Link>
         </p>
       </main>
     </div>

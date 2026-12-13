@@ -1,4 +1,3 @@
-import { useId } from "react";
 import {
   Bar,
   CartesianGrid,
@@ -104,7 +103,6 @@ export function RevenueTrendChart({
   className?: string;
 }) {
   const showPrevious = granularity === "day";
-  const gradientId = `omzet-${useId().replace(/:/g, "")}`;
   const choices = options.filter((option) => !option.disabledReason);
   return (
     <DashboardCard
@@ -145,19 +143,12 @@ export function RevenueTrendChart({
         {showPrevious && <LegendItem dashed color="var(--chart-3)" label="Periode lalu" />}
       </div>
       <div
-        className="h-60 md:h-64"
+        className="h-60 md:h-64 [.printing-dashboard_&]:h-44"
         role="img"
         aria-label="Grafik tren omzet, rinciannya ada di tabel"
       >
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-            <defs>
-              {/* Satu-satunya gradien di aplikasi: isian batang omzet, hijau pekat ke pudar. */}
-              <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.95} />
-                <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0.45} />
-              </linearGradient>
-            </defs>
             <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
             <XAxis
               dataKey="label"
@@ -182,7 +173,7 @@ export function RevenueTrendChart({
             />
             <Bar
               dataKey="omzet"
-              fill={`url(#${gradientId})`}
+              fill="var(--chart-1)"
               radius={[4, 4, 0, 0]}
               maxBarSize={28}
               isAnimationActive={false}

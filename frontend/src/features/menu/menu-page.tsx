@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import { CircleAlert, FolderTree, Package, Percent, Plus, Sparkles } from "lucide-react";
+import { CircleAlert, FolderTree, Package, Percent, Plus, Scissors } from "lucide-react";
 import { toast } from "sonner";
 import { StatCard } from "@/components/stat-card";
 import { Button } from "@/components/ui/button";
@@ -124,7 +124,7 @@ export function MenuPage() {
               <StatCard
                 label="Menu aktif"
                 value={activeMenus.length}
-                icon={Sparkles}
+                icon={Scissors}
                 tone="green"
                 footer={`${treatments.length - activeMenus.length} nonaktif`}
               />

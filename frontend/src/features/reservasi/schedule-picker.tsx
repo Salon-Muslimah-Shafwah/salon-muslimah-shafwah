@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import type { Id, ScheduleDay, ScheduleSlot } from "@/types/api";
-import { dayLabel, monthGrid, timeLabel } from "./appointment";
+import { dayLabel, dayParts, monthGrid, timeLabel } from "./appointment";
 import { MonthHeader, WeekdayRow } from "./day-calendar";
 import {
   DAY_STATE_LABEL,
@@ -119,6 +119,69 @@ export function ScheduleCalendar({
   );
 }
 
+const DAY_TEXT: Record<ScheduleDay["state"], string> = {
+  OPEN: "text-primary",
+  ALMOST: "text-warning",
+  FULL: "",
+  CLOSED: "",
+  PASSED: "",
+};
+
+/** Deretan tanggal terdekat: digeser di HP, dua baris tujuh kolom mulai md. */
+export function DayStrip({
+  days,
+  today,
+  date,
+  onDate,
+}: {
+  days: ScheduleDay[];
+  today: string;
+  date: string;
+  onDate: (date: string) => void;
+}) {
+  return (
+    <ul className="-mx-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 py-1 scrollbar-none md:mx-0 md:grid md:grid-cols-7 md:overflow-visible md:px-0">
+      {days.map((day) => {
+        const { weekday, day: number, month } = dayParts(day.date);
+        const selected = day.date === date;
+        const bookable = dayBookable(day);
+        return (
+          <li key={day.date} className="shrink-0 snap-start">
+            <button
+              type="button"
+              disabled={!bookable}
+              aria-pressed={selected}
+              aria-current={day.date === today ? "date" : undefined}
+              aria-label={`${dayLabel(day.date)}, ${
+                day.state === "ALMOST" ? "hampir penuh" : DAY_STATE_LABEL[day.state].toLowerCase()
+              }`}
+              onClick={() => onDate(day.date)}
+              className={cn(
+                "flex h-[5.25rem] w-[4.5rem] flex-col items-center justify-center gap-1 rounded-xl border transition-colors duration-150 md:w-full",
+                selected
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : bookable
+                    ? "bg-card hover:border-primary/60"
+                    : "cursor-not-allowed border-dashed text-muted-foreground",
+              )}
+            >
+              <span className="text-xs leading-none">
+                {day.date === today ? "Hari ini" : `${weekday}${number === "1" ? ` ${month}` : ""}`}
+              </span>
+              <span className="font-heading text-2xl leading-none font-bold tabular">{number}</span>
+              <span
+                className={cn("text-xs leading-none font-medium", !selected && DAY_TEXT[day.state])}
+              >
+                {DAY_STATE_LABEL[day.state]}
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function staffLabel(slot: ScheduleSlot, date: string, capacity: number | null, own?: OwnSlot) {
   if (slot.state === "CLOSED") return "Tutup";
   return capacity === null ? "" : `${usedWithout(slot, date, own)}/${capacity} terisi`;
@@ -133,6 +196,7 @@ export function SlotGrid({
   staff = false,
   own,
   onTime,
+  className,
 }: {
   schedule: Schedule;
   date: string;
@@ -141,10 +205,11 @@ export function SlotGrid({
   staff?: boolean;
   own?: OwnSlot;
   onTime: (time: string) => void;
+  className?: string;
 }) {
   const slots = schedule.days.get(date)?.slots ?? [];
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className={cn("grid grid-cols-3 gap-2", className)}>
       {slots.map((slot) => {
         const selected = slotHour(time) === slot.time;
         const full =
@@ -170,7 +235,7 @@ export function SlotGrid({
               selected && "border-primary bg-primary text-primary-foreground",
             )}
           >
-            <span className="text-base leading-none font-semibold tabular">
+            <span className="font-heading text-lg leading-none font-bold tabular">
               {timeLabel(slot.time)}
             </span>
             <span

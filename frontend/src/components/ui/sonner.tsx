@@ -25,11 +25,14 @@ const Toaster = ({ ...props }: ToasterProps) => {
           "--normal-text": "var(--popover-foreground)",
           "--normal-border": "var(--border)",
           "--border-radius": "var(--radius)",
+          fontFamily: "inherit",
         } as React.CSSProperties
       }
       toastOptions={{
         classNames: {
           toast: "cn-toast",
+          success: "border-primary! bg-primary! text-primary-foreground!",
+          error: "border-danger! bg-danger! text-primary-foreground!",
         },
       }}
       {...props}

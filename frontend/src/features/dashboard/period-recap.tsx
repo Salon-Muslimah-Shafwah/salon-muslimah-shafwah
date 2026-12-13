@@ -21,7 +21,7 @@ function Growth({ value }: { value: number | null }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold tabular",
+        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tabular",
         flat
           ? "bg-muted text-muted-foreground"
           : up
@@ -57,7 +57,7 @@ export function PeriodRecap({
       // Tabel panjang boleh berlanjut ke halaman berikutnya saat dicetak, per baris utuh.
       className={cn("print:break-inside-auto", className)}
     >
-      <div className="-mx-4 -mt-4 max-h-[28rem] overflow-auto md:-mx-5 md:-mt-5 print:-mx-4 print:-mt-4 print:max-h-none print:overflow-visible">
+      <div className="-mx-4 max-h-[28rem] overflow-auto md:-mx-5 print:-mx-4 print:max-h-none print:overflow-visible">
         <table className="w-full text-sm">
           {/* Garis header/total memakai inset shadow di sel: border tabel (collapse) tidak ikut sticky. */}
           <thead className="sticky top-0 z-10 bg-muted text-left text-xs text-muted-foreground print:static [&>tr>*]:shadow-[inset_0_-1px_0_var(--border)]">

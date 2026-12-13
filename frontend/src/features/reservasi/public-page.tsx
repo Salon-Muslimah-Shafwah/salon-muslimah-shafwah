@@ -1,12 +1,14 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { useSearchParams } from "react-router";
-import { CalendarCheck, CircleAlert, LoaderCircle, MessageCircle } from "lucide-react";
-import { BrandMark, Wordmark } from "@/components/brand";
+import { Link, useSearchParams } from "react-router";
+import { CalendarDays, Check, CircleAlert, LoaderCircle } from "lucide-react";
+import { LeafShape } from "@/components/brand";
+import { PublicFooter, PublicHeader, publicWidth } from "@/components/layout/public-layout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PhoneInput } from "@/components/phone-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { pillItem } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { chatStatus } from "@/features/chat/api";
@@ -14,10 +16,13 @@ import { ChatInvite, PublicChatPanel } from "@/features/chat/public-chat";
 import { CheckboxCard, FieldError, FormFailure } from "@/features/menu/form-parts";
 import { useRequest } from "@/hooks/use-request";
 import { errorMessage, isConflict } from "@/lib/errors";
+import { formatPriceRange } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AppointmentOptions, AppointmentReceipt } from "@/types/api";
 import {
   appointmentInput,
+  choiceBounds,
+  choiceTitle,
   dayLabel,
   emptyDraft,
   estimateLabel,
@@ -29,18 +34,33 @@ import {
   type DraftErrors,
 } from "./appointment";
 import { loadPublicForm, loadPublicSchedule, sendPublicAppointment } from "./api";
-import { findSlot, firstBookableDay, leadNotice, slotBookable, type Schedule } from "./schedule";
-import { ScheduleCalendar, SlotGrid } from "./schedule-picker";
+import {
+  findSlot,
+  firstBookableDay,
+  leadNotice,
+  linkedSlot,
+  nearestDays,
+  slotBookable,
+  type Schedule,
+} from "./schedule";
+import { DayStrip, ScheduleCalendar, SlotGrid } from "./schedule-picker";
 import { ServicePicker } from "./service-picker";
 
-const chip =
-  "inline-flex items-center justify-center rounded-xl border bg-card text-sm font-medium transition-colors duration-150 hover:border-primary/50 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-border";
-const chipOn = "border-primary bg-primary text-primary-foreground hover:border-primary";
+/** Pilihan yang dibawa tautan dari beranda. */
+interface Prefill {
+  date: string | null;
+  time: string | null;
+  service: string | null;
+}
+
+const NO_PREFILL: Prefill = { date: null, time: null, service: null };
+/** Dua minggu terlihat langsung; tanggal sesudahnya lewat kalender. */
+const STRIP_DAYS = 14;
 
 /**
- * Formulir reservasi publik (mockup 12) tanpa login. Chatbot menautkan ke `/janji-temu?sumber=chatbot`,
- * atau pelanggan menekan "Isi formulir reservasi" di panel Tanya Shafwah, supaya sumbernya tercatat
- * "Chatbot" di daftar reservasi kasir.
+ * Formulir reservasi publik tanpa login. Chatbot menautkan ke `/janji-temu?sumber=chatbot`, atau
+ * pelanggan menekan "Isi formulir reservasi" di panel Tanya Shafwah, supaya sumbernya tercatat
+ * "Chatbot" di daftar reservasi kasir. Beranda menautkan ke `?tanggal=…&jam=…` atau `?layanan=…`.
  */
 export function PublicReservationPage() {
   const [params] = useSearchParams();
@@ -55,20 +75,19 @@ export function PublicReservationPage() {
   const [chatOpen, setChatOpen] = useState(false);
   const [receipt, setReceipt] = useState<AppointmentReceipt | null>(null);
 
-  /** Dari panel chat ke formulir: sumber jadi Chatbot, lalu fokus ke kolom nama. */
+  /** Dari panel chat ke formulir: sumber jadi Chatbot, lalu ke langkah pertama. */
   function reserveFromChat() {
     setSource("CHATBOT");
     setChatOpen(false);
     setReceipt(null);
     window.setTimeout(() => {
-      document.getElementById("rsv-customerName")?.scrollIntoView({ block: "center" });
-      document.getElementById("rsv-name")?.focus({ preventScroll: true });
+      document.getElementById("rsv-date")?.scrollIntoView({ block: "center" });
     }, 300);
   }
 
   useEffect(() => {
     const previous = document.title;
-    document.title = "Reservasi Janji Temu · Salon Muslimah Shafwah";
+    document.title = "Buat janji temu · Salon Muslimah Shafwah";
     return () => {
       document.title = previous;
     };
@@ -78,26 +97,28 @@ export function PublicReservationPage() {
     if (receipt) window.scrollTo({ top: 0 });
   }, [receipt]);
 
-  return (
-    <div className="min-h-dvh bg-background">
-      <header className="border-b bg-card">
-        <div className="mx-auto flex h-16 max-w-[640px] items-center justify-between gap-3 px-4">
-          <Wordmark />
-          <div className="flex items-center gap-2">
-            {chatEnabled && (
-              <Button variant="outline" size="sm" onClick={() => setChatOpen(true)}>
-                <MessageCircle />
-                Tanya
-              </Button>
-            )}
-            <span className="rounded-full bg-brand-pink-soft px-3 py-1 text-xs font-medium text-brand-pink">
-              Khusus wanita
-            </span>
-          </div>
-        </div>
-      </header>
+  const prefill: Prefill =
+    visit > 0
+      ? NO_PREFILL
+      : {
+          date: params.get("tanggal"),
+          time: params.get("jam"),
+          service: params.get("layanan"),
+        };
+  const invite = chatEnabled ? <ChatInvite onOpen={() => setChatOpen(true)} /> : null;
 
-      <main className="mx-auto max-w-[640px] px-4 pt-5 pb-48">
+  return (
+    <div className="flex min-h-dvh flex-col bg-background">
+      <PublicHeader
+        onAsk={chatEnabled ? () => setChatOpen(true) : undefined}
+        action={
+          <span className="rounded-full bg-rose px-3.5 py-2 text-sm font-semibold text-rose-ink">
+            Khusus wanita
+          </span>
+        }
+      />
+
+      <main className={cn(publicWidth, "flex-1 pt-6 pb-56 md:pt-10 lg:pb-24")}>
         {receipt ? (
           <Success
             receipt={receipt}
@@ -108,30 +129,37 @@ export function PublicReservationPage() {
           />
         ) : (
           <>
-            <div className="mb-5">
-              <h1 className="text-2xl leading-tight font-bold tracking-tight">
-                Reservasi Janji Temu
-              </h1>
-              <p className="mt-1.5 text-muted-foreground">
-                Lihat tanggal dan jam yang kosong, lalu isi data Anda. Admin mengonfirmasi lewat
-                WhatsApp.
-              </p>
+            <h1 className="text-4xl leading-[1.05] font-bold tracking-[-0.01em] md:text-5xl">
+              Buat janji temu
+            </h1>
+            <p className="mt-3 max-w-[52ch] text-lg text-muted-foreground">
+              Pilih jam yang kosong, lalu isi data Anda. Admin mengonfirmasi lewat WhatsApp.
+            </p>
+            <div className="mt-6 md:mt-9">
+              {form.state.status === "loading" && <FormSkeleton />}
+              {form.state.status === "error" && (
+                <div className="flex flex-col items-center gap-3 rounded-3xl border bg-card p-8 text-center">
+                  <CircleAlert className="size-8 text-destructive" aria-hidden />
+                  <p className="text-muted-foreground">{form.state.message}</p>
+                  <Button onClick={form.retry}>Coba lagi</Button>
+                </div>
+              )}
+              {form.state.status === "success" && (
+                <PublicForm
+                  {...form.state.data}
+                  prefill={prefill}
+                  source={source}
+                  invite={invite}
+                  onSent={setReceipt}
+                />
+              )}
             </div>
-            {chatEnabled && <ChatInvite onOpen={() => setChatOpen(true)} />}
-            {form.state.status === "loading" && <FormSkeleton />}
-            {form.state.status === "error" && (
-              <div className="flex flex-col items-center gap-3 rounded-2xl border bg-card p-8 text-center shadow-card">
-                <CircleAlert className="size-8 text-destructive" aria-hidden />
-                <p className="text-muted-foreground">{form.state.message}</p>
-                <Button onClick={form.retry}>Coba lagi</Button>
-              </div>
-            )}
-            {form.state.status === "success" && (
-              <PublicForm {...form.state.data} source={source} onSent={setReceipt} />
-            )}
           </>
         )}
       </main>
+      <div className={cn(!receipt && "max-lg:hidden")}>
+        <PublicFooter />
+      </div>
       {chatEnabled && (
         <PublicChatPanel open={chatOpen} onOpenChange={setChatOpen} onReserve={reserveFromChat} />
       )}
@@ -139,14 +167,51 @@ export function PublicReservationPage() {
   );
 }
 
-function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+/** Satu langkah formulir: nomor yang berubah jadi centang setelah terisi. */
+function Step({
+  number,
+  title,
+  hint,
+  optional = false,
+  done,
+  children,
+}: {
+  number: number;
+  title: string;
+  hint?: ReactNode;
+  optional?: boolean;
+  done: boolean;
+  children: ReactNode;
+}) {
   return (
-    <section className="space-y-4 rounded-2xl border bg-card p-4 shadow-card sm:p-5">
-      <div>
-        <h2 className="text-base font-semibold">{title}</h2>
-        {hint && <p className="mt-0.5 text-sm text-muted-foreground">{hint}</p>}
+    <section
+      aria-labelledby={`langkah-${number}`}
+      className="border-t py-8 first:border-t-0 first:pt-0 last:pb-0"
+    >
+      <div className="flex items-start gap-3.5">
+        <span
+          className={cn(
+            "flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-primary font-heading text-lg leading-none font-bold transition-colors duration-200",
+            done ? "bg-primary text-primary-foreground" : "text-primary",
+          )}
+          aria-hidden
+        >
+          {done ? <Check className="size-5" strokeWidth={3} /> : number}
+        </span>
+        <div className="min-w-0 pt-0.5">
+          <h2 id={`langkah-${number}`} className="text-2xl leading-tight font-bold">
+            {title}
+            {optional && (
+              <span className="ml-2 font-sans text-base font-normal text-muted-foreground">
+                opsional
+              </span>
+            )}
+            {done && <span className="sr-only"> (sudah diisi)</span>}
+          </h2>
+          {hint && <p className="mt-1 text-muted-foreground">{hint}</p>}
+        </div>
       </div>
-      {children}
+      <div className="mt-5 space-y-5 md:pl-[3.125rem]">{children}</div>
     </section>
   );
 }
@@ -154,17 +219,32 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 function PublicForm({
   options,
   schedule: initialSchedule,
+  prefill,
   source,
+  invite,
   onSent,
 }: {
   options: AppointmentOptions;
   schedule: Schedule;
+  prefill: Prefill;
   source: "FORM" | "CHATBOT";
+  /** Ajakan bertanya ke chatbot; di atas formulir di HP, di bawah ringkasan di laptop. */
+  invite: ReactNode;
   onSent: (receipt: AppointmentReceipt) => void;
 }) {
   const [schedule, setSchedule] = useState(initialSchedule);
-  const [draft, setDraft] = useState<AppointmentDraft>(() =>
-    emptyDraft(firstBookableDay(initialSchedule)),
+  const [draft, setDraft] = useState<AppointmentDraft>(() => {
+    const linked = linkedSlot(initialSchedule, prefill.date, prefill.time);
+    const known = prefill.service && choiceTitle(prefill.service, options);
+    return {
+      ...emptyDraft(linked?.date ?? firstBookableDay(initialSchedule)),
+      time: linked?.time ?? "",
+      keys: known && prefill.service ? [prefill.service] : [],
+    };
+  });
+  const strip = nearestDays(schedule, STRIP_DAYS);
+  const [calendarOpen, setCalendarOpen] = useState(
+    () => !!draft.date && !strip.some((day) => day.date === draft.date),
   );
   const [errors, setErrors] = useState<DraftErrors>({});
   const [phoneTouched, setPhoneTouched] = useState(false);
@@ -189,6 +269,22 @@ function PublicForm({
 
   const soonNotice = leadNotice(schedule, draft.date);
   const slot = draft.time ? findSlot(schedule, draft.date, draft.time) : undefined;
+  const scheduled = !!draft.date && !!draft.time;
+  const nameDone = !!draft.customerName.trim();
+  const phoneDone = isValidPhone(draft.phone);
+  const missing = [
+    !scheduled && "jam",
+    !draft.keys.length && "perawatan",
+    !nameDone && "nama",
+    !phoneDone && "nomor WhatsApp",
+    !draft.consent && "persetujuan",
+  ].filter((item): item is string => !!item);
+
+  const chooseDate = (date: string) =>
+    update({
+      date,
+      time: slotBookable(findSlot(schedule, date, draft.time), draft.staffId) ? draft.time : "",
+    });
 
   function showErrors(next: DraftErrors) {
     setErrors(next);
@@ -224,192 +320,261 @@ function PublicForm({
     }
   }
 
+  const submitLabel = sending ? (
+    <>
+      <LoaderCircle className="animate-spin" aria-hidden />
+      Mengirim…
+    </>
+  ) : (
+    "Kirim reservasi"
+  );
+
   return (
-    <form onSubmit={submit} noValidate className="space-y-4">
-      <Section title="Jadwal*" hint="Pilih tanggal, lalu jam yang masih kosong.">
-        <fieldset className="min-w-0 space-y-2" id="rsv-date">
-          <legend className="sr-only">Tanggal</legend>
-          <ScheduleCalendar
-            schedule={schedule}
-            date={draft.date}
-            onDate={(date) =>
-              update({
-                date,
-                time: slotBookable(findSlot(schedule, date, draft.time), draft.staffId)
-                  ? draft.time
-                  : "",
-              })
-            }
-          />
-          <FieldError id="rsv-date-error" message={errors.date} />
-        </fieldset>
+    <form
+      onSubmit={submit}
+      noValidate
+      className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-10"
+    >
+      <div className="min-w-0">
+        {invite && <div className="mb-8 lg:hidden">{invite}</div>}
+        <div className="md:rounded-3xl md:border md:bg-card md:p-8">
+          <Step number={1} title="Hari dan jam" done={scheduled}>
+            <fieldset className="min-w-0 space-y-3" id="rsv-date">
+              <legend className="sr-only">Tanggal</legend>
+              <DayStrip days={strip} today={schedule.today} date={draft.date} onDate={chooseDate} />
+              {calendarOpen ? (
+                <div className="rounded-2xl border p-4 max-md:bg-card">
+                  <ScheduleCalendar schedule={schedule} date={draft.date} onDate={chooseDate} />
+                </div>
+              ) : (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="-ml-3 px-3 text-primary"
+                  onClick={() => setCalendarOpen(true)}
+                >
+                  <CalendarDays />
+                  Tanggal lain sampai {shortDayLabel(schedule.lastDate)}
+                </Button>
+              )}
+              <FieldError id="rsv-date-error" message={errors.date} />
+            </fieldset>
 
-        {draft.date && (
-          <>
-            <fieldset className="min-w-0 space-y-2 border-t pt-4" id="rsv-time">
-              <legend className="sr-only">Jam</legend>
-              <p className="text-sm font-medium" aria-hidden>
-                Jam · {dayLabel(draft.date)}
-              </p>
-              <SlotGrid
-                schedule={schedule}
-                date={draft.date}
-                time={draft.time}
-                staffId={draft.staffId}
-                onTime={(time) => update({ time })}
+            {draft.date && (
+              <fieldset className="min-w-0 space-y-3" id="rsv-time">
+                <legend className="mb-3 text-lg font-semibold">{dayLabel(draft.date)}</legend>
+                <SlotGrid
+                  schedule={schedule}
+                  date={draft.date}
+                  time={draft.time}
+                  staffId={draft.staffId}
+                  onTime={(time) => update({ time })}
+                  className="sm:grid-cols-5"
+                />
+                {soonNotice && <p className="text-muted-foreground">{soonNotice}</p>}
+                <FieldError id="rsv-time-error" message={errors.time} />
+              </fieldset>
+            )}
+          </Step>
+
+          <Step
+            number={2}
+            title="Perawatan"
+            hint="Boleh lebih dari satu. Harga akhir disesuaikan di kasir."
+            done={draft.keys.length > 0}
+          >
+            <div id="rsv-keys" className="space-y-3">
+              <ServicePicker
+                options={options}
+                value={draft.keys}
+                onChange={(keys) => update({ keys })}
+                invalid={!!errors.keys}
+                errorId="rsv-keys-error"
               />
-              {soonNotice && <p className="text-sm text-muted-foreground">{soonNotice}</p>}
-              <FieldError id="rsv-time-error" message={errors.time} />
-            </fieldset>
+              <FieldError id="rsv-keys-error" message={errors.keys} />
+            </div>
+          </Step>
 
-            <fieldset className="min-w-0 space-y-2">
-              <legend className="mb-2 text-sm font-medium">
-                Stylist <span className="font-normal text-muted-foreground">(opsional)</span>
-              </legend>
-              <div className="flex flex-wrap gap-2">
-                {[{ id: "", name: "Bebas" }, ...options.staff].map((item) => {
-                  const busy = !!item.id && !!slot?.busyStaff.includes(item.id);
-                  return (
-                    <button
-                      key={item.id || "bebas"}
-                      type="button"
-                      disabled={busy}
-                      aria-pressed={draft.staffId === item.id}
-                      onClick={() => update({ staffId: item.id })}
-                      className={cn(
-                        chip,
-                        "h-11 flex-col gap-0 px-4",
-                        draft.staffId === item.id && chipOn,
-                      )}
-                    >
-                      {item.name}
-                      {busy && <span className="text-[11px] font-normal">Ada janji</span>}
-                    </button>
-                  );
-                })}
+          <Step
+            number={3}
+            title="Stylist"
+            optional
+            hint={
+              draft.staffId
+                ? `Jam bertanda "Ada janji" berarti ${stylist} sudah dipesan.`
+                : "Bebas berarti dilayani stylist yang tersedia."
+            }
+            done={scheduled}
+          >
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Stylist">
+              {[{ id: "", name: "Bebas" }, ...options.staff].map((item) => {
+                const busy = !!item.id && !!slot?.busyStaff.includes(item.id);
+                const selected = draft.staffId === item.id;
+                return (
+                  <button
+                    key={item.id || "bebas"}
+                    type="button"
+                    disabled={busy}
+                    aria-pressed={selected}
+                    onClick={() => update({ staffId: item.id })}
+                    className={pillItem(
+                      selected,
+                      "px-5 text-base disabled:cursor-not-allowed disabled:border-dashed disabled:bg-transparent disabled:text-muted-foreground lg:h-11",
+                    )}
+                  >
+                    {item.name}
+                    {busy && <span className="text-xs font-normal">ada janji</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </Step>
+
+          <Step number={4} title="Data Anda" done={nameDone && phoneDone && draft.consent}>
+            <div className="grid gap-5 md:grid-cols-2">
+              <div className="space-y-2" id="rsv-customerName">
+                <Label htmlFor="rsv-name">Nama lengkap</Label>
+                <Input
+                  id="rsv-name"
+                  autoComplete="name"
+                  required
+                  className="h-12 md:h-12"
+                  value={draft.customerName}
+                  onChange={(event) => update({ customerName: event.target.value })}
+                  aria-invalid={!!errors.customerName || undefined}
+                  aria-describedby={errors.customerName ? "rsv-name-error" : undefined}
+                />
+                <FieldError id="rsv-name-error" message={errors.customerName} />
               </div>
-              <p className="text-xs text-muted-foreground">
-                {draft.staffId
-                  ? `Jam bertanda "Ada janji" berarti ${stylist} sudah dipesan. Pilih Bebas untuk melihat semua jam.`
-                  : "Bebas berarti dilayani stylist yang tersedia."}
-              </p>
-            </fieldset>
-          </>
-        )}
-      </Section>
-
-      <Section title="Data diri">
-        <div className="space-y-2" id="rsv-customerName">
-          <Label htmlFor="rsv-name">Nama lengkap*</Label>
-          <Input
-            id="rsv-name"
-            autoComplete="name"
-            className="h-12 md:h-12"
-            value={draft.customerName}
-            onChange={(event) => update({ customerName: event.target.value })}
-            aria-invalid={!!errors.customerName || undefined}
-            aria-describedby={errors.customerName ? "rsv-name-error" : undefined}
-          />
-          <FieldError id="rsv-name-error" message={errors.customerName} />
+              <div className="space-y-2" id="rsv-phone">
+                <Label htmlFor="rsv-phone-input">Nomor WhatsApp</Label>
+                <div className="relative">
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute inset-y-0 left-0 flex items-center border-r border-input px-3 text-muted-foreground"
+                  >
+                    +62
+                  </span>
+                  <PhoneInput
+                    id="rsv-phone-input"
+                    national
+                    required
+                    autoComplete="tel-national"
+                    placeholder="812-3456-7890"
+                    className="h-12 pl-16 md:h-12"
+                    value={draft.phone}
+                    onValueChange={(phone) => update({ phone })}
+                    onBlur={() => setPhoneTouched(true)}
+                    aria-invalid={!!phoneError || undefined}
+                    aria-describedby={phoneError ? "rsv-phone-error" : "rsv-phone-hint"}
+                  />
+                </div>
+                {phoneError ? (
+                  <FieldError id="rsv-phone-error" message={phoneError} />
+                ) : (
+                  <p id="rsv-phone-hint" className="text-sm text-muted-foreground">
+                    Konfirmasi jadwal dikirim ke nomor ini.
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="rsv-notes">
+                Catatan untuk admin{" "}
+                <span className="font-normal text-muted-foreground">(opsional)</span>
+              </Label>
+              <Textarea
+                id="rsv-notes"
+                rows={3}
+                maxLength={500}
+                placeholder="Contoh: rias wisuda, acara jam 13.00"
+                value={draft.notes}
+                onChange={(event) => update({ notes: event.target.value })}
+              />
+            </div>
+            <div id="rsv-consent" className="space-y-2">
+              <CheckboxCard
+                checked={draft.consent}
+                onChange={(consent) => update({ consent })}
+                label="Saya setuju data saya digunakan untuk keperluan reservasi."
+                hint="Nama dan nomor WhatsApp hanya dipakai salon untuk mengabari dan mengingatkan jadwal Anda, termasuk lewat pesan WhatsApp otomatis."
+              />
+              <FieldError id="rsv-consent-error" message={errors.consent} />
+            </div>
+          </Step>
         </div>
-        <div className="space-y-2" id="rsv-phone">
-          <Label htmlFor="rsv-phone-input">No. WhatsApp*</Label>
-          <div className="relative">
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-y-0 left-0 flex items-center border-r px-3 text-muted-foreground"
-            >
-              +62
-            </span>
-            <PhoneInput
-              id="rsv-phone-input"
-              national
-              autoComplete="tel-national"
-              placeholder="812-3456-7890"
-              className="h-12 pl-16 md:h-12"
-              value={draft.phone}
-              onValueChange={(phone) => update({ phone })}
-              onBlur={() => setPhoneTouched(true)}
-              aria-invalid={!!phoneError || undefined}
-              aria-describedby={phoneError ? "rsv-phone-error" : "rsv-phone-hint"}
-            />
-          </div>
-          {phoneError ? (
-            <FieldError id="rsv-phone-error" message={phoneError} />
-          ) : (
-            <p id="rsv-phone-hint" className="text-xs text-muted-foreground">
-              Admin mengonfirmasi jadwal lewat nomor ini.
-            </p>
-          )}
-        </div>
-      </Section>
-
-      <div id="rsv-keys">
-        <Section
-          title="Pilih layanan*"
-          hint={
-            draft.keys.length
-              ? `${draft.keys.length} layanan dipilih${estimate ? ` · estimasi ${estimate}` : ""}`
-              : "Boleh lebih dari satu. Harga akhir disesuaikan di kasir."
-          }
-        >
-          <ServicePicker
-            options={options}
-            value={draft.keys}
-            onChange={(keys) => update({ keys })}
-            invalid={!!errors.keys}
-            errorId="rsv-keys-error"
-          />
-          <FieldError id="rsv-keys-error" message={errors.keys} />
-        </Section>
       </div>
 
-      <Section title="Catatan">
-        <div className="space-y-2">
-          <Label htmlFor="rsv-notes" className="sr-only">
-            Catatan untuk admin (opsional)
-          </Label>
-          <Textarea
-            id="rsv-notes"
-            rows={3}
-            maxLength={500}
-            placeholder="Contoh: rias wisuda, acara jam 13.00"
-            value={draft.notes}
-            onChange={(event) => update({ notes: event.target.value })}
-          />
+      <aside className="sticky top-24 hidden space-y-4 lg:block" aria-label="Ringkasan janji temu">
+        <div className="overflow-hidden rounded-3xl border bg-card">
+          <div className="bg-rose px-6 pt-5 pb-6 text-rose-ink" aria-live="polite">
+            <p className="font-medium">Janji temu Anda</p>
+            <p className="mt-3 font-heading text-[2.75rem] leading-none font-bold tabular">
+              {draft.time ? timeLabel(draft.time) : "Pilih jam"}
+            </p>
+            <p className="mt-2 text-lg font-medium">
+              {draft.date ? dayLabel(draft.date) : "Tanggal belum dipilih"}
+            </p>
+          </div>
+          <div className="space-y-4 p-6">
+            {draft.keys.length ? (
+              <ul className="max-h-44 space-y-2 overflow-y-auto">
+                {draft.keys.map((key) => {
+                  const bounds = choiceBounds(key, options);
+                  return (
+                    <li key={key} className="flex items-baseline justify-between gap-4 text-[15px]">
+                      <span className="min-w-0">{choiceTitle(key, options)}</span>
+                      <span className="shrink-0 text-muted-foreground tabular">
+                        {bounds ? formatPriceRange(...bounds) : "di kasir"}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="text-muted-foreground">Belum ada perawatan yang dipilih.</p>
+            )}
+            <dl className="space-y-2 border-t border-dashed pt-4">
+              {estimate && (
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt>Estimasi</dt>
+                  <dd className="font-heading text-xl font-bold tabular">{estimate}</dd>
+                </div>
+              )}
+              <div className="flex items-baseline justify-between gap-4">
+                <dt>Stylist</dt>
+                <dd className="font-medium">{stylist}</dd>
+              </div>
+            </dl>
+            <FormFailure message={failure} />
+            <Button type="submit" size="pos" className="w-full text-lg" disabled={sending}>
+              {submitLabel}
+            </Button>
+            <p className="text-center text-sm text-muted-foreground">
+              {missing.length
+                ? `Belum diisi: ${missing.join(", ")}.`
+                : "Sudah lengkap, tinggal dikirim."}
+            </p>
+          </div>
         </div>
-        <div id="rsv-consent" className="space-y-2">
-          <CheckboxCard
-            checked={draft.consent}
-            onChange={(consent) => update({ consent })}
-            label="Saya setuju data saya digunakan untuk keperluan reservasi."
-            hint="Nama dan nomor WhatsApp hanya dipakai salon untuk mengabari dan mengingatkan jadwal Anda, termasuk lewat pesan WhatsApp otomatis."
-          />
-          <FieldError id="rsv-consent-error" message={errors.consent} />
-        </div>
-      </Section>
+        {invite}
+      </aside>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
-        <div className="mx-auto max-w-[640px] space-y-2.5 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-card lg:hidden">
+        <div className="mx-auto max-w-[720px] space-y-2.5 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <FormFailure message={failure} />
-          <p className="truncate text-sm text-muted-foreground tabular" aria-live="polite">
-            <span className="font-medium text-foreground">
+          <p className="flex items-baseline justify-between gap-3 tabular" aria-live="polite">
+            <span className="truncate font-semibold">
               {draft.date ? shortDayLabel(draft.date) : "Pilih tanggal"}
-              {" · "}
+              {", "}
               {draft.time ? timeLabel(draft.time) : "pilih jam"}
             </span>
-            {" · "}
-            {draft.keys.length} layanan · {stylist}
+            <span className="shrink-0 text-sm text-muted-foreground">
+              {draft.keys.length ? (estimate ?? `${draft.keys.length} layanan`) : "pilih perawatan"}
+            </span>
           </p>
           <Button type="submit" size="pos" className="h-12 w-full text-base" disabled={sending}>
-            {sending ? (
-              <>
-                <LoaderCircle className="animate-spin" aria-hidden />
-                Mengirim…
-              </>
-            ) : (
-              "Kirim Reservasi"
-            )}
+            {submitLabel}
           </Button>
         </div>
       </div>
@@ -420,75 +585,76 @@ function PublicForm({
 function Success({ receipt, onAgain }: { receipt: AppointmentReceipt; onAgain: () => void }) {
   const first = receipt.customerName.trim().split(/\s+/)[0];
   return (
-    <div className="space-y-5 pt-4" role="status">
-      <div className="flex flex-col items-center text-center">
-        <div className="relative">
-          <div className="flex size-20 items-center justify-center rounded-full bg-primary-soft">
-            <CalendarCheck className="size-10 text-primary" aria-hidden />
+    <div className="mx-auto max-w-xl" role="status">
+      <div className="overflow-hidden rounded-3xl border bg-card">
+        <div className="relative overflow-hidden bg-primary px-6 py-8 text-primary-foreground sm:px-9 sm:py-10">
+          <LeafShape className="-right-12 -bottom-20 size-72 text-primary-deep/55" />
+          <div className="relative">
+            <h1 className="text-3xl leading-tight font-bold sm:text-4xl">Reservasi terkirim</h1>
+            <p className="mt-2 max-w-[38ch] text-on-primary">
+              Terima kasih, {first}. Admin akan mengonfirmasi jadwal Anda lewat WhatsApp.
+            </p>
+            <p className="mt-8 text-sm text-on-primary">Kode reservasi</p>
+            <p className="font-heading text-[2.75rem] leading-none font-bold tracking-wide tabular sm:text-6xl">
+              {receipt.code}
+            </p>
           </div>
-          <BrandMark className="absolute -top-1 -right-3 size-6 rotate-12 text-brand-pink" />
-          <BrandMark className="absolute -bottom-1 -left-3 size-5 -rotate-45 text-brand-pink/70" />
         </div>
-        <h1 className="mt-5 text-2xl font-bold tracking-tight">Reservasi terkirim!</h1>
-        <p className="mt-2 max-w-sm text-muted-foreground">
-          Terima kasih, {first}. Admin akan mengonfirmasi jadwal Anda melalui WhatsApp.
+        <dl className="divide-y px-6 py-2 sm:px-9">
+          <div className="flex items-start justify-between gap-4 py-4">
+            <dt className="text-muted-foreground">Jadwal</dt>
+            <dd className="text-right font-semibold">
+              {dayLabel(receipt.date)}
+              <br />
+              pukul {timeLabel(receipt.time)}
+            </dd>
+          </div>
+          <div className="flex items-start justify-between gap-4 py-4">
+            <dt className="text-muted-foreground">Perawatan</dt>
+            <dd className="text-right font-medium">
+              {receipt.items.map((item) => (
+                <span key={item} className="block">
+                  {item}
+                </span>
+              ))}
+            </dd>
+          </div>
+          <div className="flex items-center justify-between gap-4 py-4">
+            <dt className="text-muted-foreground">Stylist</dt>
+            <dd className="font-medium">{receipt.staff ?? "Bebas"}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-4 py-4">
+            <dt className="text-muted-foreground">Status</dt>
+            <dd>
+              <Badge variant="warning">Menunggu konfirmasi</Badge>
+            </dd>
+          </div>
+        </dl>
+        <p className="border-t border-dashed px-6 py-5 text-muted-foreground sm:px-9">
+          Simpan kode ini. Kalau perlu mengubah jadwal, sebutkan saat admin menghubungi Anda.
         </p>
       </div>
-
-      <dl className="divide-y rounded-2xl border bg-card px-4 shadow-card sm:px-5">
-        <div className="flex items-center justify-between gap-3 py-3.5">
-          <dt className="text-sm text-muted-foreground">Kode reservasi</dt>
-          <dd className="text-lg font-bold tracking-wide tabular">{receipt.code}</dd>
-        </div>
-        <div className="flex items-start justify-between gap-3 py-3.5">
-          <dt className="text-sm text-muted-foreground">Tanggal & jam</dt>
-          <dd className="text-right font-medium">
-            {dayLabel(receipt.date)}
-            <br />
-            pukul {timeLabel(receipt.time)}
-          </dd>
-        </div>
-        <div className="flex items-start justify-between gap-3 py-3.5">
-          <dt className="text-sm text-muted-foreground">Layanan</dt>
-          <dd className="text-right font-medium">
-            {receipt.items.map((item) => (
-              <span key={item} className="block">
-                {item}
-              </span>
-            ))}
-          </dd>
-        </div>
-        <div className="flex items-center justify-between gap-3 py-3.5">
-          <dt className="text-sm text-muted-foreground">Stylist</dt>
-          <dd className="font-medium">{receipt.staff ?? "Bebas"}</dd>
-        </div>
-        <div className="flex items-center justify-between gap-3 py-3.5">
-          <dt className="text-sm text-muted-foreground">Status</dt>
-          <dd>
-            <Badge variant="warning">Menunggu konfirmasi</Badge>
-          </dd>
-        </div>
-      </dl>
-
-      <p className="flex items-start gap-2 rounded-xl bg-tone-blue-soft px-3.5 py-3 text-sm text-info">
-        <MessageCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
-        Simpan kode {receipt.code}. Bila perlu mengubah jadwal, sebutkan kode ini saat admin
-        menghubungi Anda.
-      </p>
-
-      <Button variant="outline" size="pos" className="w-full" onClick={onAgain}>
-        Buat reservasi lain
-      </Button>
+      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+        <Button variant="outline" size="pos" onClick={onAgain}>
+          Buat reservasi lain
+        </Button>
+        <Button variant="ghost" size="pos" asChild>
+          <Link to="/">Kembali ke beranda</Link>
+        </Button>
+      </div>
     </div>
   );
 }
 
 function FormSkeleton() {
   return (
-    <div className="space-y-4" role="status" aria-label="Memuat formulir">
-      <Skeleton className="h-44 rounded-2xl" />
-      <Skeleton className="h-80 rounded-2xl" />
-      <Skeleton className="h-64 rounded-2xl" />
+    <div
+      className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-10"
+      role="status"
+      aria-label="Memuat formulir"
+    >
+      <Skeleton className="h-[36rem] rounded-3xl" />
+      <Skeleton className="hidden h-80 rounded-3xl lg:block" />
     </div>
   );
 }

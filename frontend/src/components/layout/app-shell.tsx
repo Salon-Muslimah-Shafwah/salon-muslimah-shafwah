@@ -24,6 +24,14 @@ export function AppShell() {
   const items = visibleNav(whatsapp.state.status === "success" && whatsapp.state.data.enabled);
 
   useEffect(() => {
+    const previous = document.title;
+    document.title = `${title} · Shafwah POS`;
+    return () => {
+      document.title = previous;
+    };
+  }, [title]);
+
+  useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
@@ -38,17 +46,17 @@ export function AppShell() {
     <div className="flex h-dvh overflow-hidden print:block print:h-auto print:overflow-visible">
       <Sidebar items={items} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 shrink-0 items-center gap-3 border-b bg-card px-4 md:px-6 print:hidden">
+        <header className="flex h-16 shrink-0 items-center gap-3 px-4 md:px-6 print:hidden">
           <BrandMark className="size-6 md:hidden" />
-          <h1 className="text-lg leading-none font-semibold md:text-xl">{title}</h1>
+          <h1 className="truncate text-2xl leading-tight font-bold md:text-[1.75rem]">{title}</h1>
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="ml-4 hidden h-10 w-64 items-center gap-2 rounded-lg border border-input bg-background px-3 text-sm text-muted-foreground transition-colors duration-150 hover:bg-muted md:flex lg:w-80"
+            className="ml-4 hidden h-10 w-56 items-center gap-2 rounded-full border border-transparent bg-muted px-4 text-sm text-muted-foreground transition-colors duration-150 hover:border-input md:flex lg:w-80"
           >
             <Search className="size-4" aria-hidden />
             <span className="flex-1 truncate text-left">Cari pelanggan atau halaman…</span>
-            <kbd className="rounded border bg-card px-1.5 font-sans text-xs font-medium">
+            <kbd className="rounded-md bg-card px-1.5 font-sans text-xs font-medium">
               {isMac ? "⌘K" : "Ctrl K"}
             </kbd>
           </button>

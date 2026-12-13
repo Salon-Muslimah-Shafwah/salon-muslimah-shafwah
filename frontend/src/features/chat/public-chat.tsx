@@ -1,26 +1,28 @@
-import { MessageCircle, Sparkles } from "lucide-react";
+import { ArrowRight, MessageCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { askChat } from "./api";
 import { CHAT_SUGGESTIONS } from "./chat";
 import { ChatPanel } from "./chat-panel";
 
-/** Kartu ajakan di atas formulir: membuka panel chat. */
-export function ChatInvite({ onOpen }: { onOpen: () => void }) {
+/** Baris ajakan di dekat formulir: membuka panel chat. */
+export function ChatInvite({ onOpen, className }: { onOpen: () => void; className?: string }) {
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="mb-4 flex w-full items-center gap-3 rounded-2xl border bg-card p-4 text-left shadow-card transition-colors hover:border-primary/50"
+      className={cn(
+        "flex w-full items-center gap-3 rounded-2xl border bg-card px-4 py-3.5 text-left transition-colors hover:border-primary/60",
+        className,
+      )}
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-tone-violet-soft text-tone-violet">
-        <Sparkles className="size-5" aria-hidden />
-      </span>
-      <span className="min-w-0 flex-1">
+      <MessageCircle className="size-5 shrink-0 text-primary" aria-hidden />
+      <span className="min-w-0 flex-1 leading-snug">
         <span className="block font-semibold">Ada pertanyaan dulu?</span>
         <span className="block text-sm text-muted-foreground">
-          Tanya Shafwah soal layanan, harga, atau jam buka.
+          Tanya soal perawatan, harga, atau jam buka.
         </span>
       </span>
-      <MessageCircle className="size-5 shrink-0 text-primary" aria-hidden />
+      <ArrowRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
     </button>
   );
 }

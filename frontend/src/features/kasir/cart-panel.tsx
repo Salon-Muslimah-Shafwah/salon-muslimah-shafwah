@@ -37,14 +37,20 @@ export function CartPanel({ cart, dispatch, staff, showErrors, onPay, variant }:
   const count = cart.lines.length;
 
   return (
-    <section aria-label="Pesanan" className="flex h-full min-h-0 w-full flex-col bg-card">
+    <section
+      aria-label="Pesanan"
+      className={cn(
+        "flex h-full min-h-0 w-full flex-col overflow-hidden bg-card",
+        variant === "panel" && "rounded-2xl border shadow-card",
+      )}
+    >
       <header
         className={cn(
-          "flex h-14 shrink-0 items-center gap-2 border-b px-4",
+          "flex h-14 shrink-0 items-center gap-2.5 px-4",
           variant === "sheet" && "pr-14",
         )}
       >
-        <h2 className="text-base leading-none font-semibold">Pesanan</h2>
+        <h2 className="text-xl leading-none font-bold">Pesanan</h2>
         <Badge variant={count ? "default" : "secondary"} className="tabular">
           {count} item
         </Badge>
@@ -59,14 +65,12 @@ export function CartPanel({ cart, dispatch, staff, showErrors, onPay, variant }:
         </Button>
       </header>
 
-      {variant === "sheet" && (
-        <div className="shrink-0 border-b px-4 py-3 md:hidden">
-          <SourceChips
-            value={cart.source}
-            onChange={(source) => dispatch({ type: "setSource", source })}
-          />
-        </div>
-      )}
+      <div className="shrink-0 border-b border-dashed px-4 pb-3">
+        <SourceChips
+          value={cart.source}
+          onChange={(source) => dispatch({ type: "setSource", source })}
+        />
+      </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {count ? (
@@ -94,14 +98,14 @@ export function CartPanel({ cart, dispatch, staff, showErrors, onPay, variant }:
         )}
       </div>
 
-      <footer className="shrink-0 space-y-3 border-t px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <footer className="shrink-0 border-t border-dashed px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         {cart.voucher && (
-          <div className="space-y-1.5 text-sm">
+          <div className="space-y-1.5 px-2 pt-1 pb-3 text-sm">
             <p className="flex justify-between gap-3 text-muted-foreground">
               <span>Subtotal</span>
               <span className="tabular">{formatRupiah(subtotal)}</span>
             </p>
-            <div className="flex items-center gap-2 rounded-md bg-brand-pink-soft px-3 py-2 text-brand-pink-hover">
+            <div className="flex items-center gap-2 rounded-lg bg-brand-pink-soft px-3 py-2 text-brand-pink-hover">
               <Ticket className="size-4 shrink-0" aria-hidden />
               <span className="min-w-0 flex-1 truncate font-medium">{cart.voucher.name}</span>
               <span className="font-semibold tabular">
@@ -125,25 +129,35 @@ export function CartPanel({ cart, dispatch, staff, showErrors, onPay, variant }:
             )}
           </div>
         )}
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <p className="text-sm text-muted-foreground">Total</p>
-            <p className="text-xs text-muted-foreground">
-              {cart.voucher
-                ? "Estimasi, dihitung ulang server"
-                : "Voucher member dipasang dari bar pelanggan"}
+        <div
+          className={cn(
+            "space-y-3 rounded-xl p-3.5 transition-colors duration-150",
+            count ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
+          )}
+        >
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium">Total</p>
+              <p className={cn("text-xs tabular", count > 0 && "text-on-primary")}>
+                {cart.voucher ? "Estimasi, dihitung ulang server" : `${count} item`}
+              </p>
+            </div>
+            <p
+              className="font-heading text-[2rem] leading-none font-bold whitespace-nowrap tabular"
+              aria-live="polite"
+            >
+              {formatRupiah(total)}
             </p>
           </div>
-          <p
-            className="font-heading text-[28px] leading-none font-bold tracking-tight tabular"
-            aria-live="polite"
+          <Button
+            size="pos"
+            className="w-full bg-card text-primary hover:bg-primary-soft disabled:bg-card/60"
+            disabled={!count}
+            onClick={onPay}
           >
-            {formatRupiah(total)}
-          </p>
+            Bayar
+          </Button>
         </div>
-        <Button size="pos" className="w-full" disabled={!count} onClick={onPay}>
-          Bayar{count ? ` · ${formatRupiah(total)}` : ""}
-        </Button>
       </footer>
 
       <Dialog open={confirmClear} onOpenChange={setConfirmClear}>
@@ -190,13 +204,13 @@ function CartLineRow({
   const inputId = `${line.key}-price`;
 
   return (
-    <li className="space-y-2.5 border-b px-4 py-3">
+    <li className="space-y-2.5 border-b border-dashed px-4 py-3.5 last:border-b-0">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <p className="text-sm leading-snug font-medium">{item.title}</p>
+          <p className="text-[15px] leading-snug font-semibold">{item.title}</p>
           {tag && <p className="text-xs text-muted-foreground">{tag}</p>}
         </div>
-        <p className="pt-0.5 text-sm font-semibold tabular">
+        <p className="font-heading text-base leading-snug font-bold tabular">
           {line.price === null ? "—" : formatRupiah(line.price)}
         </p>
         <Button

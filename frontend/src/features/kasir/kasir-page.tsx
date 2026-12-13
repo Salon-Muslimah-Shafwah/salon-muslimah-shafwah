@@ -49,7 +49,6 @@ import { PaymentDialog } from "./payment-dialog";
 import { PriceDialog } from "./price-dialog";
 import { clearDraft, readDraft, restoreDraft, writeDraft } from "./draft";
 import { defaultPrice, priceError, toMenuItems, type MenuItem } from "./pricing";
-import { SourceChips } from "./source-chips";
 
 export function KasirPage() {
   const { state, retry } = useRequest("kasir", loadKasirData);
@@ -271,8 +270,8 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
   const cartProps = { cart, dispatch, staff, showErrors, onPay: pay };
 
   return (
-    <div className="flex h-full flex-col overflow-y-auto lg:overflow-hidden">
-      <div className="flex shrink-0 flex-col gap-3 border-b bg-card px-4 py-3 md:px-6 xl:flex-row xl:items-center">
+    <div className="flex h-full flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col lg:min-h-0">
         <CustomerPicker
           value={cart.customer}
           onChange={selectCustomer}
@@ -280,114 +279,109 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
           onChooseGeneral={() => void chooseGeneral()}
           onCreateNew={() => setMemberFormOpen(true)}
           invalid={showErrors && !cart.customer}
-          className="xl:max-w-md xl:flex-1"
+          className="shrink-0 px-4 pt-1 md:px-6"
         />
-        <SourceChips
-          value={cart.source}
-          onChange={(source) => dispatch({ type: "setSource", source })}
-          className="hidden min-w-0 md:flex"
-        />
-      </div>
-      {!staff.length && (
-        <div className="flex shrink-0 items-center gap-3 border-b bg-tone-amber-soft px-4 py-2 text-sm md:px-6">
-          <Scissors className="size-4 shrink-0 text-warning" aria-hidden />
-          <p className="min-w-0 flex-1">
-            <span className="font-medium">Belum ada stylist aktif.</span> Transaksi baru bisa
-            dibayar setelah stylist ditambahkan.
-          </p>
-          <Button variant="outline" className="h-10 md:h-9" asChild>
-            <Link to="/stylist">Atur stylist</Link>
-          </Button>
-        </div>
-      )}
-      {cart.appointment && (
-        <div className="flex shrink-0 items-center gap-3 border-b bg-primary-soft px-4 py-2 text-sm md:px-6">
-          <CalendarCheck className="size-4 shrink-0 text-primary" aria-hidden />
-          <p className="min-w-0 flex-1">
-            Dari reservasi <span className="font-semibold tabular">{cart.appointment.code}</span>
-            {" · "}
-            {cart.appointment.customerName} · {timeLabel(cart.appointment.time)}
-            <span className="hidden text-muted-foreground sm:inline">
-              {" "}
-              · ditandai selesai setelah dibayar
-            </span>
-          </p>
-          <Button
-            variant="ghost"
-            className="h-10 text-primary md:h-9"
-            onClick={() => dispatch({ type: "detachAppointment" })}
+        {!staff.length && (
+          <div className="mx-4 mt-2 flex shrink-0 items-center gap-3 rounded-xl bg-tone-amber-soft px-4 py-2 text-sm md:mx-6">
+            <Scissors className="size-4 shrink-0 text-warning" aria-hidden />
+            <p className="min-w-0 flex-1">
+              <span className="font-medium">Belum ada stylist aktif.</span> Transaksi baru bisa
+              dibayar setelah stylist ditambahkan.
+            </p>
+            <Button variant="outline" className="h-10 md:h-9" asChild>
+              <Link to="/stylist">Atur stylist</Link>
+            </Button>
+          </div>
+        )}
+        {cart.appointment && (
+          <div className="mx-4 mt-2 flex shrink-0 items-center gap-3 rounded-xl bg-primary-soft px-4 py-2 text-sm md:mx-6">
+            <CalendarCheck className="size-4 shrink-0 text-primary" aria-hidden />
+            <p className="min-w-0 flex-1">
+              Dari reservasi <span className="font-semibold tabular">{cart.appointment.code}</span>
+              {" · "}
+              {cart.appointment.customerName} · {timeLabel(cart.appointment.time)}
+              <span className="hidden text-muted-foreground sm:inline">
+                {" "}
+                · ditandai selesai setelah dibayar
+              </span>
+            </p>
+            <Button
+              variant="ghost"
+              className="h-10 text-primary md:h-9"
+              onClick={() => dispatch({ type: "detachAppointment" })}
+            >
+              Lepas
+            </Button>
+          </div>
+        )}
+        {renewal && membership && (
+          <div
+            className={
+              renewal.expired
+                ? "mx-4 mt-2 flex shrink-0 items-center gap-3 rounded-xl bg-muted px-4 py-2 text-sm md:mx-6"
+                : "mx-4 mt-2 flex shrink-0 items-center gap-3 rounded-xl bg-tone-amber-soft px-4 py-2 text-sm md:mx-6"
+            }
           >
-            Lepas
-          </Button>
-        </div>
-      )}
-      {renewal && membership && (
-        <div
-          className={
-            renewal.expired
-              ? "flex shrink-0 items-center gap-3 border-b bg-muted px-4 py-2 text-sm md:px-6"
-              : "flex shrink-0 items-center gap-3 border-b bg-tone-amber-soft px-4 py-2 text-sm md:px-6"
-          }
-        >
-          <CalendarClock
-            className={renewal.expired ? "size-4 shrink-0" : "size-4 shrink-0 text-warning"}
-            aria-hidden
-          />
-          <p className="min-w-0 flex-1">
-            <span className="font-medium">Keanggotaan {renewal.customer.name.split(/\s+/)[0]}</span>{" "}
-            {renewal.expired
-              ? "sudah berakhir"
-              : membership.daysLeft === 0
-                ? "berakhir hari ini"
-                : `berakhir ${membership.daysLeft} hari lagi`}
-            <span className="hidden text-muted-foreground sm:inline">
+            <CalendarClock
+              className={renewal.expired ? "size-4 shrink-0" : "size-4 shrink-0 text-warning"}
+              aria-hidden
+            />
+            <p className="min-w-0 flex-1">
+              <span className="font-medium">
+                Keanggotaan {renewal.customer.name.split(/\s+/)[0]}
+              </span>{" "}
               {renewal.expired
-                ? ` pada ${formatDate(renewal.customer.memberUntil!)} · benefit member tidak berlaku`
-                : ` (${formatDate(renewal.customer.memberUntil!)}) · tawarkan perpanjangan`}
-            </span>
-          </p>
-          <Button variant="outline" className="h-10 md:h-9" onClick={() => setRenewOpen(true)}>
-            Perpanjang
-          </Button>
-        </div>
-      )}
-      {birthdayCustomer && birthdayStatus && (
-        <div className="flex shrink-0 items-center gap-3 border-b bg-brand-pink-soft px-4 py-2 text-sm md:px-6">
-          <Cake className="size-4 shrink-0 text-brand-pink-hover" aria-hidden />
-          <p className="min-w-0 flex-1">
-            <span className="font-medium">{birthdayCustomer.name.split(/\s+/)[0]}</span>{" "}
-            {birthdayStatus.voucher?.status === "ACTIVE"
-              ? `punya voucher ulang tahun s/d ${formatDate(voucherLastDay(birthdayStatus.voucher.expiresAt))}`
-              : birthdayStatus.basis === "birthday" && birthdayCustomer.birthDate
-                ? `berulang tahun ${birthdayRelative(birthdayOffset(birthdayCustomer.birthDate, today))}`
-                : "genap setahun jadi member"}
-            {cart.voucher && <span className="text-brand-pink-hover"> · voucher dipakai</span>}
-          </p>
-          <Button
-            variant="outline"
-            className="h-10 border-brand-pink/40 text-brand-pink hover:border-brand-pink md:h-9"
-            onClick={() => setBirthdayOpen(true)}
-          >
-            {cart.voucher
-              ? "Lihat voucher"
-              : birthdayStatus.voucher?.status === "ACTIVE"
-                ? "Gunakan voucher"
-                : "Terbitkan voucher"}
-          </Button>
-        </div>
-      )}
+                ? "sudah berakhir"
+                : membership.daysLeft === 0
+                  ? "berakhir hari ini"
+                  : `berakhir ${membership.daysLeft} hari lagi`}
+              <span className="hidden text-muted-foreground sm:inline">
+                {renewal.expired
+                  ? ` pada ${formatDate(renewal.customer.memberUntil!)} · benefit member tidak berlaku`
+                  : ` (${formatDate(renewal.customer.memberUntil!)}) · tawarkan perpanjangan`}
+              </span>
+            </p>
+            <Button variant="outline" className="h-10 md:h-9" onClick={() => setRenewOpen(true)}>
+              Perpanjang
+            </Button>
+          </div>
+        )}
+        {birthdayCustomer && birthdayStatus && (
+          <div className="mx-4 mt-2 flex shrink-0 items-center gap-3 rounded-xl bg-brand-pink-soft px-4 py-2 text-sm md:mx-6">
+            <Cake className="size-4 shrink-0 text-brand-pink-hover" aria-hidden />
+            <p className="min-w-0 flex-1">
+              <span className="font-medium">{birthdayCustomer.name.split(/\s+/)[0]}</span>{" "}
+              {birthdayStatus.voucher?.status === "ACTIVE"
+                ? `punya voucher ulang tahun s/d ${formatDate(voucherLastDay(birthdayStatus.voucher.expiresAt))}`
+                : birthdayStatus.basis === "birthday" && birthdayCustomer.birthDate
+                  ? `berulang tahun ${birthdayRelative(birthdayOffset(birthdayCustomer.birthDate, today))}`
+                  : "genap setahun jadi member"}
+              {cart.voucher && <span className="text-brand-pink-hover"> · voucher dipakai</span>}
+            </p>
+            <Button
+              variant="outline"
+              className="h-10 border-brand-pink/40 text-brand-pink hover:border-brand-pink md:h-9"
+              onClick={() => setBirthdayOpen(true)}
+            >
+              {cart.voucher
+                ? "Lihat voucher"
+                : birthdayStatus.voucher?.status === "ACTIVE"
+                  ? "Gunakan voucher"
+                  : "Terbitkan voucher"}
+            </Button>
+          </div>
+        )}
 
-      <div className="flex flex-1 lg:min-h-0">
         <CatalogPanel
           menu={menu}
           categories={catalog.categories}
           counts={counts}
           onSelect={select}
         />
-        <aside className="hidden shrink-0 border-l lg:flex lg:w-[360px] xl:w-[400px]">
-          <CartPanel {...cartProps} variant="panel" />
-        </aside>
       </div>
+      <aside className="hidden shrink-0 pr-4 pb-4 lg:flex lg:w-[360px] xl:w-[400px]">
+        <CartPanel {...cartProps} variant="panel" />
+      </aside>
 
       <CartBar count={cart.lines.length} total={total} onOpen={() => setCartOpen(true)} />
 
@@ -469,25 +463,23 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
 
 function KasirSkeleton() {
   return (
-    <div role="status" aria-label="Memuat kasir" className="flex h-full flex-col">
-      <div className="border-b bg-card px-4 py-3 md:px-6">
-        <Skeleton className="h-14 w-full md:max-w-md" />
-      </div>
-      <div className="flex flex-1 overflow-hidden">
-        <div className="flex-1 space-y-3 p-4 md:p-6">
-          <Skeleton className="h-10 w-full" />
-          <div className="flex gap-2">
-            {Array.from({ length: 5 }, (_, i) => (
-              <Skeleton key={i} className="h-10 w-24" />
-            ))}
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]">
-            {Array.from({ length: 12 }, (_, i) => (
-              <Skeleton key={i} className="h-20 rounded-xl" />
-            ))}
-          </div>
+    <div role="status" aria-label="Memuat kasir" className="flex h-full overflow-hidden">
+      <div className="flex-1 space-y-3 px-4 pt-1 md:px-6">
+        <Skeleton className="h-14 w-full" />
+        <Skeleton className="h-10 w-full" />
+        <div className="flex gap-2">
+          {Array.from({ length: 5 }, (_, i) => (
+            <Skeleton key={i} className="h-9 w-24 rounded-full" />
+          ))}
         </div>
-        <div className="hidden w-[400px] flex-col items-center justify-center gap-2 border-l bg-card text-muted-foreground lg:flex">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]">
+          {Array.from({ length: 12 }, (_, i) => (
+            <Skeleton key={i} className="h-20 rounded-xl" />
+          ))}
+        </div>
+      </div>
+      <div className="hidden w-[400px] pr-4 pb-4 lg:block">
+        <div className="flex h-full flex-col items-center justify-center gap-2 rounded-2xl border bg-card text-muted-foreground">
           <LoaderCircle className="size-5 animate-spin" aria-hidden />
           Memuat katalog…
         </div>

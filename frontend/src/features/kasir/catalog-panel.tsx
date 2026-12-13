@@ -1,9 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
+import { pillGroup, pillItem } from "@/components/ui/segmented";
 import { cn } from "@/lib/utils";
 import type { Category } from "@/types/api";
 import { MenuTile } from "./menu-tile";
@@ -102,7 +101,7 @@ export function CatalogPanel({
 
   return (
     <section aria-label="Katalog menu" className="flex min-w-0 flex-1 flex-col lg:min-h-0">
-      <div className="sticky top-0 z-10 space-y-2 bg-background px-4 pt-4 pb-3 md:px-6">
+      <div className="sticky top-0 z-10 space-y-2 bg-background px-4 pt-3 pb-2 md:px-6">
         <div className="relative">
           <Search
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
@@ -128,7 +127,7 @@ export function CatalogPanel({
               <X />
             </Button>
           ) : (
-            <kbd className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded border bg-muted px-1.5 text-xs text-muted-foreground lg:block">
+            <kbd className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-md bg-muted px-1.5 text-xs text-muted-foreground lg:block">
               /
             </kbd>
           )}
@@ -136,7 +135,7 @@ export function CatalogPanel({
         <div
           role="group"
           aria-label="Kategori menu"
-          className={cn(segmentedGroup, "w-fit", term && "opacity-50")}
+          className={cn(pillGroup, term && "opacity-50")}
         >
           {[{ id: ALL, label: "Semua" }, ...groups].map((chip) => {
             const selected = !term && chip.id === group;
@@ -149,7 +148,7 @@ export function CatalogPanel({
                   setGroup(chip.id);
                   setQuery("");
                 }}
-                className={segmentedItem(selected)}
+                className={pillItem(selected)}
               >
                 {chip.label}
               </button>
@@ -160,19 +159,17 @@ export function CatalogPanel({
 
       <div className="px-4 pb-6 md:px-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
         {visible.length && grouped ? (
-          <div className="space-y-6 pt-1">
+          <div className="space-y-7 pt-2">
             {sections.map((section) => (
               <section key={section.id} aria-labelledby={`${headingId}-${section.id}`}>
-                <div className="mb-3 flex items-center gap-2">
-                  <h2
-                    id={`${headingId}-${section.id}`}
-                    className="text-base leading-snug font-semibold"
-                  >
+                <div className="mb-3 flex items-center gap-3">
+                  <h2 id={`${headingId}-${section.id}`} className="text-xl leading-snug font-bold">
                     {section.label}
                   </h2>
-                  <Badge variant="secondary" className="tabular">
+                  <span className="h-px flex-1 bg-border" aria-hidden />
+                  <span className="text-sm text-muted-foreground tabular">
                     {section.items.length} menu
-                  </Badge>
+                  </span>
                 </div>
                 <TileGrid items={section.items} counts={counts} onSelect={onSelect} />
               </section>

@@ -12,7 +12,7 @@ import {
   Phone,
   Receipt,
   ShoppingBag,
-  Sparkles,
+  MessagesSquare,
   UserRound,
   type LucideIcon,
 } from "lucide-react";
@@ -26,7 +26,7 @@ import { SOURCE_LABEL, STATUS_BADGE, STATUS_LABEL, timeLabel, whatsappLink } fro
 
 const SOURCE_ICON: Record<AppointmentSource, LucideIcon> = {
   FORM: Globe,
-  CHATBOT: Sparkles,
+  CHATBOT: MessagesSquare,
   WHATSAPP: MessageCircle,
   GOOGLE_MAPS: MapPin,
   PHONE: Phone,
