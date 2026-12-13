@@ -1,93 +1,162 @@
 # Salon Muslimah Shafwah
 
-Backend POS **Express + TypeScript + PostgreSQL/Prisma** menggunakan skema `shafwah_be` dari [kamus data PDF](docs/shafwah_kamus_data_db.pdf). Frontend tetap starter React + Vite kosong.
+Aplikasi kasir dan laporan untuk Salon Muslimah Shafwah, salon khusus wanita. Kasir, reservasi, member, komisi, dan gaji ada di satu tempat, lengkap dengan wawasan bisnis untuk Owner.
 
-Ada **satu akun admin** yang dapat login. Tabel `admin` menggantikan `employee` pada PDF. Staf/kapster berada di `staff` dan pelanggan berada di `customer`; keduanya tidak memiliki akun login. Constraint database membatasi `admin` ke satu baris dengan ID `1`.
+Proyek capstone Asah, tim A26-CS082.
 
-## Menjalankan
+![Halaman Kasir dengan dua layanan di keranjang](docs/gambar/kasir.png)
 
-Memerlukan Node.js 22.18+, npm dan PostgreSQL 18. Untuk database baru:
+## Masalah dan solusi
 
-```bash
-npm ci
-cp .env.example .env
-cp backend/.env.example backend/.env
-cp frontend/.env.example frontend/.env
+| Sebelumnya                                               | Dengan aplikasi ini                                                     |
+| -------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Transaksi dicatat di buku, lalu direkap manual           | Kasir menghitung total, voucher, dan kembalian; laporan langsung terisi |
+| Komisi dan gaji stylist dihitung satu per satu           | Komisi dikunci per transaksi dan masuk ke slip gaji                     |
+| Reservasi masuk lewat WhatsApp, Google Maps, dan telepon | Formulir reservasi online dan daftar janji temu per hari                |
+| Masa member dan voucher ulang tahun sulit dipantau       | Masa berlaku, pengingat perpanjangan, dan voucher berjalan otomatis     |
+| Owner sulit melihat pola penjualan                       | Dashboard dengan tren dan saran berbahasa sehari-hari                   |
+
+## Fitur
+
+**Operasional**
+
+- **Kasir:** katalog menu dan paket, stylist per layanan, pembayaran tunai/QRIS/transfer, struk 58 mm.
+- **Reservasi:** formulir publik di `/janji-temu`, konfirmasi oleh admin, dan "Mulai Transaksi" langsung ke Kasir.
+- **Pelanggan:** riwayat perawatan, keanggotaan dengan masa berlaku, voucher ulang tahun.
+- **Tutup Kasir:** hitung uang fisik, selisih, dan koreksi harian.
+
+**Laporan dan keuangan**
+
+- **Dashboard:** omzet, transaksi, metode bayar, kinerja stylist, dan unduh PDF.
+- **Wawasan 30 hari:** aturan bisnis dan segmen pelanggan (RFM) dari tim Data Science.
+- **Komisi dan Penggajian:** rekap per stylist, kasbon, slip, dan ekspor CSV komisi.
+
+**Kelola**
+
+- **Menu & Harga:** harga tetap, pilihan, atau rentang, beserta tarif komisi.
+- **Stylist:** tambah, ubah, dan nonaktifkan.
+
+**Chatbot (opsional):** menjawab pertanyaan pelanggan di halaman reservasi dan mengarahkan ke formulir. Kodenya ada di repo [chatbot-salon](https://github.com/Salon-Muslimah-Shafwah/chatbot-salon).
+
+![Dashboard bulan berjalan dengan kartu angka dan wawasan 30 hari](docs/gambar/dashboard.png)
+
+Semua halaman bisa dipakai di HP, tablet, dan laptop.
+
+![Formulir reservasi, Kasir, dan Dashboard di layar HP](docs/gambar/hp.png)
+
+_Semua angka pada gambar adalah data sintetis, bukan data salon._
+
+## Arsitektur
+
+```mermaid
+flowchart LR
+  U[Browser kasir dan pelanggan] --> W[Caddy: frontend React]
+  W -->|/api/v1| B[Backend Express]
+  B --> D[(PostgreSQL)]
+  B -.->|opsional| C[Chatbot RAG: FastAPI dan ChromaDB]
+  C -.-> L[LLM]
 ```
 
-Isi `POSTGRES_PASSWORD` pada `.env` root. Samakan password dengan `DATABASE_URL` di `backend/.env`; contoh memakai database `shafwah_be` pada port `55432`.
+| Bagian   | Teknologi                                                       |
+| -------- | --------------------------------------------------------------- |
+| Frontend | React 19, Vite, TypeScript, Tailwind CSS 4, shadcn/ui, Recharts |
+| Backend  | Node.js 22, Express 5, TypeScript, Zod, OpenAPI/Swagger         |
+| Database | PostgreSQL 18, Prisma 6                                         |
+| Chatbot  | Python, FastAPI, ChromaDB                                       |
+| Deploy   | Docker Compose, Caddy, Cloudflare Tunnel                        |
 
-```bash
-docker compose up -d --wait db
-npm run db:generate
-npm run db:migrate
-```
+## Coba cepat dengan Docker
 
-Untuk membuat admin awal, isi `ADMIN_USERNAME` dan `ADMIN_PASSWORD` di `backend/.env`. Password minimal 12 karakter dan maksimal 72 byte UTF-8. Nilainya tidak dikirim ke output terminal.
+Semua bagian jalan dengan satu perintah dari folder `deploy/`. Langkah lengkap, termasuk backup, home server, dan akses online, ada di [panduan deploy](deploy/README.md).
 
-```bash
-npm run admin:create
-npm run dev
-```
+## Menjalankan untuk pengembangan
 
-Perintah `admin:create` gagal jika admin sudah ada, sehingga tidak menimpa kredensial. Profil dan password dapat diubah lewat `PATCH /api/v1/me` setelah login. Mengubah password mencabut semua sesi, termasuk sesi saat ini. Tidak ada registrasi publik atau endpoint penambahan akun lain.
+Perlu Node.js 22.18+, npm, dan Docker (atau PostgreSQL 18 sendiri).
 
-Backend: **http://localhost:8080**. Swagger: **http://localhost:8080/docs/**. OpenAPI: **http://localhost:8080/openapi.json**.
+1. Pasang dependensi dan salin konfigurasi.
 
-Untuk mencoba data pengembangan, gunakan `npm run db:seed` **sebagai pengganti** `admin:create` pada tabel operasional yang masih kosong. Isi `SEED_DEMO_PASSWORD` lebih dahulu. Seed membuat admin dengan username `admin`, satu staf, pelanggan dan treatment contoh; tidak membuat transaksi historis. Seed menolak production dan tidak menimpa data yang sudah ada.
+   ```bash
+   npm ci
+   cp .env.example .env
+   cp backend/.env.example backend/.env
+   cp frontend/.env.example frontend/.env
+   ```
 
-Frontend dapat dijalankan terpisah dengan `npm run dev:frontend`, kemudian buka **http://localhost:5173**.
+2. Isi `POSTGRES_PASSWORD` di `.env`, lalu samakan password di `DATABASE_URL` pada `backend/.env`.
 
-## Integrasi frontend
+3. Siapkan database.
 
-Gunakan Axios dari `frontend/src/lib/api.ts`; `withCredentials: true` sudah diaktifkan.
+   ```bash
+   docker compose up -d --wait db
+   npm run db:generate
+   npm run db:migrate
+   ```
 
-```ts
-import { api } from "./lib/api";
+4. Isi data awal. Pilih salah satu, setelah mengisi variabelnya di `backend/.env` (kata sandi minimal 12 karakter).
 
-await api.post("/auth/login", { username, password });
-const { data: admin } = await api.get("/me");
-await api.post("/auth/logout", {});
-```
+   ```bash
+   npm run admin:create   # hanya akun admin: ADMIN_USERNAME dan ADMIN_PASSWORD
+   npm run db:seed        # akun "admin" dan sedikit data contoh: SEED_DEMO_PASSWORD
+   ```
 
-Cookie HttpOnly berlaku delapan jam. Set `FRONTEND_URL` dan `API_URL` sesuai origin yang dipakai. Mutasi wajib JSON maksimal 20.000 byte serta header Origin yang diizinkan. Browser mengirim Origin otomatis; curl/Postman perlu mengisinya. Gunakan HTTPS dan `NODE_ENV=production` untuk cookie Secure.
+   Keduanya tidak menimpa data yang sudah ada.
 
-ID `bigint` dikirim sebagai **string desimal**. Nominal berupa angka Rupiah hingga dua desimal; hitungan transaksi memakai satuan 0,01 Rupiah agar penjumlahan tepat. PostgreSQL tetap memakai `double precision` sesuai PDF. Timestamp operasional disimpan sebagai waktu lokal WIB dalam `timestamp without time zone`, lalu dikirim dengan offset `+07:00`. Tanggal kalender dikirim sebagai `YYYY-MM-DD`.
+5. Jalankan di dua terminal.
 
-API mencakup kategori, treatment dan paket; pelanggan dan riwayat treatment; staf; transaksi beserta voucher; payroll; pengeluaran, kategori keuangan, recurring expense, anggaran dan rekonsiliasi; laporan harian dan ekspor CSV. Lihat [panduan backend](backend/README.md) dan [catatan skema](docs/database-dictionary.md).
+   ```bash
+   npm run dev            # backend  http://localhost:8080
+   npm run dev:frontend   # frontend http://localhost:5173
+   ```
 
-## Deploy
-
-Seluruh aplikasi (database, backend, web, dan chatbot opsional) dijalankan dengan Docker Compose dari folder `deploy/`. Langkah pasang, backup, dan pindah ke server ada di [panduan deploy](deploy/README.md).
-
-## Database yang sudah ada
-
-Migrasi `202610270003_pdf_operational_schema` menambahkan tabel operasional PDF, `admin`, `pos_session` dan `pos_audit`. Tabel dan migrasi aplikasi lama dipertahankan agar tidak menghapus data. API sekarang hanya membaca tabel operasional baru. Akun `User`, invoice `Sale`, reservasi, produk, poin dan membership lama tidak otomatis dipindahkan dan tidak dipakai oleh API baru.
-
-Kontrak API berubah ke versi 2: login memakai username; pelanggan memakai `phoneNumber`/`birthDate`; layanan memakai `title`/`prices`; transaksi memakai `customer_transaction` dengan metode `CASH`, `TRANSFER` atau `QRIS`. Endpoint registrasi, reservasi, produk/stok, tier/poin, arsip pelanggan, settings/jam buka dan refund lama dilepas karena PDF tidak menyediakan modelnya. Riwayat di tabel lama tetap tersimpan.
-
-**PDF berisi kamus data, bukan dump 771 transaksi.** Data historis belum diimpor. Jangan menjalankan migrasi pembuatan tabel ini langsung pada database sumber yang sudah memiliki tabel PDF. Gunakan database target terpisah, terapkan migrasi, lalu impor data sumber setelah membandingkan DDL sebenarnya. PDF tidak menjelaskan seluruh constraint, tipe PK, atau format nilai akses akun. Salin hanya satu akun yang dipilih dari `employee` ke `admin(id=1)` bila memakai hash bcrypt sumber; `employee` tidak menjadi tabel login di target. Setel ulang sequence setiap tabel setelah mengimpor ID eksplisit.
-
-Volume Docker yang sudah berisi database `shafwah` tidak otomatis berubah nama ketika `POSTGRES_DB` diganti. Arahkan `DATABASE_URL` ke database yang memang ada atau buat target `shafwah_be` terpisah; jangan hapus volume berisi data.
+Dokumentasi API ada di <http://localhost:8080/docs/>.
 
 ## Pemeriksaan
 
 ```bash
-npm run typecheck
-npm run lint
 npm run format:check
+npm run lint
+npm run typecheck
 npm test
 npm run build
-npm run db:validate
-npm run docs:export
+npm run docs:export      # perbarui backend/docs/openapi.json setelah mengubah API
 ```
 
-Tes integrasi memerlukan database terpisah dengan nama berakhiran `_test`:
+Tes integrasi memerlukan database terpisah dengan nama berakhiran `_test`. Tes ini mengubah admin di database itu, jadi jangan pakai database lain.
 
 ```bash
-DATABASE_URL='postgresql://user:password@localhost:5432/shafwah_test?schema=public' npm run db:migrate
-DATABASE_URL='postgresql://user:password@localhost:5432/shafwah_test?schema=public' npm run test:integration
+export DATABASE_URL='postgresql://user:password@localhost:5432/shafwah_test?schema=public'
+npm run db:migrate
+npm run test:integration
 psql 'postgresql://user:password@localhost:5432/shafwah_test' -v ON_ERROR_STOP=1 -f backend/tests/database-integrity.sql
 ```
 
-Tes integrasi membuat fixture unik dan memperbarui **admin tunggal pada database uji**. Jangan gunakan database operasional. Tes SQL di-rollback. Model prediktif (forecast) dan pencocokan bank otomatis belum dikerjakan.
+## Struktur
+
+```
+backend/    API, aturan bisnis, migrasi database, dan tes
+frontend/   aplikasi web: kasir, laporan, dan formulir reservasi publik
+deploy/     Docker Compose, Caddy, dan panduan server
+docs/       kamus data, gambar, dan arsip rancangan awal
+```
+
+| Dokumen                                                    | Isi                                                     |
+| ---------------------------------------------------------- | ------------------------------------------------------- |
+| [backend/README.md](backend/README.md)                     | Endpoint, aturan transaksi, voucher, payroll, reservasi |
+| [frontend/README.md](frontend/README.md)                   | Struktur kode dan perilaku tiap halaman                 |
+| [deploy/README.md](deploy/README.md)                       | Pemasangan, backup, home server, akses online           |
+| [docs/database-dictionary.md](docs/database-dictionary.md) | Catatan skema dan batas data historis                   |
+| [docs/database-lama.md](docs/database-lama.md)             | Memakai database versi lama atau database sumber        |
+
+## Catatan teknis
+
+- **Login:** satu akun admin. Sesi memakai cookie HttpOnly selama delapan jam. Di production cookie hanya berlaku lewat HTTPS atau `localhost`.
+- **Mutasi:** wajib JSON (maksimal 20.000 byte) dari origin `FRONTEND_URL` atau `API_URL`. Browser mengirim Origin otomatis; curl dan Postman perlu mengisinya.
+- **Format data:** ID dikirim sebagai string, nominal sebagai angka Rupiah (maksimal dua desimal), tanggal sebagai `YYYY-MM-DD`, dan waktu dengan offset `+07:00`.
+- **Transaksi** tidak bisa diubah atau dihapus setelah tersimpan. Harga, voucher, dan komisi dihitung ulang oleh server.
+
+## Batasan saat ini
+
+- Data yang dipakai untuk demo adalah data sintetis. Data historis salon belum diimpor.
+- Hanya ada satu akun admin, belum ada login terpisah untuk kasir dan stylist.
+- Prakiraan permintaan (forecast) belum tersambung ke aplikasi.
+- Pembayaran QRIS dan transfer dicek manual oleh kasir, belum terhubung ke bank.
