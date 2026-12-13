@@ -47,8 +47,8 @@ describe("buildSalePayload", () => {
     assert.equal(payload.notes, "Sumber: Reservasi WhatsApp");
     assert.deepEqual(payload.items, [
       { treatmentType: "SINGLE", treatmentId: "10", employeeId: "2", price: 55000 },
-      { treatmentType: "SINGLE", treatmentId: "11", employeeId: "1", price: undefined },
-      { treatmentType: "PACKAGE", treatmentPackageId: "5", employeeId: "3" },
+      { treatmentType: "SINGLE", treatmentId: "11", employeeId: "1", price: 25000 },
+      { treatmentType: "PACKAGE", treatmentPackageId: "5", employeeId: "3", price: 150000 },
     ]);
   });
 

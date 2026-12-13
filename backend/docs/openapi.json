@@ -4483,7 +4483,6 @@
     "/api/v1/services": {
       "get": {
         "summary": "Treatment aktif",
-        "security": [],
         "parameters": [
           {
             "in": "query",

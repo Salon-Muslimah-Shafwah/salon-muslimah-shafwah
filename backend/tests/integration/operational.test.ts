@@ -113,6 +113,10 @@ test("API operasional menggunakan tabel PDF dan satu admin", async (t) => {
       }
     },
   );
+  await t.test("daftar treatment memuat tarif komisi, jadi wajib login", async () => {
+    assert.equal((await request("/services", "GET", undefined, "")).status, 401);
+    assert.equal((await request("/services")).status, 200);
+  });
   const staff = await saved("/staff", { name: `Staf ${prefix}`, active: true });
   const staff2 = await saved("/staff", { name: `Staf kedua ${prefix}`, active: true });
   const customer = await saved("/customers", {
