@@ -470,7 +470,7 @@ function PendingBanner({
     >
       <IconBadge icon={BellRing} tone="amber" className="size-9" />
       <p className="min-w-0 flex-1 text-sm">
-        <span className="font-semibold">{pending.total} reservasi baru</span> menunggu konfirmasi.
+        <span className="font-semibold">{pending.total} reservasi baru</span> menunggu konfirmasi.{" "}
         {automatic
           ? "Pelanggan dikabari otomatis setelah dikonfirmasi atau ditolak."
           : "Hubungi pelanggan via WhatsApp sebelum mengonfirmasi."}
