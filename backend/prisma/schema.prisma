@@ -510,6 +510,27 @@ model Appointment {
   @@map("appointment")
 }
 
+/// Pengaturan jadwal reservasi, satu baris (id = 1).
+model AppointmentSetting {
+  id           Int      @id @default(1)
+  slotCapacity Int      @default(3) @map("slot_capacity")
+  updatedAt    DateTime @default(dbgenerated("(now() AT TIME ZONE 'Asia/Jakarta'::text)")) @map("updated_at") @db.Timestamp(3)
+
+  @@map("appointment_setting")
+}
+
+/// Tanggal atau jam yang ditutup untuk reservasi publik. Unik per tanggal + jam (indeks di migrasi).
+model AppointmentClosure {
+  id        BigInt   @id @default(autoincrement())
+  date      DateTime @map("closed_date") @db.Date
+  /// null = tutup seharian
+  time      String?  @map("closed_time") @db.VarChar(5)
+  reason    String?  @db.VarChar(100)
+  createdAt DateTime @default(dbgenerated("(now() AT TIME ZONE 'Asia/Jakarta'::text)")) @map("created_at") @db.Timestamp(3)
+
+  @@map("appointment_closure")
+}
+
 /// Pengaturan keanggotaan, satu baris (id = 1).
 model MembershipSetting {
   id           Int      @id @default(1)

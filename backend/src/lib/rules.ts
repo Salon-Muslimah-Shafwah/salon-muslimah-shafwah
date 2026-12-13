@@ -11,7 +11,8 @@ export type Actor = { id: bigint; role: "OWNER" };
 export const PACKAGE_COMMISSION_PERCENT = 10;
 export const operations = ["OWNER"];
 /**
- * Slot jam formulir reservasi publik (SCRUM-51). Asumsi kerja: jam buka belum dikonfirmasi Owner.
+ * Slot jam formulir reservasi publik (SCRUM-51), booking terakhir satu jam sebelum tutup. Jumat mulai
+ * 10.00 (`slotsFor` di schedule-rules.ts). Asumsi kerja: jam buka belum dikonfirmasi Owner.
  * Kasir boleh mencatat jam lain (kelipatan 15 menit) untuk reservasi dari WhatsApp/telepon.
  */
 export const APPOINTMENT_SLOTS = [
@@ -23,6 +24,7 @@ export const APPOINTMENT_SLOTS = [
   "14:00",
   "15:00",
   "16:00",
+  "17:00",
 ] as const;
 /** Formulir publik menerima tanggal hari ini sampai +30 hari (WIB). */
 export const APPOINTMENT_MAX_DAYS = 30;

@@ -138,6 +138,21 @@ BEGIN
     RAISE EXCEPTION 'Membership period of zero months was accepted';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
+  BEGIN
+    UPDATE appointment_setting SET slot_capacity = 0 WHERE id = 1;
+    RAISE EXCEPTION 'Appointment capacity of zero was accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    INSERT INTO appointment_closure (closed_date, closed_time) VALUES (DATE '2030-01-01', '10:30');
+    RAISE EXCEPTION 'Appointment closure off the hour was accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    INSERT INTO appointment_closure (closed_date) VALUES (DATE '2030-01-01'), (DATE '2030-01-01');
+    RAISE EXCEPTION 'Duplicate whole-day closure was accepted';
+  EXCEPTION WHEN unique_violation THEN NULL;
+  END;
   IF NOT EXISTS (
     SELECT 1 FROM pg_trigger
     WHERE tgname = 'immutable_customer_transaction_items' AND tgenabled = 'O'

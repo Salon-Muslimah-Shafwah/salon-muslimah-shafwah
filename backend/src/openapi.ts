@@ -162,6 +162,9 @@ const inputs = {
   PublicChatInput: v.publicChatSchema,
   StaffAppointmentInput: v.staffAppointmentSchema,
   AppointmentStatusInput: v.appointmentStatusSchema,
+  AppointmentScheduleInput: v.appointmentScheduleSchema,
+  AppointmentSettingsInput: v.appointmentSettingsSchema,
+  AppointmentClosureInput: v.appointmentClosureSchema,
   CashClosingInput: v.cashClosingSchema,
   CashClosingUpdate: v.cashClosingUpdateSchema,
 };
@@ -443,12 +446,27 @@ export const openapi = {
           "Kategori yang punya menu aktif, menu aktif (tanpa tarif komisi), paket aktif beserta isi, stylist aktif (id dan nama saja), slot jam, `today`/`now` (WIB) dan `lastDate` (hari ini + 30).",
       }),
     },
+    "/api/v1/public/appointment-availability": {
+      get: op("Jadwal kosong reservasi dalam sebulan", object, {
+        public: true,
+        parameters: [
+          {
+            in: "query",
+            name: "month",
+            required: true,
+            schema: { type: "string", pattern: "^\\d{4}-(0[1-9]|1[0-2])$" },
+          },
+        ],
+        description:
+          "`days`: tanggal yang bisa dipesan di bulan itu (hari ini sampai `lastDate`), masing-masing `state` (OPEN, ALMOST = sisa tempat seperempat atau kurang, FULL, CLOSED, PASSED) dan `slots` { time, state (OPEN, LAST = sisa satu, FULL, CLOSED, PASSED), busyStaff (id stylist yang sudah ada janji) }. Jumat mulai 10:00. Jumlah booking, kuota, nama pelanggan dan alasan tutup tidak dikirim.",
+      }),
+    },
     "/api/v1/public/appointments": {
       post: op("Kirim reservasi dari formulir publik/chatbot", object, {
         input: "PublicAppointmentInput",
         public: true,
         description:
-          "Tanpa login; tetap wajib JSON dan Origin yang diizinkan. Status NEW sampai kasir mengonfirmasi. Rate limit 10 kiriman per IP per 15 menit (429). Tanggal hari ini sampai +30 hari, jam salah satu slot dan belum lewat. Maksimal 3 reservasi aktif per nomor; tanggal+jam yang sama dari nomor yang sama ditolak (409). Respons hanya ringkasan: kode RSV, nama, tanggal, jam, status, nama stylist, judul layanan.",
+          "Tanpa login; tetap wajib JSON dan Origin yang diizinkan. Status NEW sampai kasir mengonfirmasi. Rate limit 10 kiriman per IP per 15 menit (429). Tanggal hari ini sampai +30 hari, jam salah satu slot dan belum lewat. Maksimal 3 reservasi aktif per nomor; tanggal+jam yang sama dari nomor yang sama ditolak (409). Jam yang penuh, ditutup, atau stylist yang sudah ada janji di jam itu juga ditolak (409). Respons hanya ringkasan: kode RSV, nama, tanggal, jam, status, nama stylist, judul layanan.",
       }),
     },
     "/api/v1/public/chat": {
@@ -475,16 +493,16 @@ export const openapi = {
       get: op("Reservasi satu tanggal", object, {
         parameters: [{ in: "query", name: "date", schema: { type: "string", format: "date" } }],
         description:
-          "Default hari ini (WIB). `appointments` (Appointment[], urut jam), `counts` per status, `perStaff` (tanpa yang dibatalkan; staffId null = bebas) dan `pendingNew` (jumlah reservasi NEW hari ini ke depan + tanggal terdekat).",
+          "Default hari ini (WIB). `appointments` (Appointment[], urut jam), `counts` per status, `perStaff` (tanpa yang dibatalkan; staffId null = bebas), `capacity` + `hours` ({ time, used, closure } per jam), `closure` (tutup seharian atau null) dan `pendingNew` (jumlah reservasi NEW hari ini ke depan + tanggal terdekat).",
       }),
       post: op("Catat reservasi dari WhatsApp/Google Maps/telepon", ref("Appointment"), {
         input: "StaffAppointmentInput",
         description:
-          "Langsung CONFIRMED. Tanggal hari ini sampai +90 hari, jam kelipatan 15 menit. `customerId` opsional: member yang dipilih kasir (422 bila tidak ada); tanpa itu reservasi ditautkan otomatis bila tepat satu pelanggan memakai nomor yang sama.",
+          "Langsung CONFIRMED. Tanggal hari ini sampai +90 hari, jam kelipatan 15 menit. `customerId` opsional: member yang dipilih kasir (422 bila tidak ada); tanpa itu reservasi ditautkan otomatis bila tepat satu pelanggan memakai nomor yang sama. Kuota dan penutupan tidak membatasi kasir.",
       }),
     },
     "/api/v1/appointments/calendar": {
-      get: op("Jumlah reservasi per hari dalam sebulan", object, {
+      get: op("Kalender reservasi satu bulan", object, {
         parameters: [
           {
             in: "query",
@@ -493,12 +511,53 @@ export const openapi = {
             schema: { type: "string", pattern: "^\\d{4}-(0[1-9]|1[0-2])$" },
           },
         ],
-        description: "`days`: { date, total (tanpa dibatalkan), newCount }.",
+        description:
+          "`days`: { date, total (tanpa dibatalkan), newCount, appointments: { id, time, customerName, status } }, `closures`: { id, date, time (null = seharian), reason } dan `capacity` per jam.",
       }),
+    },
+    "/api/v1/appointments/availability": {
+      get: op("Jadwal kosong untuk kasir", object, {
+        parameters: [
+          {
+            in: "query",
+            name: "month",
+            required: true,
+            schema: { type: "string", pattern: "^\\d{4}-(0[1-9]|1[0-2])$" },
+          },
+        ],
+        description:
+          "Bentuknya sama dengan `/public/appointment-availability`, ditambah `capacity` dan `used` per jam, sampai +90 hari.",
+      }),
+    },
+    "/api/v1/appointments/settings": {
+      get: op("Kuota per jam dan penutupan mulai hari ini", object, {
+        description:
+          "`slotCapacity` dan `closures`: { id, date, time (null = seharian), reason, booked (reservasi NEW/CONFIRMED yang terkena) }.",
+      }),
+      patch: op("Ubah kuota booking per jam", object, {
+        input: "AppointmentSettingsInput",
+        description: "1–20. Berlaku untuk booking berikutnya; booking yang ada tidak berubah.",
+      }),
+    },
+    "/api/v1/appointments/closures": {
+      post: op("Tutup satu tanggal atau satu jam", object, {
+        input: "AppointmentClosureInput",
+        description:
+          "`time` null = seharian dan menggantikan penutupan per jam di tanggal itu. Hari ini sampai +365 hari; 409 bila sudah ditutup. Booking yang sudah ada tidak dibatalkan. Respons sama dengan GET settings.",
+      }),
+    },
+    "/api/v1/appointments/closures/{id}": {
+      delete: op("Buka lagi tanggal atau jam yang ditutup", object, { parameters: [pathId] }),
     },
     "/api/v1/appointments/{id}": {
       get: op("Detail reservasi (isian otomatis Kasir)", ref("Appointment"), {
         parameters: [pathId],
+      }),
+      patch: op("Ubah jadwal reservasi", ref("Appointment"), {
+        input: "AppointmentScheduleInput",
+        parameters: [pathId],
+        description:
+          "Pindah tanggal, jam atau stylist tanpa membatalkan; status dan layanan tetap. Hanya NEW/CONFIRMED (selain itu 409). Tanggal hari ini sampai +90 hari, jam kelipatan 15 menit.",
       }),
     },
     "/api/v1/appointments/{id}/status": {

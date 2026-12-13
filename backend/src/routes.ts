@@ -49,14 +49,23 @@ import { listAuditLog } from "./services/audit.js";
 import { commissions, exportCommissions, exportTransactions, report } from "./services/reports.js";
 import { insights } from "./services/insights.js";
 import {
-  appointmentCalendar,
   createPublicAppointment,
   createStaffAppointment,
   getAppointment,
   listAppointments,
   publicAppointmentOptions,
+  rescheduleAppointment,
   setAppointmentStatus,
 } from "./services/appointments.js";
+import {
+  appointmentCalendar,
+  createClosure,
+  deleteClosure,
+  getAppointmentSettings,
+  publicAvailability,
+  staffAvailability,
+  updateAppointmentSettings,
+} from "./services/schedule.js";
 import { createClosing, getClosingDay, updateClosing } from "./services/cash-closing.js";
 import { askChatbot, chatbotStatus } from "./services/chatbot.js";
 import { rateLimit } from "./rate-limit.js";
@@ -208,10 +217,14 @@ api.post(
   "/sales",
   route(async (r) => createSale(await requireActor(r), input(r, v.saleSchema))),
 );
-// Reservasi janji temu (SCRUM-51). Dua endpoint publik untuk formulir /janji-temu dan chatbot.
+// Reservasi janji temu (SCRUM-51). Tiga endpoint publik untuk formulir /janji-temu dan chatbot.
 api.get(
   "/public/appointment-options",
   route(() => publicAppointmentOptions()),
+);
+api.get(
+  "/public/appointment-availability",
+  route((r) => publicAvailability(v.appointmentMonthSchema.parse(r.query))),
 );
 api.post(
   "/public/appointments",
@@ -255,6 +268,30 @@ api.get(
   ),
 );
 api.get(
+  "/appointments/availability",
+  route(async (r) =>
+    staffAvailability(await requireActor(r), v.appointmentMonthSchema.parse(r.query)),
+  ),
+);
+api.get(
+  "/appointments/settings",
+  route(async (r) => getAppointmentSettings(await requireActor(r))),
+);
+api.patch(
+  "/appointments/settings",
+  route(async (r) =>
+    updateAppointmentSettings(await requireActor(r), input(r, v.appointmentSettingsSchema)),
+  ),
+);
+api.post(
+  "/appointments/closures",
+  route(async (r) => createClosure(await requireActor(r), input(r, v.appointmentClosureSchema))),
+);
+api.delete(
+  "/appointments/closures/:id",
+  route(async (r) => deleteClosure(await requireActor(r), resourceId(r))),
+);
+api.get(
   "/appointments/:id",
   route(async (r) => getAppointment(await requireActor(r), resourceId(r))),
 );
@@ -262,6 +299,16 @@ api.post(
   "/appointments",
   route(async (r) =>
     createStaffAppointment(await requireActor(r), input(r, v.staffAppointmentSchema)),
+  ),
+);
+api.patch(
+  "/appointments/:id",
+  route(async (r) =>
+    rescheduleAppointment(
+      await requireActor(r),
+      resourceId(r),
+      input(r, v.appointmentScheduleSchema),
+    ),
   ),
 );
 api.patch(
