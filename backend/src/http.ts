@@ -33,6 +33,14 @@ export function route(work: (request: Request, response: Response) => unknown | 
   };
 }
 
+/**
+ * PostgreSQL menolak karakter NUL dan separuh pasangan surrogate (sisa emoji yang terpotong).
+ * Dibersihkan di sini supaya teks hasil salin-tempel tidak berakhir sebagai galat 500.
+ */
+export function cleanText(value: string) {
+  return value.replaceAll("\u0000", "").replace(/\p{Surrogate}/gu, "\ufffd");
+}
+
 export function security(origin: string, apiOrigin = "http://localhost:8080") {
   const allowed = new Set([origin, apiOrigin]);
   return (request: Request, response: Response, next: NextFunction) => {
@@ -68,17 +76,38 @@ export function security(origin: string, apiOrigin = "http://localhost:8080") {
   };
 }
 
-export const jsonBody = express.json({ limit: 20000, strict: true });
+export const jsonBody = express.json({
+  limit: 20000,
+  strict: true,
+  reviver: (_key, value: unknown) => (typeof value === "string" ? cleanText(value) : value),
+});
 
-export const errors: ErrorRequestHandler = (error: unknown, _request, response, _next) => {
+/** Galat tak terduga dicatat tanpa pesan aslinya, karena pesan Prisma bisa memuat data pelanggan. */
+function logFailure(request: Request, error: unknown) {
+  const name = error instanceof Error ? error.name : "UnknownError";
+  const code =
+    error && typeof error === "object" && "code" in error ? ` ${String(error.code)}` : "";
+  const trace =
+    (error instanceof Error ? error.stack : undefined)
+      ?.split("\n")
+      .filter((line) => /^\s+at /.test(line) && !line.includes("node_modules"))
+      .slice(0, 3)
+      .map((line) => line.trim())
+      .join(" < ") ?? "";
+  console.error(`Permintaan gagal: ${request.method} ${request.path} ${name}${code} ${trace}`);
+}
+
+export const errors: ErrorRequestHandler = (error: unknown, request, response, _next) => {
   let status = 500;
   let message = "Permintaan gagal diproses. Silakan coba lagi.";
+  let data: Record<string, unknown> = {};
   if (error instanceof z.ZodError) {
     status = 422;
     message = error.issues[0]?.message ?? "Data tidak valid.";
   } else if (error instanceof DomainError) {
     status = error.status;
     message = error.message;
+    data = error.data;
   } else if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (["P2002", "P2003", "P2004", "P2010", "P2034"].includes(error.code)) {
       status = 409;
@@ -97,7 +126,8 @@ export const errors: ErrorRequestHandler = (error: unknown, _request, response, 
       message = "Format JSON tidak valid.";
     }
   }
-  if (status === 500)
-    console.error("Permintaan gagal:", error instanceof Error ? error.name : "UnknownError");
-  response.status(status).json({ message });
+  // P2010 = query mentah gagal: hampir selalu bug, bukan data yang berbenturan.
+  const rawQuery = error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2010";
+  if (status === 500 || rawQuery) logFailure(request, error);
+  response.status(status).json({ message, ...data });
 };

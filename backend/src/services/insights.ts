@@ -390,12 +390,13 @@ export async function insights(actor: Actor, filters: z.infer<typeof periodSchem
   const anomalyDays = ruleNumber(config, "INS-09", "jendela_hari", 60);
   const birthdayDays = ruleNumber(config, "INS-11", "hari_ke_depan", 7);
   const commissionMonths = ruleNumber(config, "INS-12", "rata_rata_bulan", 3);
-  const { end } = period(filters);
+  const today = new Date(`${wallTime().toISOString().slice(0, 10)}T00:00:00Z`);
+  // Hari berjalan belum lengkap: kalau ikut dihitung, pagi hari omzet selalu tampak turun.
+  const end = new Date(Math.min(period(filters).end.getTime(), today.getTime()));
   const windowStart = new Date(end.getTime() - windowDays * DAY);
   const previousStart = new Date(windowStart.getTime() - windowDays * DAY);
   const dailyStart = new Date(end.getTime() - Math.max(anomalyDays, 2 * windowDays) * DAY);
   const anomalyStart = new Date(end.getTime() - anomalyDays * DAY);
-  const today = new Date(`${wallTime().toISOString().slice(0, 10)}T00:00:00Z`);
   const commissionStart = new Date(windowStart.getTime() - commissionMonths * 30 * DAY);
 
   const [

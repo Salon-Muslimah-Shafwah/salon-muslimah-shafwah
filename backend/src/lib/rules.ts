@@ -2,6 +2,8 @@ export class DomainError extends Error {
   constructor(
     message: string,
     public status = 400,
+    /** Data tambahan di respons, misalnya `saleId` transaksi yang sudah tersimpan. */
+    public data: Record<string, unknown> = {},
   ) {
     super(message);
   }
