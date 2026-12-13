@@ -5,7 +5,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { todayJakarta } from "@/features/member/birthday";
-import { FieldError, FormFailure, FormFooter, FormSheet } from "@/features/menu/form-parts";
+import {
+  CheckboxCard,
+  FieldError,
+  FormFailure,
+  FormFooter,
+  FormSheet,
+} from "@/features/menu/form-parts";
 import { useRequest } from "@/hooks/use-request";
 import { errorMessage } from "@/lib/errors";
 import type { Appointment, AppointmentOptions, Id } from "@/types/api";
@@ -19,10 +25,13 @@ import { StylistChips } from "./stylist-chips";
 /** Ubah Jadwal: pindah tanggal, jam, atau stylist tanpa membatalkan reservasi. */
 export function RescheduleSheet({
   appointment,
+  automatic,
   onClose,
   onSaved,
 }: {
   appointment: Appointment | null;
+  /** Perubahan jadwal dikabari lewat WhatsApp otomatis. */
+  automatic: boolean;
   onClose: () => void;
   onSaved: (before: Appointment, after: Appointment) => void;
 }) {
@@ -41,6 +50,7 @@ export function RescheduleSheet({
         <Loader
           key={appointment.id}
           appointment={appointment}
+          automatic={automatic}
           onClose={onClose}
           onSaved={onSaved}
         />
@@ -51,10 +61,12 @@ export function RescheduleSheet({
 
 function Loader({
   appointment,
+  automatic,
   onClose,
   onSaved,
 }: {
   appointment: Appointment;
+  automatic: boolean;
   onClose: () => void;
   onSaved: (before: Appointment, after: Appointment) => void;
 }) {
@@ -81,6 +93,7 @@ function Loader({
   return (
     <RescheduleForm
       appointment={appointment}
+      automatic={automatic}
       options={options}
       schedule={schedule}
       onClose={onClose}
@@ -91,12 +104,14 @@ function Loader({
 
 function RescheduleForm({
   appointment,
+  automatic,
   options,
   schedule,
   onClose,
   onSaved,
 }: {
   appointment: Appointment;
+  automatic: boolean;
   options: AppointmentOptions;
   schedule: Schedule;
   onClose: () => void;
@@ -105,6 +120,7 @@ function RescheduleForm({
   const [date, setDate] = useState(appointment.date);
   const [time, setTime] = useState(appointment.time);
   const [staffId, setStaffId] = useState<Id | "">(appointment.staffId ?? "");
+  const [notify, setNotify] = useState(true);
   const [timeError, setTimeError] = useState<string>();
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -138,6 +154,7 @@ function RescheduleForm({
         date,
         time,
         staffId: staffId || null,
+        notify,
       });
       onSaved(appointment, saved);
     } catch (caught) {
@@ -198,6 +215,14 @@ function RescheduleForm({
           <FieldError id="ubah-time-error" message={timeError} />
         </fieldset>
         <StylistChips staff={staff} value={staffId} onChange={setStaffId} />
+        {automatic && (
+          <CheckboxCard
+            checked={notify}
+            onChange={setNotify}
+            label="Kabari pelanggan lewat WhatsApp"
+            hint="Jadwal lama dan barunya dikirim otomatis setelah disimpan."
+          />
+        )}
       </div>
       {(notices.length > 0 || failure) && (
         <div className="shrink-0 space-y-2 border-t px-5 pt-3">

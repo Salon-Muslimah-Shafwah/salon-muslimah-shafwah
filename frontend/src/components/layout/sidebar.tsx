@@ -5,18 +5,18 @@ import { BrandMark, Wordmark } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { useStoredBoolean } from "@/hooks/use-stored-state";
 import { cn } from "@/lib/utils";
-import { NAV_GROUPS, navItems } from "./nav";
+import { NAV_GROUPS, type NavItem } from "./nav";
 
 /**
  * md: rail ikon 88px (label 13px). lg+: sidebar 248px berisi grup menu, terbuka secara
  * default dan bisa diciutkan ke rail (pilihan disimpan per perangkat).
  */
-export function Sidebar() {
+export function Sidebar({ items }: { items: NavItem[] }) {
   const [collapsed, setCollapsed] = useStoredBoolean("shafwah.sidebar-v3-collapsed", false);
   const expanded = !collapsed;
   const groups = NAV_GROUPS.map((label) => ({
     label,
-    items: navItems.filter((item) => item.group === label),
+    items: items.filter((item) => item.group === label),
   })).filter((group) => group.items.length > 0);
 
   return (

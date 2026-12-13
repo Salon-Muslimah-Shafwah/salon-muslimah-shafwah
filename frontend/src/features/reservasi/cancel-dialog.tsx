@@ -4,7 +4,7 @@ import { ResponsiveDialog } from "@/components/responsive-dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { FieldError } from "@/features/menu/form-parts";
+import { CheckboxCard, FieldError } from "@/features/menu/form-parts";
 import { cn } from "@/lib/utils";
 import type { Appointment } from "@/types/api";
 import { CANCEL_REASONS, dayLabel, timeLabel } from "./appointment";
@@ -14,14 +14,17 @@ type Reason = (typeof CANCEL_REASONS)[number];
 /** Tolak (reservasi Baru) atau batalkan (Dikonfirmasi) dengan alasan wajib. */
 export function CancelDialog({
   appointment,
+  automatic,
   saving,
   onClose,
   onSubmit,
 }: {
   appointment: Appointment | null;
+  /** Pembatalan dikabari lewat WhatsApp otomatis. */
+  automatic: boolean;
   saving: boolean;
   onClose: () => void;
-  onSubmit: (reason: string) => void;
+  onSubmit: (reason: string, notify: boolean) => void;
 }) {
   const reject = appointment?.status === "NEW";
   return (
@@ -39,6 +42,7 @@ export function CancelDialog({
         <ReasonForm
           key={appointment.id}
           reject={reject}
+          automatic={automatic}
           saving={saving}
           onClose={onClose}
           onSubmit={onSubmit}
@@ -50,24 +54,29 @@ export function CancelDialog({
 
 function ReasonForm({
   reject,
+  automatic,
   saving,
   onClose,
   onSubmit,
 }: {
   reject: boolean;
+  automatic: boolean;
   saving: boolean;
   onClose: () => void;
-  onSubmit: (reason: string) => void;
+  onSubmit: (reason: string, notify: boolean) => void;
 }) {
   const [reason, setReason] = useState<Reason>("Jadwal penuh");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string>();
+  // null = belum disentuh: pelanggan yang membatalkan sendiri tidak perlu dikabari lagi.
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const notify = choice ?? reason !== "Pelanggan membatalkan";
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const detail = note.trim();
     if (reason === "Lainnya" && !detail) return setError("Tuliskan alasannya.");
-    onSubmit(reason === "Lainnya" ? detail : detail ? `${reason}: ${detail}` : reason);
+    onSubmit(reason === "Lainnya" ? detail : detail ? `${reason}: ${detail}` : reason, notify);
   }
 
   return (
@@ -117,13 +126,25 @@ function ReasonForm({
             setError(undefined);
           }}
           aria-invalid={!!error || undefined}
-          aria-describedby={error ? "cancel-note-error" : undefined}
+          aria-describedby={error ? "cancel-note-error" : "cancel-note-hint"}
         />
+        <p id="cancel-note-hint" className="text-xs text-muted-foreground">
+          Catatan hanya untuk salon, tidak ikut di pesan ke pelanggan.
+        </p>
         <FieldError id="cancel-note-error" message={error} />
       </div>
-      <p className="text-sm text-muted-foreground">
-        Setelah disimpan, kabari pelanggan lewat tombol WhatsApp di kartu reservasi.
-      </p>
+      {automatic ? (
+        <CheckboxCard
+          checked={notify}
+          onChange={setChoice}
+          label="Kabari pelanggan lewat WhatsApp"
+          hint="Pesannya dikirim otomatis setelah disimpan."
+        />
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Setelah disimpan, kabari pelanggan lewat tombol WhatsApp yang muncul.
+        </p>
+      )}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
           Kembali

@@ -200,7 +200,7 @@ Halaman Owner untuk katalog yang dipakai Kasir (mockup 10). Data dari `GET /cata
 
 ## Reservasi (`/reservasi`, `/janji-temu`, SCRUM-51)
 
-Aturan bersama (label status/sumber, nomor WhatsApp, tanggal, pesan WhatsApp, isi keranjang) ada di `features/reservasi/appointment.ts`, dan logika jadwal (tanggal/jam yang bisa dipesan, peringatan kasir) di `schedule.ts`. Keduanya punya berkas `.test.ts`.
+Aturan bersama (label status/sumber, nomor WhatsApp, tanggal, isi keranjang) ada di `features/reservasi/appointment.ts`, dan logika jadwal (tanggal/jam yang bisa dipesan, peringatan kasir) di `schedule.ts`. Keduanya punya berkas `.test.ts`.
 
 - **Formulir publik `/janji-temu`.** Di luar login dan AppShell, dimuat sebagai chunk terpisah. Mobile-first, lebar maksimal 640px di desktop.
   - **Jadwal** ada paling atas, jadi bisa dilihat tanpa mengisi apa pun. `ScheduleCalendar` menandai tiap tanggal Kosong / Hampir (penuh) / Penuh / Tutup sampai 30 hari ke depan; `SlotGrid` menandai jamnya Kosong / Sisa 1 / Penuh / Tutup / Lewat. Yang tidak bisa dipesan dinonaktifkan. Keduanya ada di `schedule-picker.tsx` dan dipakai juga oleh Ubah Jadwal.
@@ -216,7 +216,7 @@ Aturan bersama (label status/sumber, nomor WhatsApp, tanggal, pesan WhatsApp, is
 - **Daftar kasir `/reservasi`** (mockup 07). Tanggal disimpan di `?tanggal=`, tampilan di `?tampilan=bulan`.
   - Tampilan **Hari | Bulan**. Bulan (`month-board.tsx`): jumlah booking tiap tanggal, jam dan nama di layar lebar, tanda Tutup; ketuk tanggal untuk membuka harinya.
   - **Isi per jam** (`hour-strip.tsx`): terisi berapa dari kuota. Ketuk jam untuk mencatat reservasi, menutup, atau membukanya lagi.
-  - **Ubah Jadwal** (`reschedule-sheet.tsx`): pindah tanggal, jam, atau stylist tanpa membatalkan, lalu menawarkan pesan WhatsApp berisi jadwal lama dan baru.
+  - **Ubah Jadwal** (`reschedule-sheet.tsx`): pindah tanggal, jam, atau stylist tanpa membatalkan, lalu mengabari pelanggan jadwal lama dan barunya.
   - **Atur Jadwal** (`schedule-settings.tsx`): kuota per jam serta tanggal/jam yang ditutup beserta alasannya. Bila yang ditutup sudah punya reservasi, jumlahnya ditampilkan supaya pelanggannya dikabari.
   - Kasir tetap boleh memakai jam yang penuh, tutup, atau di luar jam booking; Catat Reservasi dan Ubah Jadwal hanya memberi peringatan.
   - Navigasi tanggal (‹ ›, pemilih tanggal, "Hari ini") dan banner jumlah reservasi Baru yang menunggu.
@@ -226,7 +226,8 @@ Aturan bersama (label status/sumber, nomor WhatsApp, tanggal, pesan WhatsApp, is
     - Dikonfirmasi: Mulai Transaksi / Hubungi via WhatsApp / Ubah Jadwal / Batalkan.
     - Selesai: nominal dan nomor TRX.
   - Tolak/Batalkan membuka dialog alasan (Jadwal penuh, Stylist berhalangan, Pelanggan membatalkan, Lainnya + catatan).
-  - Setelah konfirmasi atau pembatalan, toast menawarkan pesan WhatsApp (`wa.me/62…`) yang sudah terisi.
+  - Setelah konfirmasi, pembatalan, atau pindah jadwal, pelanggan dikabari otomatis bila WhatsApp otomatis aktif, dan kartu menampilkan status pesannya. Bila tidak aktif, belum terhubung, atau pesannya dilewati, toast menawarkan pesan `wa.me/62…` yang sudah terisi (teksnya `whatsappText` dari server).
+  - Dialog Tolak/Batalkan dan Ubah Jadwal punya centang "Kabari pelanggan lewat WhatsApp"; awalnya mati untuk alasan "Pelanggan membatalkan".
   - Panel kanan (xl): kalender bulan (titik merah muda = ada yang Baru, hijau = terjadwal) dan jumlah per stylist. Di bawah xl, kalender diganti strip minggu.
   - "Catat Reservasi" (sheet) untuk janji dari WhatsApp, Google Maps atau telepon; langsung Dikonfirmasi.
   - Pelanggan dipilih lewat `CustomerSearch` (`customer-search.tsx`), bergaya seperti daftar layanan: ketik no. HP atau nama, lalu ketuk member dari daftar (Pelanggan Umum disaring). Member terpilih tampil sebagai kartu dengan tombol "Ganti", dan `customerId`-nya dikirim ke server.
@@ -237,7 +238,17 @@ Aturan bersama (label status/sumber, nomor WhatsApp, tanggal, pesan WhatsApp, is
   - Harga Pilihan/Rentang tetap dipilih kasir. Menu yang sudah nonaktif dilewati dengan pemberitahuan.
   - Banner "Dari reservasi RSV-…" tampil selama transaksi; "Lepas" melepas tautannya.
   - `buildSalePayload` menyertakan `appointmentId`, sehingga server menandai reservasi Selesai bersama transaksinya. Reservasi yang sudah Selesai/Dibatalkan tidak bisa dibuka lagi di Kasir.
-- **Belum ada:** lama treatment dan jadwal kerja tiap stylist (satu reservasi memakai satu jam), badge jumlah reservasi Baru di navigasi, dan notifikasi otomatis. Konfirmasi ke pelanggan masih lewat WhatsApp manual.
+- **Belum ada:** lama treatment dan jadwal kerja tiap stylist (satu reservasi memakai satu jam), dan badge jumlah reservasi Baru di navigasi.
+
+## WhatsApp otomatis (`/whatsapp`)
+
+Halaman dan menunya hanya muncul bila `GET /whatsapp` mengembalikan `enabled: true` (`visibleNav` di `components/layout/nav.ts`). Kodenya di `features/whatsapp/`; label, ringkasan status, dan jeda muat ulang ada di `whatsapp.ts` (beserta tesnya).
+
+- **Nomor pengirim** (`connection-card.tsx`): status sambungan, QR yang diambil ulang selama menunggu scan, Ganti Nomor, dan Kirim pesan uji.
+- **Pesan yang dikirim** (`message-settings.tsx`): centang per jenis pesan dan jam pengingat H-1.
+- **Riwayat pesan** (`message-history.tsx`): saring per status, alasan gagal atau dilewati, dan Kirim Ulang.
+- Banner **Mode uji** tampil selama server belum diatur `live`.
+- `/reservasi` menampilkan peringatan bila nomor belum terhubung atau sedang dibatasi WhatsApp.
 
 ## Tanya Shafwah untuk kasir
 

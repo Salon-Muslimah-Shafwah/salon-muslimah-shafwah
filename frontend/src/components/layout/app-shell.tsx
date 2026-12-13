@@ -4,10 +4,12 @@ import { Search } from "lucide-react";
 import { BrandMark } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { StaffChat } from "@/features/chat/staff-chat";
+import { loadWhatsapp } from "@/features/whatsapp/api";
+import { useRequest } from "@/hooks/use-request";
 import { formatToday } from "@/lib/format";
 import { BottomNav } from "./bottom-nav";
 import { CommandPalette } from "./command-palette";
-import { navItems } from "./nav";
+import { navItems, visibleNav } from "./nav";
 import { Sidebar } from "./sidebar";
 import { UserMenu } from "./user-menu";
 
@@ -17,6 +19,8 @@ export function AppShell() {
   const { pathname } = useLocation();
   const title = navItems.find((item) => pathname.startsWith(item.to))?.label ?? "Shafwah POS";
   const [searchOpen, setSearchOpen] = useState(false);
+  const whatsapp = useRequest("whatsapp-menu", loadWhatsapp);
+  const items = visibleNav(whatsapp.state.status === "success" && whatsapp.state.data.enabled);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -31,7 +35,7 @@ export function AppShell() {
 
   return (
     <div className="flex h-dvh overflow-hidden print:block print:h-auto print:overflow-visible">
-      <Sidebar />
+      <Sidebar items={items} />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-16 shrink-0 items-center gap-3 border-b bg-card px-4 md:px-6 print:hidden">
           <BrandMark className="size-6 md:hidden" />
@@ -66,9 +70,9 @@ export function AppShell() {
         <main className="min-h-0 flex-1 print:overflow-visible">
           <Outlet />
         </main>
-        <BottomNav />
+        <BottomNav items={items} />
       </div>
-      <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
+      <CommandPalette items={items} open={searchOpen} onOpenChange={setSearchOpen} />
     </div>
   );
 }

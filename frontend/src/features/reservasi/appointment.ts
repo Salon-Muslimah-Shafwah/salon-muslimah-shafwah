@@ -182,35 +182,9 @@ export function groupByTime(appointments: Appointment[]) {
   return groups;
 }
 
-function firstName(name: string) {
-  return name.trim().split(/\s+/)[0] ?? name;
-}
-
-/** Pesan WhatsApp sesuai status, dibuka lewat wa.me supaya kasir tinggal menekan Kirim. */
-export function whatsappMessage(appointment: Appointment) {
-  const who = `Halo Kak ${firstName(appointment.customerName)},`;
-  const when = `${dayLabel(appointment.date)} pukul ${timeLabel(appointment.time)}`;
-  const services = appointment.items.map((item) => item.title).join(", ");
-  if (appointment.status === "CANCELLED")
-    return `${who} mohon maaf, reservasi ${appointment.code} di Salon Muslimah Shafwah untuk ${when} belum bisa kami terima${appointment.cancelReason ? ` (${appointment.cancelReason})` : ""}. Balas pesan ini bila ingin memilih jadwal lain.`;
-  if (appointment.status === "NEW")
-    return `${who} kami sudah menerima reservasi ${appointment.code} di Salon Muslimah Shafwah untuk ${when} (${services}). Apakah jadwal ini masih sesuai?`;
-  return `${who} reservasi ${appointment.code} di Salon Muslimah Shafwah untuk ${when} (${services}) sudah kami konfirmasi. Sampai bertemu di salon.`;
-}
-
-/** Pesan setelah Ubah Jadwal: menyebut jadwal lama dan barunya. */
-export function rescheduleMessage(before: Appointment, after: Appointment) {
-  const when = (value: Appointment) => `${dayLabel(value.date)} pukul ${timeLabel(value.time)}`;
-  const stylist = after.staff ? ` dengan ${after.staff.name}` : "";
-  const moved = before.date !== after.date || before.time !== after.time;
-  const change = moved
-    ? `dipindah dari ${when(before)} ke ${when(after)}${stylist}`
-    : `untuk ${when(after)} sekarang ${stylist ? stylist.trim() : "dengan stylist yang tersedia"}`;
-  return `Halo Kak ${firstName(after.customerName)}, reservasi ${after.code} di Salon Muslimah Shafwah ${change}. Balas pesan ini bila jadwalnya kurang cocok.`;
-}
-
-export function whatsappLink(appointment: Appointment, message = whatsappMessage(appointment)) {
-  return `https://wa.me/${whatsappNumber(appointment.phoneNumber)}?text=${encodeURIComponent(message)}`;
+/** Teksnya dari server, jadi tombol manual dan pesan otomatis selalu berbunyi sama. */
+export function whatsappLink(appointment: Pick<Appointment, "phoneNumber" | "whatsappText">) {
+  return `https://wa.me/${whatsappNumber(appointment.phoneNumber)}?text=${encodeURIComponent(appointment.whatsappText)}`;
 }
 
 // ---------------------------------------------------------------------------

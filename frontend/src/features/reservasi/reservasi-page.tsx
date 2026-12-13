@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import {
   BellRing,
   CalendarDays,
@@ -8,6 +8,7 @@ import {
   CircleAlert,
   Plus,
   Settings2,
+  TriangleAlert,
 } from "lucide-react";
 import { toast } from "sonner";
 import { BrandMark } from "@/components/brand";
@@ -16,6 +17,8 @@ import { Button } from "@/components/ui/button";
 import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { todayJakarta } from "@/features/member/birthday";
+import { loadWhatsapp } from "@/features/whatsapp/api";
+import { automaticNotice, canSend, inQueue } from "@/features/whatsapp/whatsapp";
 import { useRequest } from "@/hooks/use-request";
 import { errorMessage } from "@/lib/errors";
 import type {
@@ -29,7 +32,6 @@ import {
   addDays,
   dayLabel,
   monthLabel,
-  rescheduleMessage,
   shiftMonth,
   shortDayLabel,
   STATUS_LABEL,
@@ -57,8 +59,8 @@ type Filter = AppointmentStatus | "ALL";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-function openWhatsapp(appointment: Appointment, message?: string) {
-  window.open(whatsappLink(appointment, message), "_blank", "noopener,noreferrer");
+function openWhatsapp(appointment: Appointment) {
+  window.open(whatsappLink(appointment), "_blank", "noopener,noreferrer");
 }
 
 function relativeDay(date: string, today: string) {
@@ -94,6 +96,21 @@ export function ReservasiPage() {
     loadCalendar(month, signal),
   );
   const calendarDays = calendar.state.status === "success" ? calendar.state.data.days : [];
+  const whatsapp = useRequest("reservasi-whatsapp", loadWhatsapp);
+  const overview =
+    whatsapp.state.status === "success" && whatsapp.state.data.enabled ? whatsapp.state.data : null;
+  // Pesan terkirim beberapa detik setelah disimpan; statusnya di kartu ikut diperbarui.
+  const sending =
+    !!overview &&
+    canSend(overview) &&
+    day.state.status === "success" &&
+    day.state.data.appointments.some((item) => inQueue(item.whatsapp));
+  const refreshDay = useEffectEvent(() => day.refresh());
+  useEffect(() => {
+    if (!sending) return;
+    const timer = window.setInterval(() => refreshDay(), 5_000);
+    return () => window.clearInterval(timer);
+  }, [sending]);
 
   function goTo(next: string) {
     if (!DATE_PATTERN.test(next)) return;
@@ -140,15 +157,30 @@ export function ReservasiPage() {
     }
   }
 
+  /** Pesan otomatis jalan sendiri; tombol manual ditawarkan bila pelanggan belum tentu terkabari. */
+  function announce(before: Appointment, saved: Appointment, title: string, detail?: string) {
+    const automatic = automaticNotice(before, saved, overview);
+    toast.success(title, {
+      description: [detail, automatic?.text].filter(Boolean).join(" ") || undefined,
+      ...(automatic?.manual === false
+        ? {}
+        : { action: { label: "Kirim WhatsApp", onClick: () => openWhatsapp(saved) } }),
+      duration: 8000,
+    });
+    // Sambungan bisa berubah sejak halaman dibuka.
+    if (overview) whatsapp.refresh();
+  }
+
   async function confirm(appointment: Appointment) {
     setBusyId(appointment.id);
     try {
       const saved = await confirmAppointment(appointment.id);
-      toast.success(`Reservasi ${saved.customerName} dikonfirmasi`, {
-        description: "Kabari pelanggan bahwa jadwalnya sudah pasti.",
-        action: { label: "Kirim WhatsApp", onClick: () => openWhatsapp(saved) },
-        duration: 8000,
-      });
+      announce(
+        appointment,
+        saved,
+        `Reservasi ${saved.customerName} dikonfirmasi`,
+        saved.whatsapp ? undefined : "Kabari pelanggan bahwa jadwalnya sudah pasti.",
+      );
       refresh();
     } catch (caught) {
       toast.error(errorMessage(caught, "Reservasi gagal dikonfirmasi."));
@@ -157,16 +189,17 @@ export function ReservasiPage() {
     }
   }
 
-  async function cancel(reason: string) {
+  async function cancel(reason: string, notify: boolean) {
     if (!cancelling) return;
     const reject = cancelling.status === "NEW";
     setBusyId(cancelling.id);
     try {
-      const saved = await cancelAppointment(cancelling.id, reason);
-      toast.success(`Reservasi ${saved.customerName} ${reject ? "ditolak" : "dibatalkan"}`, {
-        action: { label: "Kabari via WhatsApp", onClick: () => openWhatsapp(saved) },
-        duration: 8000,
-      });
+      const saved = await cancelAppointment(cancelling.id, reason, notify);
+      announce(
+        cancelling,
+        saved,
+        `Reservasi ${saved.customerName} ${reject ? "ditolak" : "dibatalkan"}`,
+      );
       setCancelling(null);
       refresh();
     } catch (caught) {
@@ -270,9 +303,32 @@ export function ReservasiPage() {
           </div>
         </div>
 
+        {overview && !canSend(overview) && (
+          <p
+            role="status"
+            className="flex items-start gap-2 rounded-xl border border-warning/30 bg-tone-amber-soft px-4 py-3 text-sm text-warning"
+          >
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span>
+              {overview.restriction
+                ? "WhatsApp membatasi nomor salon, jadi pesan otomatis berhenti."
+                : "WhatsApp otomatis belum terhubung, jadi pesan menunggu di antrean."}{" "}
+              <Link to="/whatsapp" className="font-medium underline underline-offset-4">
+                Buka WhatsApp
+              </Link>
+            </span>
+          </p>
+        )}
+
         {data && data.pendingNew.total > 0 && (
           <PendingBanner
             pending={data.pendingNew}
+            automatic={
+              !!overview &&
+              canSend(overview) &&
+              overview.settings.sendConfirmed &&
+              overview.settings.sendCancelled
+            }
             date={monthView ? null : date}
             onOpen={(next) => {
               goTo(next);
@@ -362,17 +418,16 @@ export function ReservasiPage() {
       />
       <RescheduleSheet
         appointment={moving}
+        automatic={!!overview?.settings.sendRescheduled}
         onClose={() => setMoving(null)}
         onSaved={(before, saved) => {
           setMoving(null);
-          toast.success(`Jadwal ${saved.customerName} diubah`, {
-            description: `${dayLabel(saved.date)} pukul ${timeLabel(saved.time)}`,
-            action: {
-              label: "Kabari via WhatsApp",
-              onClick: () => openWhatsapp(saved, rescheduleMessage(before, saved)),
-            },
-            duration: 8000,
-          });
+          announce(
+            before,
+            saved,
+            `Jadwal ${saved.customerName} diubah`,
+            `${dayLabel(saved.date)} pukul ${timeLabel(saved.time)}.`,
+          );
           show(saved.date);
         }}
       />
@@ -385,9 +440,10 @@ export function ReservasiPage() {
       />
       <CancelDialog
         appointment={cancelling}
+        automatic={!!overview?.settings.sendCancelled}
         saving={!!cancelling && busyId === cancelling.id}
         onClose={() => setCancelling(null)}
-        onSubmit={(reason) => void cancel(reason)}
+        onSubmit={(reason, notify) => void cancel(reason, notify)}
       />
     </div>
   );
@@ -395,10 +451,13 @@ export function ReservasiPage() {
 
 function PendingBanner({
   pending,
+  automatic,
   date,
   onOpen,
 }: {
   pending: AppointmentDay["pendingNew"];
+  /** Pesan WhatsApp otomatis siap dikirim. */
+  automatic: boolean;
   /** Tanggal yang sedang dibuka; null di tampilan Bulan. */
   date: string | null;
   onOpen: (date: string) => void;
@@ -412,7 +471,9 @@ function PendingBanner({
       <IconBadge icon={BellRing} tone="amber" className="size-9" />
       <p className="min-w-0 flex-1 text-sm">
         <span className="font-semibold">{pending.total} reservasi baru</span> menunggu konfirmasi.
-        Hubungi pelanggan via WhatsApp sebelum mengonfirmasi.
+        {automatic
+          ? "Pelanggan dikabari otomatis setelah dikonfirmasi atau ditolak."
+          : "Hubungi pelanggan via WhatsApp sebelum mengonfirmasi."}
       </p>
       {elsewhere && (
         <Button

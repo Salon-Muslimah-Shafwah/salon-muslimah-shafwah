@@ -381,7 +381,7 @@ function PublicForm({
             checked={draft.consent}
             onChange={(consent) => update({ consent })}
             label="Saya setuju data saya digunakan untuk keperluan reservasi."
-            hint="Nama dan nomor WhatsApp hanya dipakai admin salon untuk mengonfirmasi jadwal."
+            hint="Nama dan nomor WhatsApp hanya dipakai salon untuk mengabari dan mengingatkan jadwal Anda, termasuk lewat pesan WhatsApp otomatis."
           />
           <FieldError id="rsv-consent-error" message={errors.consent} />
         </div>
