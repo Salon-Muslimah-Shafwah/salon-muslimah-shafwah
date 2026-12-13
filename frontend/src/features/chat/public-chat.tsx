@@ -27,7 +27,7 @@ export function ChatInvite({ onOpen, className }: { onOpen: () => void; classNam
   );
 }
 
-/** Panel pelanggan di `/janji-temu`: tawaran reservasi membawa ke formulir di halaman itu. */
+/** Panel pelanggan di beranda dan `/janji-temu`; tawaran reservasi membawa ke formulir. */
 export function PublicChatPanel({
   open,
   onOpenChange,
@@ -43,7 +43,7 @@ export function PublicChatPanel({
       onOpenChange={onOpenChange}
       ask={askChat}
       description="Dijawab otomatis dari info salon. Jadwal tetap dikonfirmasi admin."
-      greeting="Halo! Silakan tanya soal layanan, harga, atau jam buka salon. Untuk booking, isi formulir reservasi di halaman ini."
+      greeting="Halo! Silakan tanya soal layanan, harga, atau jam buka salon. Untuk booking, pakai formulir reservasi."
       suggestions={CHAT_SUGGESTIONS}
       failure="Chatbot sedang tidak bisa dihubungi. Silakan isi formulir."
       reserveLabel="Isi formulir reservasi"
