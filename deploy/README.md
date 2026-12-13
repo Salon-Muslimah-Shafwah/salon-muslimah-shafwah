@@ -110,7 +110,9 @@ Urutannya dibuat supaya aplikasi tidak pernah online dengan kata sandi demo.
 1. **Laptop:** buka aplikasi, klik nama akun di kanan atas → **Akun & kata sandi**, lalu ganti dengan kata sandi kuat. Kata sandi ikut tersimpan di backup.
 2. **Laptop:** buat backup (bagian 5), lalu salin file `.dump` dan `deploy/.env` ke server, mis. dengan `scp`.
 3. **Server:** pasang Docker (bagian 1) dan clone kedua repo (bagian 2). Taruh `.env` di folder `deploy/`.
-4. **Server:** ubah `PUBLIC_URL` di `.env` ke alamat publik, mis. `https://shafwah.domainmu.com`. Jangan nyalakan tunnel dulu.
+4. **Server:** sesuaikan `.env`. Jangan nyalakan tunnel dulu.
+   - `PUBLIC_URL`: alamat publik, mis. `https://shafwah.domainmu.com`.
+   - `CHATBOT_DIR`: lokasi repo chatbot di server, biasanya `../../chatbot-salon`.
 5. **Server:** `docker compose up -d --build`, lalu pulihkan backup (bagian 4, "Data contoh").
 6. **Server:** nyalakan akses online (bagian 8).
 7. Buka `PUBLIC_URL` dari HP dengan data seluler, masuk, dan coba satu transaksi. Terakhir, pasang backup otomatis (bagian 5).
