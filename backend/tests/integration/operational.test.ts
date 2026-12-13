@@ -87,6 +87,32 @@ test("API operasional menggunakan tabel PDF dan satu admin", async (t) => {
       assert.equal((await request(path)).status, 404, path);
     assert.doesNotMatch(await (await request("/me")).text(), /password|\$2[aby]\$/);
   });
+  await t.test(
+    "batas login dihitung per IP, jadi orang lain tidak bisa mengunci kasir",
+    async () => {
+      const before = process.env.TRUST_PROXY;
+      process.env.TRUST_PROXY = "1";
+      const proxied = createApp(origin).listen(0, "127.0.0.1");
+      if (before === undefined) delete process.env.TRUST_PROXY;
+      else process.env.TRUST_PROXY = before;
+      await once(proxied, "listening");
+      const loginFrom = (ip: string, secret: string) =>
+        fetch(`http://127.0.0.1:${(proxied.address() as AddressInfo).port}/api/v1/auth/login`, {
+          method: "POST",
+          headers: { origin, "content-type": "application/json", "x-forwarded-for": ip },
+          body: JSON.stringify({ username: "admin-test", password: secret }),
+        });
+      try {
+        for (let i = 0; i < 10; i++)
+          assert.equal((await loginFrom("203.0.113.10", "salah")).status, 401);
+        assert.equal((await loginFrom("203.0.113.10", password)).status, 429);
+        assert.equal((await loginFrom("203.0.113.20", password)).status, 200);
+      } finally {
+        proxied.closeAllConnections();
+        await new Promise<void>((resolve) => proxied.close(() => resolve()));
+      }
+    },
+  );
   const staff = await saved("/staff", { name: `Staf ${prefix}`, active: true });
   const staff2 = await saved("/staff", { name: `Staf kedua ${prefix}`, active: true });
   const customer = await saved("/customers", {
