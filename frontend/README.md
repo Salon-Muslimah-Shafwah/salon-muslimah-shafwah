@@ -33,6 +33,7 @@ src/
 │   ├── auth/          # SessionProvider (GET /me), LoginPage (/masuk), RequireAuth
 │   ├── kasir/         # KasirPage (/kasir): katalog, keranjang, voucher, pembayaran, komisi, struk 58mm
 │   ├── reservasi/     # /reservasi (daftar janji temu kasir) dan /janji-temu (formulir publik)
+│   ├── chat/          # panel Tanya Shafwah: pelanggan (/janji-temu) dan kasir (bar atas), harga pendamping
 │   ├── tutup-kasir/   # /tutup-kasir: ringkasan harian, hitung uang fisik, selisih, koreksi, laporan 58mm
 │   ├── member/        # /member = Pelanggan (daftar, form), /member/:id (detail, keanggotaan), voucher ulang tahun
 │   ├── dashboard/     # /dashboard: KPI, wawasan 30 hari, tren omzet, metode bayar, stylist, PDF A4
@@ -205,8 +206,8 @@ Aturan bersama (label status/sumber, nomor WhatsApp, tanggal, pesan WhatsApp, is
   - Isian: nama, No. WhatsApp (prefiks +62, terformat `812-3456-7890` saat diketik, divalidasi saat keluar dari kolom), layanan (`ServicePicker`: cari, chip kategori, Paket, maksimal 10, ringkasan estimasi harga), 14 hari ke depan, slot jam (yang sudah lewat ditandai "Lewat"), stylist "Bebas" atau nama, catatan, dan persetujuan penggunaan data.
   - Setelah terkirim: kode `RSV-…` dengan badge "Menunggu konfirmasi" dan tombol "Buat reservasi lain".
   - **Chatbot** menaut ke `/janji-temu?sumber=chatbot`, sehingga sumbernya tercatat "Chatbot".
-  - **Tanya Shafwah** (`chat-widget.tsx`, logika murni di `chat.ts`). Muncul hanya bila `GET /public/chat` mengembalikan `enabled: true`: kartu "Ada pertanyaan dulu?" di atas formulir dan tombol "Tanya" di header.
-    - Panel kanan 420px di tablet/laptop, layar penuh di HP. Pesan dikirim ke `POST /public/chat`; jawaban ditampilkan sebagai teks biasa, tautan http(s) bisa diklik.
+  - **Tanya Shafwah** (`features/chat/public-chat.tsx`). Muncul hanya bila `GET /public/chat` mengembalikan `enabled: true`: kartu "Ada pertanyaan dulu?" di atas formulir dan tombol "Tanya" di header.
+    - Panel kanan 420px di tablet/laptop, layar penuh di HP. Pesan dikirim ke `POST /public/chat`; teks tebal, butir, dan tautan http(s) di jawaban ditampilkan rapi tanpa merender HTML (`answerParts` di `features/chat/chat.ts`).
     - Bila chatbot menawarkan reservasi, tombol **Isi formulir reservasi** menutup panel, mengubah sumber jadi Chatbot, lalu memfokuskan kolom nama.
     - Galat (chatbot mati, 429) tampil sebagai gelembung merah; formulir tetap bisa dipakai.
 - **Daftar kasir `/reservasi`** (mockup 07). Tanggal disimpan di `?tanggal=`.
@@ -229,6 +230,19 @@ Aturan bersama (label status/sumber, nomor WhatsApp, tanggal, pesan WhatsApp, is
   - Banner "Dari reservasi RSV-…" tampil selama transaksi; "Lepas" melepas tautannya.
   - `buildSalePayload` menyertakan `appointmentId`, sehingga server menandai reservasi Selesai bersama transaksinya. Reservasi yang sudah Selesai/Dibatalkan tidak bisa dibuka lagi di Kasir.
 - **Belum ada:** batas kapasitas per stylist/slot (aturannya belum ditentukan Owner), badge jumlah reservasi Baru di navigasi, dan notifikasi otomatis. Konfirmasi ke pelanggan masih lewat WhatsApp manual.
+
+## Tanya Shafwah untuk kasir
+
+Tombol **Tanya** di bar atas semua halaman (ikon di HP) membuka panel chat yang sama dengan milik pelanggan. Kodenya di `features/chat/`; `ChatPanel` dipakai bersama, sedangkan `staff-chat.tsx` mengatur versi kasir.
+
+- **Muncul** hanya bila `GET /public/chat` mengembalikan `enabled: true`. Pesan dikirim ke `POST /chat` (wajib login, 60 pesan per akun per 15 menit).
+- **Harga di kasir** (`menu-match.ts`). Chatbot punya daftar harga sendiri yang bisa tertinggal dari Menu & Harga. Karena itu di bawah jawaban ditampilkan harga resmi dari `GET /catalog` untuk menu yang dibahas:
+  - menu dicocokkan dari kata di pertanyaan, atau dari nama menu di jawaban bila pertanyaannya tidak menyebut menu. Maksimal 6 menu;
+  - menu atau paket nonaktif yang disebut chatbot diberi peringatan "jangan ditawarkan";
+  - bila jawaban menyebut harga tetapi menunya tidak dikenali, kasir diingatkan mengecek Menu & Harga.
+- **Percakapan** hanya ada di memori: tetap ada saat pindah halaman, hilang saat keluar atau halaman dimuat ulang. Chatbot menjawab tiap pertanyaan terpisah, tanpa mengingat pertanyaan sebelumnya.
+- **Reservasi.** Bila chatbot menawarkan reservasi, tombolnya membuka `/reservasi`.
+- **Privasi.** Pertanyaan diproses layanan AI di luar salon, jadi panel mengingatkan kasir untuk tidak menulis nama atau nomor HP pelanggan.
 
 ## Tutup Kasir (`/tutup-kasir`, SCRUM-52)
 

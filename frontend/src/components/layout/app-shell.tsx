@@ -3,6 +3,7 @@ import { Outlet, useLocation } from "react-router";
 import { Search } from "lucide-react";
 import { BrandMark } from "@/components/brand";
 import { Button } from "@/components/ui/button";
+import { StaffChat } from "@/features/chat/staff-chat";
 import { formatToday } from "@/lib/format";
 import { BottomNav } from "./bottom-nav";
 import { CommandPalette } from "./command-palette";
@@ -58,6 +59,7 @@ export function AppShell() {
             >
               <Search />
             </Button>
+            <StaffChat />
             <UserMenu />
           </div>
         </header>

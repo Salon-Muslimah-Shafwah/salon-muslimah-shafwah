@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { CalendarCheck, LoaderCircle, MessageCircle, SendHorizontal, Sparkles } from "lucide-react";
+import { CalendarCheck, LoaderCircle, SendHorizontal, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -12,50 +12,45 @@ import {
 import { breakpoints, useMediaQuery } from "@/hooks/use-media-query";
 import { errorMessage } from "@/lib/errors";
 import { cn } from "@/lib/utils";
-import { askChat } from "./api";
+import type { ChatReply } from "@/types/api";
 import {
+  answerParts,
   appendMessage,
   CHAT_MAX_LENGTH,
-  CHAT_SUGGESTIONS,
   cleanMessage,
-  linkParts,
   type ChatMessage,
 } from "./chat";
 
-/** Kartu ajakan di atas formulir: membuka panel chat. */
-export function ChatInvite({ onOpen }: { onOpen: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="mb-4 flex w-full items-center gap-3 rounded-2xl border bg-card p-4 text-left shadow-card transition-colors hover:border-primary/50"
-    >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-tone-violet-soft text-tone-violet">
-        <Sparkles className="size-5" aria-hidden />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-semibold">Ada pertanyaan dulu?</span>
-        <span className="block text-sm text-muted-foreground">
-          Tanya Shafwah soal layanan, harga, atau jam buka.
-        </span>
-      </span>
-      <MessageCircle className="size-5 shrink-0 text-primary" aria-hidden />
-    </button>
-  );
-}
-
 /**
- * Panel "Tanya Shafwah": percakapan dengan chatbot salon lewat `POST /public/chat`.
- * Bila chatbot menawarkan reservasi, tombol membawa pelanggan ke formulir di halaman ini.
+ * Panel "Tanya Shafwah": percakapan dengan chatbot salon, dipakai pelanggan (`public-chat.tsx`)
+ * dan kasir (`staff-chat.tsx`). Percakapan hanya hidup di memori selama komponen terpasang.
  */
 export function ChatPanel({
   open,
   onOpenChange,
+  ask,
+  description,
+  greeting,
+  suggestions,
+  failure,
+  reserveLabel,
   onReserve,
+  formatAnswer = (answer) => answer,
+  renderExtra,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  ask: (message: string) => Promise<ChatReply>;
+  description: string;
+  greeting: string;
+  suggestions: string[];
+  /** Pesan bila galat tidak membawa pesan dari server (misalnya koneksi putus). */
+  failure: string;
+  reserveLabel: string;
   onReserve: () => void;
+  formatAnswer?: (answer: string) => string;
+  /** Isi tambahan di bawah jawaban bot. */
+  renderExtra?: (message: ChatMessage) => ReactNode;
 }) {
   const desktop = useMediaQuery(breakpoints.md);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -74,15 +69,20 @@ export function ChatPanel({
     setMessages((list) => appendMessage(list, { role: "user", text: message }));
     setSending(true);
     try {
-      const reply = await askChat(message);
+      const reply = await ask(message);
       setMessages((list) =>
-        appendMessage(list, { role: "bot", text: reply.answer, reservation: reply.reservation }),
+        appendMessage(list, {
+          role: "bot",
+          text: reply.answer,
+          reservation: reply.reservation,
+          question: message,
+        }),
       );
     } catch (caught) {
       setMessages((list) =>
         appendMessage(list, {
           role: "error",
-          text: errorMessage(caught, "Chatbot sedang tidak bisa dihubungi. Silakan isi formulir."),
+          text: errorMessage(caught, failure),
         }),
       );
     } finally {
@@ -111,19 +111,14 @@ export function ChatPanel({
             <Sparkles className="size-5 text-tone-violet" aria-hidden />
             Tanya Shafwah
           </SheetTitle>
-          <SheetDescription>
-            Dijawab otomatis dari info salon. Jadwal tetap dikonfirmasi admin.
-          </SheetDescription>
+          <SheetDescription>{description}</SheetDescription>
         </SheetHeader>
 
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
-          <Bubble role="bot">
-            Halo! Silakan tanya soal layanan, harga, atau jam buka salon. Untuk booking, isi
-            formulir reservasi di halaman ini.
-          </Bubble>
+          <Bubble role="bot">{greeting}</Bubble>
           {messages.length === 0 && (
             <div className="flex flex-wrap gap-2 pt-1">
-              {CHAT_SUGGESTIONS.map((suggestion) => (
+              {suggestions.map((suggestion) => (
                 <button
                   key={suggestion}
                   type="button"
@@ -138,12 +133,17 @@ export function ChatPanel({
           {messages.map((message) => (
             <div key={message.id} className="space-y-2">
               <Bubble role={message.role}>
-                {message.role === "user" ? message.text : <Linked text={message.text} />}
+                {message.role === "bot" ? (
+                  <Answer text={formatAnswer(message.text)} />
+                ) : (
+                  message.text
+                )}
               </Bubble>
+              {message.role === "bot" && renderExtra?.(message)}
               {message.reservation && (
                 <Button className="ml-1" onClick={onReserve}>
                   <CalendarCheck />
-                  Isi formulir reservasi
+                  {reserveLabel}
                 </Button>
               )}
             </div>
@@ -203,24 +203,20 @@ function Bubble({ role, children }: { role: ChatMessage["role"]; children: React
   );
 }
 
-function Linked({ text }: { text: string }) {
-  return (
-    <>
-      {linkParts(text).map((part, index) =>
-        part.kind === "link" ? (
-          <a
-            key={index}
-            href={part.value}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-medium text-primary underline underline-offset-2 break-all"
-          >
-            {part.value}
-          </a>
-        ) : (
-          <span key={index}>{part.value}</span>
-        ),
-      )}
-    </>
-  );
+function Answer({ text }: { text: string }) {
+  return answerParts(text).map((part, index) => {
+    if (part.kind === "bold") return <strong key={index}>{part.value}</strong>;
+    if (part.kind === "text") return <span key={index}>{part.value}</span>;
+    return (
+      <a
+        key={index}
+        href={part.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="font-medium break-words text-primary underline underline-offset-2"
+      >
+        {part.label}
+      </a>
+    );
+  });
 }

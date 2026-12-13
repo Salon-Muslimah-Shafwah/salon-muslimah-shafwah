@@ -464,6 +464,13 @@ export const openapi = {
           "Tanpa login; tetap wajib JSON dan Origin yang diizinkan. Pesan diteruskan ke `POST {CHATBOT_URL}/api/chat` (repo chatbot-salon) dengan Bearer `CHATBOT_TOKEN`, batas waktu `CHATBOT_TIMEOUT_MS` (default 20 detik). Respons `{ answer, reservation }`; `reservation` true bila chatbot menawarkan form reservasi, dan klien mengarahkannya ke formulir `/janji-temu`. 503 bila chatbot belum diatur, 502 bila chatbot gagal/timeout. Rate limit 30 pesan per IP per 15 menit (429).",
       }),
     },
+    "/api/v1/chat": {
+      post: op("Tanya chatbot salon sebagai kasir", object, {
+        input: "PublicChatInput",
+        description:
+          "Chatbot dan respons sama dengan `POST /public/chat`, untuk panel Tanya di aplikasi. Rate limit 60 pesan per akun per 15 menit (429), terpisah dari kuota publik. Status aktif dibaca dari `GET /public/chat`.",
+      }),
+    },
     "/api/v1/appointments": {
       get: op("Reservasi satu tanggal", object, {
         parameters: [{ in: "query", name: "date", schema: { type: "string", format: "date" } }],

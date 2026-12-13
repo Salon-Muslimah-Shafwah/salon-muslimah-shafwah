@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { chatStatus } from "@/features/chat/api";
+import { ChatInvite, PublicChatPanel } from "@/features/chat/public-chat";
 import { CheckboxCard, FieldError, FormFailure } from "@/features/menu/form-parts";
 import { useRequest } from "@/hooks/use-request";
 import { errorMessage } from "@/lib/errors";
@@ -29,8 +31,7 @@ import {
   type AppointmentDraft,
   type DraftErrors,
 } from "./appointment";
-import { chatStatus, loadOptions, sendPublicAppointment } from "./api";
-import { ChatInvite, ChatPanel } from "./chat-widget";
+import { loadOptions, sendPublicAppointment } from "./api";
 import { ServicePicker } from "./service-picker";
 
 /** Tanggal yang ditawarkan sebagai chip (formulir menerima sampai `lastDate`). */
@@ -127,7 +128,7 @@ export function PublicReservationPage() {
         )}
       </main>
       {chatEnabled && (
-        <ChatPanel open={chatOpen} onOpenChange={setChatOpen} onReserve={reserveFromChat} />
+        <PublicChatPanel open={chatOpen} onOpenChange={setChatOpen} onReserve={reserveFromChat} />
       )}
     </div>
   );

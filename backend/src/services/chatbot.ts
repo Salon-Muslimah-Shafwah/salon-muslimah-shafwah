@@ -3,7 +3,8 @@ import { DomainError } from "../lib/rules.js";
 
 /**
  * Jembatan ke chatbot RAG (repo chatbot-salon, `POST /api/chat`). Token chatbot hanya ada di server;
- * browser cukup memanggil `/public/chat`. Konfigurasi dibaca tiap permintaan supaya bisa diubah lewat env.
+ * browser cukup memanggil `/public/chat` (pelanggan) atau `/chat` (kasir yang sudah login).
+ * Konfigurasi dibaca tiap permintaan supaya bisa diubah lewat env.
  */
 const DEFAULT_TIMEOUT_MS = 20_000;
 const MAX_ANSWER = 4_000;
@@ -14,6 +15,13 @@ const replySchema = z.object({
 });
 
 export type ChatReply = { answer: string; reservation: boolean };
+
+/** Langkah lain yang disarankan saat chatbot gagal: pelanggan dan kasir punya jalan keluar berbeda. */
+const FALLBACK = {
+  public: "Silakan isi formulir reservasi atau coba lagi nanti.",
+  staff: "Coba lagi sebentar lagi, atau cek harga di Menu & Harga.",
+};
+export type ChatAudience = keyof typeof FALLBACK;
 
 function config() {
   const url = process.env.CHATBOT_URL?.trim();
@@ -31,16 +39,16 @@ export function chatbotStatus() {
   return { enabled: config() !== null };
 }
 
-function unavailable(reason: string) {
-  // Isi pesan pelanggan tidak ikut dicatat.
-  console.error(`chatbot: ${reason}`);
-  return new DomainError(
-    "Chatbot sedang tidak bisa dihubungi. Silakan isi formulir reservasi atau coba lagi nanti.",
-    502,
-  );
-}
+export async function askChatbot(
+  message: string,
+  audience: ChatAudience = "public",
+): Promise<ChatReply> {
+  function unavailable(reason: string) {
+    // Isi pertanyaan tidak ikut dicatat.
+    console.error(`chatbot: ${reason}`);
+    return new DomainError(`Chatbot sedang tidak bisa dihubungi. ${FALLBACK[audience]}`, 502);
+  }
 
-export async function askChatbot(message: string): Promise<ChatReply> {
   const settings = config();
   if (!settings) throw new DomainError("Chatbot belum aktif.", 503);
   let response: Response;
@@ -64,7 +72,7 @@ export async function askChatbot(message: string): Promise<ChatReply> {
   if (!parsed.success) throw unavailable("format jawaban tidak dikenal");
   return {
     answer: parsed.data.answer.slice(0, MAX_ANSWER),
-    // Chatbot menawarkan form reservasi; di aplikasi diarahkan ke formulir /janji-temu, bukan WhatsApp.
+    // Chatbot menawarkan form reservasi; di aplikasi diarahkan ke /janji-temu (pelanggan) atau /reservasi (kasir).
     reservation: parsed.data.action?.type === "reservation_form",
   };
 }
