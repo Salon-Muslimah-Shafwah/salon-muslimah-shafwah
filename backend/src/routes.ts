@@ -91,7 +91,7 @@ api.get(
 );
 api.patch(
   "/me",
-  route(async (r) => updateProfile(await requireActor(r), input(r, v.adminSchema.partial()))),
+  route(async (r) => updateProfile(await requireActor(r), input(r, v.accountUpdateSchema))),
 );
 api.get(
   "/catalog",

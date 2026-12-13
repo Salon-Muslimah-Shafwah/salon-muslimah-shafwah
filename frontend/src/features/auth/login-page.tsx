@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
-import { CircleAlert, Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
 import { Wordmark } from "@/components/brand";
 import { FullPageLoader } from "@/components/full-page-loader";
+import { PasswordInput } from "@/components/password-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,7 +16,6 @@ export function LoginPage() {
   const location = useLocation();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -60,6 +60,16 @@ export function LoginPage() {
           <h2 className="text-2xl font-bold tracking-tight">Masuk</h2>
           <p className="mt-2 text-muted-foreground">Pakai akun admin salon untuk membuka kasir.</p>
 
+          {state.status === "anonymous" && state.notice && (
+            <p
+              role="status"
+              className="mt-5 flex items-start gap-2 rounded-lg bg-success/10 px-3 py-2.5 text-sm text-success"
+            >
+              <CircleCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
+              {state.notice}
+            </p>
+          )}
+
           <form className="mt-8 space-y-5" onSubmit={submit} noValidate>
             <div className="space-y-2">
               <Label htmlFor="username">Nama pengguna</Label>
@@ -77,30 +87,15 @@ export function LoginPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Kata sandi</Label>
-              <div className="relative">
-                <Input
-                  id="password"
-                  name="password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
-                  className="h-12 pr-12 md:h-12"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  aria-invalid={error ? true : undefined}
-                  aria-describedby={error ? "login-error" : undefined}
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="absolute top-0.5 right-0.5 text-muted-foreground"
-                  onClick={() => setShowPassword((value) => !value)}
-                  aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-                  aria-pressed={showPassword}
-                >
-                  {showPassword ? <EyeOff /> : <Eye />}
-                </Button>
-              </div>
+              <PasswordInput
+                id="password"
+                name="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? "login-error" : undefined}
+              />
             </div>
 
             {error && (

@@ -40,6 +40,10 @@ const GajiPage = lazy(() =>
   import("@/features/gaji/gaji-page").then((m) => ({ default: m.GajiPage })),
 );
 
+const StylistPage = lazy(() =>
+  import("@/features/stylist/stylist-page").then((m) => ({ default: m.StylistPage })),
+);
+
 export function App() {
   return (
     <Routes>
@@ -94,6 +98,14 @@ export function App() {
             element={
               <Suspense fallback={<FullPageLoader label="Memuat menu & harga…" />}>
                 <MenuPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/stylist"
+            element={
+              <Suspense fallback={<FullPageLoader label="Memuat stylist…" />}>
+                <StylistPage />
               </Suspense>
             }
           />
