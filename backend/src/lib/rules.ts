@@ -115,7 +115,7 @@ export function treatmentPrice(type: string | null, prices: number[], requested?
     return requested;
   if (type === "Fixed" && prices.length === 1)
     throw new DomainError(
-      "Harga menu sudah berubah. Muat ulang halaman Kasir, lalu pilih lagi menunya.",
+      "Harga menu sudah berubah. Muat ulang halaman Kasir supaya harganya diperbarui.",
       422,
     );
   throw new DomainError("Pilih harga sesuai tarif treatment.", 422);
