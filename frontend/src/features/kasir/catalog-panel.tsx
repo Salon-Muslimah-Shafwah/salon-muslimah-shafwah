@@ -1,10 +1,22 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Search, X } from "lucide-react";
+import {
+  Bath,
+  Brush,
+  Droplets,
+  Hand,
+  HandHeart,
+  Palette,
+  Scissors,
+  Search,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { pillGroup, pillItem } from "@/components/ui/segmented";
 import { cn } from "@/lib/utils";
 import type { Category } from "@/types/api";
+import { menuGroups, menuMatches, menuNote, type GroupIcon } from "./menu-display";
 import { MenuTile } from "./menu-tile";
 import { PACKAGE_GROUP, type MenuItem } from "./pricing";
 
@@ -14,20 +26,37 @@ function shortTitle(title: string) {
   return title.replace(/^Perawatan\s+/i, "");
 }
 
+const groupIcons: Record<GroupIcon, LucideIcon> = {
+  scissors: Scissors,
+  spa: Droplets,
+  palette: Palette,
+  massage: HandHeart,
+  body: Bath,
+  nails: Hand,
+  makeup: Brush,
+};
+
 function TileGrid({
   items,
+  category,
   counts,
   onSelect,
 }: {
   items: MenuItem[];
+  category: string;
   counts: Map<string, number>;
   onSelect: (item: MenuItem) => void;
 }) {
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]">
+    <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(10.75rem,1fr))]">
       {items.map((item) => (
-        <li key={item.key} className="grid">
-          <MenuTile item={item} count={counts.get(item.key) ?? 0} onSelect={onSelect} />
+        <li key={item.key} className="@container grid">
+          <MenuTile
+            item={item}
+            note={menuNote(item, category)}
+            count={counts.get(item.key) ?? 0}
+            onSelect={onSelect}
+          />
         </li>
       ))}
     </ul>
@@ -63,25 +92,23 @@ export function CatalogPanel({
   }, [menu, categories]);
 
   const term = query.trim().toLowerCase();
-  // Pencarian mencakup semua kategori supaya kasir tidak perlu pindah tab dulu.
-  const visible = menu.filter((item) =>
-    term ? item.title.toLowerCase().includes(term) : group === ALL || item.group === group,
-  );
-
-  // Tab "Semua" dan hasil pencarian mencakup banyak kategori: tampilkan per kategori,
-  // urutannya sama dengan tab. Menu yang kategorinya tidak dikenal masuk "Lainnya".
-  const grouped = Boolean(term) || group === ALL;
   const known = new Set(groups.map((g) => g.id));
-  const sections = grouped
-    ? [
-        ...groups.map((g) => ({ ...g, items: visible.filter((item) => item.group === g.id) })),
-        {
-          id: "lainnya",
-          label: "Lainnya",
-          items: visible.filter((item) => !known.has(item.group)),
-        },
-      ].filter((section) => section.items.length > 0)
-    : [];
+  // Urutannya sama dengan tab. Menu yang kategorinya tidak dikenal masuk "Lainnya".
+  // Pencarian mencakup semua kategori supaya kasir tidak perlu pindah tab dulu.
+  const sections = [
+    ...groups.map((g) => ({ ...g, items: menu.filter((item) => item.group === g.id) })),
+    { id: "lainnya", label: "Lainnya", items: menu.filter((item) => !known.has(item.group)) },
+  ]
+    .filter((section) => term || group === ALL || section.id === group)
+    .map((section) => {
+      const items = term
+        ? section.items.filter((item) => menuMatches(item, section.label, term))
+        : section.items;
+      // Hasil pencarian biasanya sedikit, jadi tidak dipecah lagi ke kelompok kecil.
+      const parts = term ? [{ label: null, icon: null, items }] : menuGroups(items, section.label);
+      return { ...section, items, parts };
+    })
+    .filter((section) => section.items.length > 0);
 
   // Pintasan "/" untuk fokus ke pencarian menu (desktop).
   useEffect(() => {
@@ -158,25 +185,42 @@ export function CatalogPanel({
       </div>
 
       <div className="px-4 pb-6 md:px-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-        {visible.length && grouped ? (
-          <div className="space-y-7 pt-2">
+        {sections.length ? (
+          <div className="space-y-8 pt-2">
             {sections.map((section) => (
               <section key={section.id} aria-labelledby={`${headingId}-${section.id}`}>
-                <div className="mb-3 flex items-center gap-3">
+                <div className="mb-4 flex items-baseline justify-between gap-3 border-b pb-2">
                   <h2 id={`${headingId}-${section.id}`} className="text-xl leading-snug font-bold">
                     {section.label}
                   </h2>
-                  <span className="h-px flex-1 bg-border" aria-hidden />
-                  <span className="text-sm text-muted-foreground tabular">
+                  <span className="shrink-0 text-sm text-primary tabular">
                     {section.items.length} menu
                   </span>
                 </div>
-                <TileGrid items={section.items} counts={counts} onSelect={onSelect} />
+                <div className="space-y-5">
+                  {section.parts.map((part) => {
+                    const Icon = part.icon && groupIcons[part.icon];
+                    return (
+                      <div key={part.label ?? ""}>
+                        {part.label && (
+                          <h3 className="mb-2 flex items-center gap-2 font-sans text-sm font-semibold">
+                            {Icon && <Icon className="size-4 text-primary" aria-hidden />}
+                            {part.label}
+                          </h3>
+                        )}
+                        <TileGrid
+                          items={part.items}
+                          category={section.label}
+                          counts={counts}
+                          onSelect={onSelect}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
               </section>
             ))}
           </div>
-        ) : visible.length ? (
-          <TileGrid items={visible} counts={counts} onSelect={onSelect} />
         ) : (
           <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-12 shadow-card text-center">
             {term ? (

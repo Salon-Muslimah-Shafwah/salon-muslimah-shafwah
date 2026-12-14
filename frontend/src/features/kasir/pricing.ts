@@ -13,6 +13,8 @@ export interface MenuItem {
   group: string;
   priceType: PriceType;
   prices: number[];
+  /** Judul menu di dalam paket; hanya untuk PACKAGE. */
+  contents?: string[];
 }
 
 function validPrices(type: PriceType | null, prices: number[] | null): prices is number[] {
@@ -45,6 +47,7 @@ export function toMenuItems(catalog: Catalog): MenuItem[] {
       group: PACKAGE_GROUP,
       priceType: "Fixed",
       prices: [p.price],
+      contents: p.items.map((entry) => entry.treatment.title),
     }));
   return [...singles, ...packages];
 }
