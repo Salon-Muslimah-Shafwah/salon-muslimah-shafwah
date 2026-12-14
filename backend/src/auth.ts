@@ -47,7 +47,8 @@ export async function login(
   response: Response,
   data: z.infer<typeof loginSchema>,
 ) {
-  await rateLimit("pos-login", 10);
+  // Per IP: percobaan dari orang lain di internet tidak boleh mengunci login kasir.
+  await rateLimit(`pos-login:${request.ip ?? "unknown"}`, 10);
   const matches = await db.admin.findMany({ where: { username: data.username }, take: 2 });
   const user = matches.length === 1 ? matches[0] : null;
   const valid = await verifyPassword(data.password, user?.password ?? dummyHash);

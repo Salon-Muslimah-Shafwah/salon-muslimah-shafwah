@@ -1,9 +1,16 @@
 {
 	admin off
+	servers {
+		# Di belakang Cloudflare Tunnel, semua pengunjung datang dari container cloudflared. IP asli
+		# diambil dari header, tapi hanya bila pengirimnya jaringan privat (container/host). Header
+		# palsu dari internet diabaikan.
+		trusted_proxies static private_ranges
+		client_ip_headers Cf-Connecting-Ip X-Forwarded-For
+	}
 }
 
-# SITE_ADDRESS ":80" = HTTP untuk semua host (laptop/LAN). Isi nama domain di home server
-# (mis. "salon.example.com") supaya Caddy otomatis memasang HTTPS dari Let's Encrypt.
+# SITE_ADDRESS ":80" = HTTP untuk semua host (laptop/LAN/tunnel). Isi nama domain bila port 80/443
+# dibuka langsung (mis. "salon.example.com") supaya Caddy otomatis memasang HTTPS dari Let's Encrypt.
 {$SITE_ADDRESS}
 
 encode zstd gzip
@@ -17,7 +24,10 @@ header {
 
 @backend path /api/* /docs /docs/* /openapi.json /healthz /readyz
 handle @backend {
-	reverse_proxy backend:8080
+	reverse_proxy backend:8080 {
+		# Tepat satu IP (pengunjung), cocok dengan TRUST_PROXY=1 di backend untuk rate limit.
+		header_up X-Forwarded-For {client_ip}
+	}
 }
 
 handle {
