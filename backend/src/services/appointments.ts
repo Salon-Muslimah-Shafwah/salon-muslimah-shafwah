@@ -21,6 +21,7 @@ import type {
   publicAppointmentSchema,
   staffAppointmentSchema,
 } from "../lib/validation.js";
+import { PUBLIC_LEAD_MINUTES, tooSoon } from "../lib/schedule-rules.js";
 import { rescheduleText, statusText, type MessageAppointment } from "../lib/whatsapp-messages.js";
 import { assertSlotFree, clock, dayHours, lockDay, STAFF_MAX_DAYS, today } from "./schedule.js";
 import { presentMessage, queueAppointmentMessage } from "./whatsapp.js";
@@ -258,8 +259,15 @@ export async function createPublicAppointment(data: PublicInput) {
       `Pilih tanggal antara hari ini dan ${APPOINTMENT_MAX_DAYS} hari ke depan.`,
       422,
     );
-  if (data.date === day && data.time <= clock())
-    throw new DomainError("Jam tersebut sudah lewat. Pilih jam lain.", 422);
+  // 409 supaya formulir memuat ulang jadwalnya: jam ini bisa masih terbuka saat halaman dibuka.
+  const now = clock();
+  if (data.date === day && data.time <= now)
+    throw new DomainError("Jam itu sudah lewat. Pilih jam lain.", 409);
+  if (data.date === day && tooSoon(data.time, now, PUBLIC_LEAD_MINUTES))
+    throw new DomainError(
+      "Reservasi online paling lambat 1 jam sebelumnya. Pilih jam lain, atau datang langsung ke salon.",
+      409,
+    );
   const row = await db.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`appointment:${data.phoneNumber}`}, 0))`;
     await checkChoices(tx, data);

@@ -13,6 +13,7 @@ export interface AppliedVoucher {
   discountType: DiscountType;
   discountValue: number;
   minimumTransaction: number;
+  /** true: semua menu kecuali yang tercantum di bawah; false: hanya yang tercantum. */
   appliesToAll: boolean;
   treatmentIds: Id[];
   packageIds: Id[];
@@ -55,6 +56,15 @@ export function voucherValueLabel(voucher: Pick<AppliedVoucher, "discountType" |
     : formatRupiah(voucher.discountValue);
 }
 
+/** Sama dengan `voucherCovers` di backend/src/lib/rules.ts. */
+export function voucherCovers(
+  voucher: Pick<AppliedVoucher, "appliesToAll" | "treatmentIds" | "packageIds">,
+  item: Pick<CartLine["item"], "type" | "refId">,
+) {
+  const ids = item.type === "SINGLE" ? voucher.treatmentIds : voucher.packageIds;
+  return voucher.appliesToAll !== ids.includes(item.refId);
+}
+
 export type VoucherEstimate =
   { ok: true; discount: number } | { ok: false; reason: string; minimumMissing: boolean };
 
@@ -70,13 +80,7 @@ export function estimateVoucherDiscount(
 ): VoucherEstimate {
   const subtotal = lines.reduce((sum, line) => sum + cents(line.price ?? 0), 0);
   const eligible = lines
-    .filter(
-      (line) =>
-        voucher.appliesToAll ||
-        (line.item.type === "SINGLE"
-          ? voucher.treatmentIds.includes(line.item.refId)
-          : voucher.packageIds.includes(line.item.refId)),
-    )
+    .filter((line) => voucherCovers(voucher, line.item))
     .reduce((sum, line) => sum + cents(line.price ?? 0), 0);
   if (subtotal < cents(voucher.minimumTransaction))
     return {

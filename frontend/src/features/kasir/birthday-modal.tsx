@@ -21,6 +21,7 @@ import {
   estimateVoucherDiscount,
   shortVoucherCode,
   toAppliedVoucher,
+  voucherCovers,
   voucherLastDay,
   voucherValueLabel,
   type AppliedVoucher,
@@ -147,6 +148,11 @@ function BirthdayContent({
     const estimate = estimateVoucherDiscount(lines, applied);
     const subtotal = lines.reduce((sum, line) => sum + (line.price ?? 0), 0);
     const inUse = appliedId === voucher.id;
+    const excluded = [
+      ...new Set(
+        lines.filter((line) => !voucherCovers(applied, line.item)).map((line) => line.item.title),
+      ),
+    ];
     return (
       <div className="space-y-5">
         {header}
@@ -165,6 +171,11 @@ function BirthdayContent({
             Total sebelum diskon {formatRupiah(subtotal)} →{" "}
             <strong className="tabular">{formatRupiah(subtotal - estimate.discount)}</strong>{" "}
             <span className="text-brand-pink">(hemat {formatRupiah(estimate.discount)})</span>
+            {excluded.length > 0 && (
+              <span className="mt-1 block text-muted-foreground">
+                {excluded.join(", ")} tidak ikut diskon.
+              </span>
+            )}
           </p>
         ) : (
           <p className="flex items-start gap-2 rounded-md bg-warning/10 px-3 py-2 text-sm">

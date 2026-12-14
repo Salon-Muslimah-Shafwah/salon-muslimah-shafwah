@@ -14,7 +14,7 @@ export const PACKAGE_COMMISSION_PERCENT = 10;
 export const operations = ["OWNER"];
 /**
  * Slot jam formulir reservasi publik (SCRUM-51), booking terakhir satu jam sebelum tutup. Jumat mulai
- * 10.00 (`slotsFor` di schedule-rules.ts). Asumsi kerja: jam buka belum dikonfirmasi Owner.
+ * 10.00 (`slotsFor` di schedule-rules.ts). Dikonfirmasi Owner 2026-12-14.
  * Kasir boleh mencatat jam lain (kelipatan 15 menit) untuk reservasi dari WhatsApp/telepon.
  */
 export const APPOINTMENT_SLOTS = [
@@ -119,6 +119,24 @@ export function treatmentPrice(type: string | null, prices: number[], requested?
       422,
     );
   throw new DomainError("Pilih harga sesuai tarif treatment.", 422);
+}
+export interface VoucherScope {
+  appliesToAll: boolean;
+  treatmentIds: bigint[];
+  packageIds: bigint[];
+}
+/**
+ * Apakah voucher berlaku untuk sebuah item. Daftar menu di voucher dibaca menurut `appliesToAll`:
+ * false = hanya menu yang tercantum, true = semua menu kecuali yang tercantum (mis. smoothing).
+ */
+export function voucherCovers(
+  scope: VoucherScope,
+  item: { treatmentId: bigint | null; treatmentPackageId: bigint | null },
+) {
+  const listed =
+    (item.treatmentId !== null && scope.treatmentIds.includes(item.treatmentId)) ||
+    (item.treatmentPackageId !== null && scope.packageIds.includes(item.treatmentPackageId));
+  return scope.appliesToAll !== listed;
 }
 export function voucherDiscount(
   subtotal: number,

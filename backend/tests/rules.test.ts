@@ -4,6 +4,7 @@ import {
   cents,
   treatmentPrice,
   treatmentPrices,
+  voucherCovers,
   voucherDiscount,
   wallTime,
   jsonValue,
@@ -36,6 +37,27 @@ test("diskon hanya dikenakan pada item yang memenuhi syarat dan tidak melebihi n
   assert.throws(() => voucherDiscount(1000, 0, "PERCENTAGE", 10, 0));
   for (const value of [-1, NaN, Infinity, 0.001, 2_000_000_001]) assert.throws(() => cents(value));
   assert.equal(cents(0.1 + 0.2), 30);
+});
+test("daftar menu voucher: hanya yang tercantum, atau semua kecuali yang tercantum", () => {
+  const single = (id: bigint) => ({ treatmentId: id, treatmentPackageId: null });
+  const pack = (id: bigint) => ({ treatmentId: null, treatmentPackageId: id });
+  const listed = { treatmentIds: [17n], packageIds: [3n] };
+  const only = { ...listed, appliesToAll: false };
+  const except = { ...listed, appliesToAll: true };
+  const all = { treatmentIds: [], packageIds: [], appliesToAll: true };
+  assert.deepEqual(
+    [single(17n), single(3n), pack(3n), pack(17n)].map((item) => [
+      voucherCovers(only, item),
+      voucherCovers(except, item),
+      voucherCovers(all, item),
+    ]),
+    [
+      [true, false, true],
+      [false, true, true],
+      [true, false, true],
+      [false, true, true],
+    ],
+  );
 });
 test("ID bigint dan kalender WIB tetap utuh di JSON dan CSV", () => {
   const date = wallTime(new Date("2026-04-01T18:00:00Z"));

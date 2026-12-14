@@ -29,7 +29,7 @@ import {
   type DraftErrors,
 } from "./appointment";
 import { loadPublicForm, loadPublicSchedule, sendPublicAppointment } from "./api";
-import { findSlot, firstBookableDay, slotBookable, type Schedule } from "./schedule";
+import { findSlot, firstBookableDay, leadNotice, slotBookable, type Schedule } from "./schedule";
 import { ScheduleCalendar, SlotGrid } from "./schedule-picker";
 import { ServicePicker } from "./service-picker";
 
@@ -187,6 +187,7 @@ function PublicForm({
   const estimate = estimateLabel(draft.keys, options);
   const stylist = options.staff.find((item) => item.id === draft.staffId)?.name ?? "Bebas";
 
+  const soonNotice = leadNotice(schedule, draft.date);
   const slot = draft.time ? findSlot(schedule, draft.date, draft.time) : undefined;
 
   function showErrors(next: DraftErrors) {
@@ -257,6 +258,7 @@ function PublicForm({
                 staffId={draft.staffId}
                 onTime={(time) => update({ time })}
               />
+              {soonNotice && <p className="text-sm text-muted-foreground">{soonNotice}</p>}
               <FieldError id="rsv-time-error" message={errors.time} />
             </fieldset>
 

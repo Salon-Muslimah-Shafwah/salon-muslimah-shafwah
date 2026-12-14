@@ -15,6 +15,7 @@ export const SLOT_STATE_LABEL: Record<ScheduleSlot["state"], string> = {
   LAST: "Sisa 1",
   FULL: "Penuh",
   CLOSED: "Tutup",
+  SOON: "Terlalu dekat",
   PASSED: "Lewat",
 };
 
@@ -63,6 +64,13 @@ export function slotBookable(slot: ScheduleSlot | undefined, staffId: Id | "" = 
     (slot.state === "OPEN" || slot.state === "LAST") &&
     !(staffId && slot.busyStaff.includes(staffId))
   );
+}
+
+/** Penjelasan "Terlalu dekat" di bawah daftar jam; null bila tanggal itu tidak terkena batasnya. */
+export function leadNotice(schedule: Schedule, date: string) {
+  return schedule.days.get(date)?.slots.some((slot) => slot.state === "SOON")
+    ? "Reservasi online paling lambat 1 jam sebelumnya."
+    : null;
 }
 
 export function firstBookableDay(schedule: Schedule) {

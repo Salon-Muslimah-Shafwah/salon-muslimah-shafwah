@@ -767,6 +767,7 @@ model VoucherTemplate {
   minimumTransaction Float                      @map("minimum_transaction") @db.DoublePrecision
   name               String                     @db.VarChar(255)
   validityDays       Int                        @map("validity_days")
+  /// false: hanya menu di `treatments`/`packages`; true: semua menu kecuali yang tercantum di sana.
   appliesToAll       Boolean                    @map("applies_to_all")
   treatments         VoucherTemplateTreatment[]
   packages           VoucherTemplatePackage[]

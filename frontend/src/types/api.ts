@@ -595,7 +595,8 @@ export interface AppointmentSettings {
 
 export interface ScheduleSlot {
   time: string;
-  state: "OPEN" | "LAST" | "FULL" | "CLOSED" | "PASSED";
+  /** SOON = belum lewat, tapi terlalu dekat untuk dipesan online (hanya dari endpoint publik). */
+  state: "OPEN" | "LAST" | "FULL" | "CLOSED" | "SOON" | "PASSED";
   busyStaff: Id[];
   /** Hanya dari endpoint kasir. */
   used?: number;

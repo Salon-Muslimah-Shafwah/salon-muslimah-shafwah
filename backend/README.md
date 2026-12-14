@@ -104,7 +104,8 @@ Tabel baru `appointment` dan `appointment_item` (migrasi `202612040001_appointme
 
 - `consent: true` wajib; `source` hanya `FORM` atau `CHATBOT`.
 - Tanggal hari ini sampai +30 hari (WIB).
-- Jam dalam `APPOINTMENT_SLOTS` (`lib/rules.ts`): `09:00`–`17:00` per jam, Jumat mulai `10:00`. **Ini asumsi; jam buka belum dikonfirmasi Owner.** Slot hari ini yang sudah lewat ditolak.
+- Jam dalam `APPOINTMENT_SLOTS` (`lib/rules.ts`): `09:00`–`17:00` per jam, Jumat mulai `10:00` (dikonfirmasi Owner 2026-12-14).
+- Hari ini, paling lambat **1 jam sebelum jamnya** (`PUBLIC_LEAD_MINUTES`): pukul 10.23 jam 11.00 sudah tertutup, yang terdekat jam 12.00. Jam yang lewat atau terlalu dekat ditolak 409. Kasir tidak dibatasi.
 - Jam yang penuh, ditutup, atau stylist pilihannya sudah ada janji ditolak 409 (lihat Jadwal di bawah).
 - Menu, paket dan stylist harus aktif (422).
 - Nomor dinormalisasi ke `08…`. Bila tepat satu pelanggan memakai nomor yang sama (format apa pun), `customer_id` ditautkan.
@@ -113,7 +114,7 @@ Tabel baru `appointment` dan `appointment_item` (migrasi `202612040001_appointme
 
 **Jadwal** (`src/services/schedule.ts`, aturan murni di `lib/schedule-rules.ts`).
 
-- Kuota reservasi per jam ada di `appointment_setting` (satu baris, awal 3, **menunggu konfirmasi Owner**). Yang dihitung: NEW, CONFIRMED, dan DONE; yang dibatalkan membebaskan tempatnya. Booking 10.15 atau 10.45 memakai kuota jam 10.00, dan satu reservasi memakai satu jam karena lama treatment belum tercatat.
+- Kuota reservasi per jam ada di `appointment_setting` (satu baris, awal 3, dikonfirmasi Owner 2026-12-14). Yang dihitung: NEW, CONFIRMED, dan DONE; yang dibatalkan membebaskan tempatnya. Booking 10.15 atau 10.45 memakai kuota jam 10.00, dan satu reservasi memakai satu jam karena lama treatment belum tercatat.
 - `appointment_closure` menyimpan tanggal (`closed_time` kosong) atau jam yang ditutup. Menutup tidak membatalkan reservasi yang sudah ada.
 - Pengecekan dan penyimpanan berjalan di transaksi yang sama dengan kunci per tanggal, jadi dua pelanggan tidak bisa mengambil tempat terakhir bersamaan.
 - Kuota dan penutupan hanya membatasi formulir publik. Kasir tetap boleh; peringatannya ada di layar.
@@ -161,7 +162,7 @@ Tabel baru `appointment` dan `appointment_item` (migrasi `202612040001_appointme
 
 ## Voucher, payroll dan keuangan
 
-Voucher terbit menyimpan snapshot aturan dan ID treatment/paket yang berlaku. Perubahan template tidak mengubah voucher yang sudah terbit. Pemakaian menguji pemilik, status, masa berlaku, minimum transaksi dan item yang memenuhi syarat. Diskon hanya diterapkan pada item yang memenuhi syarat dan tidak melebihi nilainya.
+Voucher terbit menyimpan snapshot aturan dan ID treatment/paket yang berlaku. Perubahan template tidak mengubah voucher yang sudah terbit. Pemakaian menguji pemilik, status, masa berlaku, minimum transaksi dan item yang memenuhi syarat. Diskon hanya diterapkan pada item yang memenuhi syarat dan tidak melebihi nilainya. Daftar `treatmentIds`/`packageIds` dibaca menurut `appliesToAll`: `false` = hanya menu yang tercantum, `true` = semua menu **kecuali** yang tercantum.
 
 ### Pelanggan, member dan voucher ulang tahun
 
@@ -169,7 +170,7 @@ Semua orang yang bertransaksi adalah **pelanggan** (tabel `customer`). **Member*
 
 Aturan voucher ulang tahun (keputusan Owner 2026-12-11, logika murni di `src/lib/birthday-rules.ts`):
 
-- Khusus member, maksimal **satu per siklus tahunan**. Nilai dari template bernama "Voucher Ulang Tahun" (Owner: 20%, tanpa minimal, 30 hari). Template ini tidak bisa diterbitkan lewat `POST /vouchers` (409).
+- Khusus member, maksimal **satu per siklus tahunan**. Nilai dari template bernama "Voucher Ulang Tahun" (Owner: 20%, tanpa minimal, 30 hari, smoothing tidak ikut). Menu yang tidak ikut diskon diatur di Pelanggan → Atur voucher; hanya voucher yang terbit sesudahnya yang mengikuti. Template ini tidak bisa diterbitkan lewat `POST /vouchers` (409).
 - **Punya tanggal lahir:** voucher bisa diterbitkan dari hari ulang tahun sampai +29 hari (`GET …/birthday-voucher` → `eligible`, `window`). Masa berlaku dihitung dari hari ultah, bukan hari terbit.
 - **Tanggal lahir baru diisi** (saat daftar member, saat jadi member, atau diisi belakangan) dan ultah tahun ini sudah lewat: voucher langsung terbit hari itu (`grantedVoucher` di respons). Bila ultah masih di depan, tunggu harinya.
 - **Tanpa tanggal lahir:** voucher datang di ulang tahun keanggotaan, mulai tahun kedua (`basis: "anniversary"`).

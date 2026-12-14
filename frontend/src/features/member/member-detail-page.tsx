@@ -21,7 +21,12 @@ import { UserAvatar } from "@/components/user-avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { paymentLabel } from "@/features/kasir/payment";
 import { saleDateParts } from "@/features/kasir/receipt";
-import { shortVoucherCode, toAppliedVoucher, voucherValueLabel } from "@/features/kasir/voucher";
+import {
+  shortVoucherCode,
+  toAppliedVoucher,
+  voucherLastDay,
+  voucherValueLabel,
+} from "@/features/kasir/voucher";
 import { useRequest } from "@/hooks/use-request";
 import { formatDate, formatRupiah } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
@@ -352,7 +357,9 @@ function VoucherRow({ voucher }: { voucher: MemberVoucher }) {
         </span>
         <span className="block text-xs text-muted-foreground tabular">
           #{shortVoucherCode(voucher.code)} ·{" "}
-          {active ? `berlaku s/d ${formatDate(voucher.expiresAt)}` : statusLabel[voucher.status]}
+          {active
+            ? `berlaku s/d ${formatDate(voucherLastDay(voucher.expiresAt))}`
+            : statusLabel[voucher.status]}
         </span>
       </span>
       <Badge variant={active ? "birthday" : "secondary"} className="shrink-0">

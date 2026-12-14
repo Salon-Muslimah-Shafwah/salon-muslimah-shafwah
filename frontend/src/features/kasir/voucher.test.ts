@@ -70,6 +70,30 @@ describe("estimateVoucherDiscount (sama dengan voucherDiscount backend)", () => 
     assert.ok(!result.ok && !result.minimumMissing);
   });
 
+  it("semua menu kecuali yang tercantum (smoothing tidak ikut diskon)", () => {
+    const birthday = {
+      ...voucher,
+      discountValue: 20,
+      minimumTransaction: 0,
+      treatmentIds: ["17"],
+      packageIds: ["3"],
+    };
+    const smoothing = line("17", 600000);
+    const creambath = line("10", 55000);
+    assert.deepEqual(estimateVoucherDiscount([smoothing, creambath], birthday), {
+      ok: true,
+      discount: 11000,
+    });
+    const alone = estimateVoucherDiscount([smoothing], birthday);
+    assert.ok(!alone.ok && !alone.minimumMissing);
+    // ID paket dan menu satuan punya urutan sendiri, jadi tidak boleh tertukar.
+    assert.deepEqual(estimateVoucherDiscount([line("3", 50000)], birthday), {
+      ok: true,
+      discount: 10000,
+    });
+    assert.equal(estimateVoucherDiscount([line("3", 50000, "PACKAGE")], birthday).ok, false);
+  });
+
   it("kode pendek", () => {
     assert.equal(shortVoucherCode(voucher.code), "3F2A9C1B");
   });

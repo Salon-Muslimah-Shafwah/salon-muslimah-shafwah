@@ -4,12 +4,17 @@ import { APPOINTMENT_SLOTS } from "./rules.js";
 export const DEFAULT_SLOT_CAPACITY = 3;
 /** Jumat salon buka 09.30, jadi booking pertama pukul 10.00. */
 const FRIDAY_FIRST_SLOT = "10:00";
+/**
+ * Formulir publik: paling lambat 60 menit sebelum jamnya, supaya admin sempat mengonfirmasi.
+ * Pukul 10.23 jam 11.00 sudah tertutup dan yang terdekat jam 12.00. Kasir tidak dibatasi.
+ */
+export const PUBLIC_LEAD_MINUTES = 60;
 
 /**
- * PASSED = jamnya sudah lewat, CLOSED = ditutup admin, FULL = kuota habis,
- * LAST = tinggal satu tempat, OPEN = masih longgar.
+ * PASSED = jamnya sudah lewat, SOON = belum lewat tapi terlalu dekat untuk dipesan online,
+ * CLOSED = ditutup admin, FULL = kuota habis, LAST = tinggal satu tempat, OPEN = masih longgar.
  */
-export type SlotState = "OPEN" | "LAST" | "FULL" | "CLOSED" | "PASSED";
+export type SlotState = "OPEN" | "LAST" | "FULL" | "CLOSED" | "SOON" | "PASSED";
 export type DayState = "OPEN" | "ALMOST" | "FULL" | "CLOSED" | "PASSED";
 
 export interface Closure {
@@ -33,13 +38,22 @@ export function slotHour(time: string) {
   return `${time.slice(0, 2)}:00`;
 }
 
+const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+
+/** Sisa waktu sampai `time` kurang dari `leadMinutes`; keduanya jam di hari yang sama. */
+export function tooSoon(time: string, now: string, leadMinutes: number) {
+  return minutes(time) - minutes(now) < leadMinutes;
+}
+
 export function slotState(slot: {
   passed: boolean;
+  soon: boolean;
   closed: boolean;
   used: number;
   capacity: number;
 }): SlotState {
   if (slot.passed) return "PASSED";
+  if (slot.soon) return "SOON";
   if (slot.closed) return "CLOSED";
   const left = slot.capacity - slot.used;
   if (left <= 0) return "FULL";
@@ -48,7 +62,7 @@ export function slotState(slot: {
 
 /** Hampir penuh bila sisa tempat di jam yang masih bisa dipesan tinggal seperempat atau kurang. */
 export function dayState(slots: { state: SlotState; used: number }[], capacity: number): DayState {
-  const live = slots.filter(({ state }) => state !== "PASSED" && state !== "CLOSED");
+  const live = slots.filter(({ state }) => !["PASSED", "SOON", "CLOSED"].includes(state));
   if (!live.length) return slots.some(({ state }) => state === "CLOSED") ? "CLOSED" : "PASSED";
   const left = live.reduce((sum, { used }) => sum + Math.max(capacity - used, 0), 0);
   if (!left) return "FULL";
@@ -64,14 +78,18 @@ export function buildDay(
     capacity: number;
     today: string;
     now: string;
+    /** Batas pemesanan sebelum jamnya: PUBLIC_LEAD_MINUTES untuk pelanggan, 0 untuk kasir. */
+    leadMinutes: number;
   },
 ) {
   const bookings = input.bookings.filter((booking) => booking.date === date);
   const closures = input.closures.filter((closure) => closure.date === date);
+  const isToday = date === input.today;
   const slots = slotsFor(date).map((time) => {
     const taken = bookings.filter((booking) => slotHour(booking.time) === time);
     const state = slotState({
-      passed: date < input.today || (date === input.today && time <= input.now),
+      passed: date < input.today || (isToday && time <= input.now),
+      soon: isToday && tooSoon(time, input.now, input.leadMinutes),
       closed: closures.some((closure) => closure.time === null || closure.time === time),
       used: taken.length,
       capacity: input.capacity,

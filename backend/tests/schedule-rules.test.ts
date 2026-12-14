@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import {
   buildDay,
   dayState,
+  PUBLIC_LEAD_MINUTES,
   slotHour,
   slotsFor,
   slotState,
+  tooSoon,
   type Booking,
 } from "../src/lib/schedule-rules.js";
 import {
@@ -24,6 +26,7 @@ const day = (patch: Partial<Parameters<typeof buildDay>[1]> = {}, date = THURSDA
     capacity: 3,
     today: "2026-12-13",
     now: "12:00",
+    leadMinutes: 0,
     ...patch,
   });
 const book = (time: string, count: number, staffId: bigint | null = null): Booking[] =>
@@ -39,7 +42,7 @@ test("jam booking 09.00–17.00, Jumat mulai 10.00", () => {
 });
 
 test("status jam: lewat, tutup, penuh, sisa satu, kosong", () => {
-  const base = { passed: false, closed: false, used: 0, capacity: 3 };
+  const base = { passed: false, soon: false, closed: false, used: 0, capacity: 3 };
   assert.equal(slotState(base), "OPEN");
   assert.equal(slotState({ ...base, used: 2 }), "LAST");
   assert.equal(slotState({ ...base, used: 3 }), "FULL");
@@ -47,6 +50,8 @@ test("status jam: lewat, tutup, penuh, sisa satu, kosong", () => {
   assert.equal(slotState({ ...base, used: 3, closed: true }), "CLOSED");
   assert.equal(slotState({ ...base, closed: true, passed: true }), "PASSED");
   assert.equal(slotState({ ...base, capacity: 1 }), "OPEN", "kuota 1 tidak selalu 'sisa 1'");
+  assert.equal(slotState({ ...base, used: 3, closed: true, soon: true }), "SOON");
+  assert.equal(slotState({ ...base, soon: true, passed: true }), "PASSED");
 });
 
 test("booking menit lain memakai kuota jam yang sama", () => {
@@ -67,6 +72,33 @@ test("hari ini: jam yang lewat tertutup, sisanya dihitung", () => {
   assert.equal(stateAt(result, "13:00"), "OPEN");
   assert.equal(result.state, "OPEN");
   assert.equal(day({ today: THURSDAY, now: "18:00" }).state, "PASSED");
+});
+
+test("formulir publik: paling lambat 1 jam sebelum jamnya", () => {
+  assert.equal(PUBLIC_LEAD_MINUTES, 60);
+  const at = (now: string) =>
+    ["10:00", "11:00", "12:00"].map((time) =>
+      stateAt(day({ today: THURSDAY, now, leadMinutes: PUBLIC_LEAD_MINUTES }), time),
+    );
+  assert.deepEqual(at("10:00"), ["PASSED", "OPEN", "OPEN"], "pas 1 jam masih boleh");
+  assert.deepEqual(at("10:01"), ["PASSED", "SOON", "OPEN"]);
+  assert.deepEqual(at("10:23"), ["PASSED", "SOON", "OPEN"]);
+  assert.deepEqual(at("10:59"), ["PASSED", "SOON", "OPEN"]);
+  assert.deepEqual(at("11:01"), ["PASSED", "PASSED", "SOON"]);
+  assert.equal(tooSoon("09:00", "08:15", 60), true, "sebelum salon buka juga berlaku");
+  assert.equal(tooSoon("10:00", "08:59", 60), false);
+  assert.equal(tooSoon("11:00", "10:59", 0), false, "kasir tanpa batas");
+});
+
+test("sisa jam hari ini terlalu dekat: hari ini habis, besok tidak terpengaruh", () => {
+  const late = { today: THURSDAY, now: "16:01", leadMinutes: PUBLIC_LEAD_MINUTES };
+  const today = day(late);
+  assert.equal(stateAt(today, "17:00"), "SOON");
+  assert.equal(today.state, "PASSED");
+  assert.equal(day({ ...late, leadMinutes: 0 }).state, "OPEN", "jadwal kasir tetap terbuka");
+  // Malam hari, jam pertama besok masih lebih dari 1 jam lagi.
+  const tomorrow = day({ ...late, now: "23:50" }, FRIDAY);
+  assert.deepEqual([tomorrow.state, stateAt(tomorrow, "10:00")], ["OPEN", "OPEN"]);
 });
 
 test("status tanggal: tutup, penuh, hampir penuh", () => {
