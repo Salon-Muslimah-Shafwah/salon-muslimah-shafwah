@@ -13,15 +13,19 @@ export function CartBar({
 }) {
   if (!count) return null;
   return (
-    <div className="sticky bottom-0 z-20 mt-auto border-t bg-card px-4 py-3 md:px-6 lg:hidden">
+    <div className="sticky bottom-0 z-20 mt-auto bg-primary px-4 py-3 text-primary-foreground md:px-6 lg:hidden">
       <div className="flex items-center gap-3">
         <div className="min-w-0">
-          <p className="text-xs text-muted-foreground tabular">{count} item</p>
-          <p className="font-heading text-[22px] leading-tight font-bold tracking-tight tabular">
+          <p className="text-xs text-on-primary tabular">{count} item</p>
+          <p className="font-heading text-2xl leading-tight font-bold tabular">
             {formatRupiah(total)}
           </p>
         </div>
-        <Button size="pos" className="ml-auto min-w-40" onClick={onOpen}>
+        <Button
+          size="pos"
+          className="ml-auto min-w-40 bg-card text-primary hover:bg-primary-soft"
+          onClick={onOpen}
+        >
           Lihat Pesanan
         </Button>
       </div>

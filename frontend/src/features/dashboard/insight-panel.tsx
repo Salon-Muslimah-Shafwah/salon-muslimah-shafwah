@@ -50,10 +50,10 @@ export function InsightPanel({
   const items = data?.items ?? [];
 
   return (
-    <section aria-label="Wawasan 30 hari" className="rounded-xl border bg-card shadow-card">
-      <header className="flex items-center gap-3 border-b px-4 py-3.5 md:px-5 print:py-2.5">
+    <section aria-label="Wawasan 30 hari" className="rounded-2xl border bg-card shadow-card">
+      <header className="flex items-center gap-3 px-4 pt-4 pb-1 md:px-5 print:pt-3">
         <div className="min-w-0">
-          <h3 className="text-base leading-snug font-semibold">Wawasan 30 hari</h3>
+          <h3 className="text-lg leading-snug font-bold">Wawasan 30 hari</h3>
           {data && (
             <p className="text-xs text-muted-foreground">
               s.d. {rangeLabel({ from: data.to, to: data.to })} · diperbarui{" "}

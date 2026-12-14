@@ -1,17 +1,9 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import {
-  CircleAlert,
-  FileDown,
-  HandCoins,
-  History,
-  Info,
-  LoaderCircle,
-  Scissors,
-  Wallet,
-} from "lucide-react";
+import { CircleAlert, FileDown, History, LoaderCircle, Scissors, Wallet } from "lucide-react";
 import { toast } from "sonner";
-import { IconBadge, StatCard } from "@/components/stat-card";
+
+import { FactCard, MetricPanel } from "@/components/metric-panel";
 import { Button } from "@/components/ui/button";
 import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -44,12 +36,10 @@ const SYNTHETIC_NOTICE = "Data contoh (sintetis) untuk prototipe";
 function LoadingState() {
   return (
     <div className="space-y-4" aria-label="Memuat rekap komisi">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-32 rounded-xl" />
-        ))}
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <Skeleton className="h-40 rounded-2xl" />
+        <Skeleton className="h-40 rounded-2xl" />
       </div>
-      <Skeleton className="h-14 rounded-xl" />
       <Skeleton className="h-80 rounded-xl" />
     </div>
   );
@@ -116,7 +106,7 @@ export function KomisiPage() {
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-7xl space-y-4 px-4 py-5 pb-28 md:space-y-5 md:px-6 md:pb-8">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1 basis-72">
             <p className="text-sm text-muted-foreground">Rekap komisi stylist</p>
             <h2 className="mt-1 text-2xl font-bold tracking-tight tabular md:text-[1.75rem]">
               {rangeLabel(range)}
@@ -235,60 +225,48 @@ function Recap({
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Total komisi"
-          value={formatRupiah(totals.komisi)}
-          icon={HandCoins}
-          tone="violet"
-          footer={`${shareOf(totals.komisi, totals.omzet)} dari omzet dikerjakan`}
-        />
-        <StatCard
-          label="Omzet dikerjakan"
-          value={formatRupiah(totals.omzet)}
-          icon={Wallet}
-          tone="green"
-          footer="Harga item sebelum diskon voucher"
-        />
-        <StatCard
-          label="Item dikerjakan"
-          value={totals.item.toLocaleString("id-ID")}
-          icon={Scissors}
-          tone="blue"
-          footer={`Oleh ${data.stylists.length} stylist`}
-        />
-        <StatCard
-          label="Perlu review"
-          value={`${totals.perluReview} item`}
-          icon={CircleAlert}
-          tone="amber"
-          footer={
-            totals.perluReview ? (
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                Menu tanpa tarif, ditahan Rp 0
-                <button
-                  type="button"
-                  className="font-semibold text-primary underline-offset-4 hover:underline"
-                  onClick={onShowReview}
-                >
+      <section
+        aria-label="Ringkasan komisi periode ini"
+        className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+      >
+        <MetricPanel label="Total komisi" value={formatRupiah(totals.komisi)}>
+          {shareOf(totals.komisi, totals.omzet)} dari omzet dikerjakan, untuk {data.stylists.length}{" "}
+          stylist
+        </MetricPanel>
+        <FactCard
+          label="Rincian komisi"
+          facts={[
+            {
+              label: "Omzet dikerjakan",
+              value: formatRupiah(totals.omzet),
+              icon: Wallet,
+              tone: "green",
+              note: "Harga item sebelum diskon voucher",
+            },
+            {
+              label: "Item dikerjakan",
+              value: totals.item.toLocaleString("id-ID"),
+              icon: Scissors,
+              tone: "blue",
+              note: `Oleh ${data.stylists.length} stylist`,
+            },
+            {
+              label: "Perlu review",
+              value: `${totals.perluReview} item`,
+              icon: CircleAlert,
+              tone: "amber",
+              note: totals.perluReview
+                ? "Menu tanpa tarif, ditahan Rp 0"
+                : "Semua menu sudah punya tarif",
+              action: totals.perluReview > 0 && (
+                <Button variant="outline" onClick={onShowReview}>
                   Tampilkan item
-                </button>
-              </span>
-            ) : (
-              "Semua menu sudah punya tarif"
-            )
-          }
+                </Button>
+              ),
+            },
+          ]}
         />
-      </div>
-
-      <div className="flex items-start gap-3 rounded-xl border bg-card p-4 shadow-card md:items-center">
-        <IconBadge icon={Info} tone="blue" className="size-9" />
-        <p className="text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">Aturan komisi:</span> tarif mengikuti tiap
-          menu · paket {data.paketPersen}% (sementara) · diskon voucher tidak mengurangi komisi ·
-          menu tanpa tarif ditahan Rp 0 untuk direview.
-        </p>
-      </div>
+      </section>
 
       <div className={segmentedGroup} role="group" aria-label="Pilih stylist">
         {[{ id: null, nama: "Semua" }, ...data.stylists].map((stylist) => (
@@ -312,6 +290,12 @@ function Recap({
         onSlip={onSlip}
         payStatus={payStatus}
       />
+
+      <p className="max-w-3xl text-sm text-muted-foreground">
+        <span className="font-semibold text-foreground">Aturan komisi.</span> Tarif mengikuti tiap
+        menu, dan paket {data.paketPersen}% (sementara). Diskon voucher tidak mengurangi komisi.
+        Menu tanpa tarif ditahan Rp 0 untuk direview.
+      </p>
 
       {selected && (
         <div className="grid gap-4 lg:grid-cols-5">

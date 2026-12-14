@@ -32,6 +32,10 @@ const PublicReservationPage = lazy(() =>
   })),
 );
 
+const HomeRoute = lazy(() =>
+  import("@/features/beranda/beranda-page").then((m) => ({ default: m.HomeRoute })),
+);
+
 const TutupKasirPage = lazy(() =>
   import("@/features/tutup-kasir/tutup-kasir-page").then((m) => ({ default: m.TutupKasirPage })),
 );
@@ -51,6 +55,14 @@ const WhatsappPage = lazy(() =>
 export function App() {
   return (
     <Routes>
+      <Route
+        path="/"
+        element={
+          <Suspense fallback={<FullPageLoader />}>
+            <HomeRoute />
+          </Suspense>
+        }
+      />
       <Route path="/masuk" element={<LoginPage />} />
       <Route
         path="/janji-temu"
@@ -131,7 +143,7 @@ export function App() {
           />
         </Route>
       </Route>
-      <Route path="*" element={<Navigate to="/kasir" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

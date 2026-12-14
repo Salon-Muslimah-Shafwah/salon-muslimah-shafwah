@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Check, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
+import { pillGroup, pillItem } from "@/components/ui/segmented";
 import { formatPriceRange, formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AppointmentOptions } from "@/types/api";
@@ -73,7 +73,10 @@ export function ServicePicker({
     ],
     [options],
   );
-  const [group, setGroup] = useState(groups[0]?.key ?? PACKAGE_GROUP);
+  // Dibuka di kategori layanan yang sudah terpilih (mis. dari tautan beranda).
+  const [group, setGroup] = useState(
+    () => rows.find((row) => row.key === value[0])?.group ?? groups[0]?.key ?? PACKAGE_GROUP,
+  );
   const [query, setQuery] = useState("");
   const term = query.trim().toLowerCase();
   const visible = term
@@ -88,7 +91,7 @@ export function ServicePicker({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="@container space-y-3">
       {value.length > 0 && (
         <ul className="flex flex-wrap gap-2" aria-label="Layanan dipilih">
           {value.map((key) => {
@@ -126,13 +129,13 @@ export function ServicePicker({
       </div>
 
       {!term && groups.length > 1 && (
-        <div className={cn(segmentedGroup, "w-full")} role="group" aria-label="Kategori layanan">
+        <div className={pillGroup} role="group" aria-label="Kategori layanan">
           {groups.map((item) => (
             <button
               key={item.key}
               type="button"
               aria-pressed={group === item.key}
-              className={segmentedItem(group === item.key)}
+              className={pillItem(group === item.key)}
               onClick={() => setGroup(item.key)}
             >
               {item.title}
@@ -143,7 +146,8 @@ export function ServicePicker({
 
       <ul
         className={cn(
-          "divide-y overflow-hidden rounded-lg border bg-card",
+          // Dua kolom bila wadahnya lebar (formulir publik di laptop); garisnya dari celah 1px.
+          "grid gap-px overflow-hidden rounded-xl border bg-border @lg:grid-cols-2",
           invalid && "border-destructive",
         )}
         aria-describedby={invalid ? errorId : undefined}
@@ -151,11 +155,11 @@ export function ServicePicker({
         {visible.map((row) => {
           const checked = selected.has(row.key);
           return (
-            <li key={row.key}>
+            <li key={row.key} className="bg-card @lg:odd:last:col-span-2">
               <label
                 className={cn(
-                  "flex min-h-14 cursor-pointer items-center gap-3 px-3.5 py-2.5 transition-colors",
-                  checked ? "bg-primary-soft/70" : "hover:bg-muted/50",
+                  "flex h-full min-h-14 cursor-pointer items-center gap-3 px-3.5 py-2.5 transition-colors",
+                  checked ? "bg-primary-soft" : "hover:bg-muted/50",
                   !checked && full && "cursor-not-allowed opacity-60",
                 )}
               >
@@ -184,14 +188,19 @@ export function ServicePicker({
                       {row.hint}
                     </span>
                   )}
+                  <span className="mt-0.5 hidden text-sm text-muted-foreground tabular @lg:block">
+                    {row.price}
+                  </span>
                 </span>
-                <span className="shrink-0 text-sm text-muted-foreground tabular">{row.price}</span>
+                <span className="shrink-0 text-sm font-semibold tabular @lg:hidden">
+                  {row.price}
+                </span>
               </label>
             </li>
           );
         })}
         {!visible.length && (
-          <li className="px-4 py-8 text-center text-sm text-muted-foreground">
+          <li className="col-span-full bg-card px-4 py-8 text-center text-sm text-muted-foreground">
             Layanan tidak ditemukan. Coba kata lain.
           </li>
         )}

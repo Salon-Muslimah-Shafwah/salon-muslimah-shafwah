@@ -7,7 +7,8 @@ import {
   ReceiptText,
   type LucideIcon,
 } from "lucide-react";
-import { StatCard, IconBadge, type Tone } from "@/components/stat-card";
+import { FactCard, MetricPanel } from "@/components/metric-panel";
+import type { Tone } from "@/components/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,62 +27,34 @@ const METHOD_STYLE: Record<ClosingMethod, { icon: LucideIcon; tone: Tone }> = {
   TRANSFER: { icon: Landmark, tone: "violet" },
 };
 
-/** Ringkasan penjualan per metode bayar: kartu angka di tablet/laptop, daftar ringkas di HP. */
+/** Penjualan hari itu: total di panel hijau, lalu rincian per metode bayar. */
 export function DaySummary({ date, sales }: { date: string; sales: ClosingDay["sales"] }) {
   const [open, setOpen] = useState(false);
   return (
-    <section aria-labelledby="tk-summary" className="space-y-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id="tk-summary" className="text-base font-semibold">
-          Ringkasan Penjualan
-        </h2>
-        <Button
-          type="button"
-          variant="link"
-          className="h-11 px-0 md:h-10"
-          onClick={() => setOpen(true)}
-          disabled={!sales.transactionCount}
-        >
-          Lihat {sales.transactionCount} transaksi
-        </Button>
-      </div>
-      <div className="hidden gap-3 sm:grid sm:grid-cols-3">
-        {METHODS.map((method) => (
-          <StatCard
-            key={method}
-            label={METHOD_LABEL[method]}
-            icon={METHOD_STYLE[method].icon}
-            tone={METHOD_STYLE[method].tone}
-            value={formatRupiah(sales[method].total)}
-            footer={`${sales[method].count} transaksi`}
-          />
-        ))}
-      </div>
-      <ul className="divide-y rounded-xl border bg-card shadow-card sm:hidden">
-        {METHODS.map((method) => (
-          <li key={method} className="flex items-center gap-3 px-4 py-3">
-            <IconBadge
-              icon={METHOD_STYLE[method].icon}
-              tone={METHOD_STYLE[method].tone}
-              className="size-9"
-            />
-            <span className="min-w-0 flex-1">
-              <span className="block font-medium">{METHOD_LABEL[method]}</span>
-              <span className="block text-xs text-muted-foreground">
-                {sales[method].count} transaksi
-              </span>
-            </span>
-            <span className="font-semibold tabular">{formatRupiah(sales[method].total)}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="text-sm text-muted-foreground">
-        Total{" "}
-        <span className="font-semibold text-foreground tabular">
-          {sales.transactionCount} transaksi · {formatRupiah(sales.total)}
-        </span>{" "}
-        (setelah voucher)
-      </p>
+    <section
+      aria-label="Ringkasan penjualan"
+      className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+    >
+      <MetricPanel label="Total penjualan" value={formatRupiah(sales.total)}>
+        <span className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <span className="tabular">{sales.transactionCount} transaksi, setelah voucher</span>
+          {sales.transactionCount > 0 && (
+            <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
+              Lihat transaksi
+            </Button>
+          )}
+        </span>
+      </MetricPanel>
+      <FactCard
+        label="Penjualan per metode bayar"
+        facts={METHODS.map((method) => ({
+          label: METHOD_LABEL[method],
+          value: formatRupiah(sales[method].total),
+          icon: METHOD_STYLE[method].icon,
+          tone: METHOD_STYLE[method].tone,
+          note: `${sales[method].count} transaksi`,
+        }))}
+      />
       <FormSheet
         open={open}
         onOpenChange={setOpen}

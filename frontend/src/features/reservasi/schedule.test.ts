@@ -6,8 +6,10 @@ import {
   findSlot,
   firstBookableDay,
   leadNotice,
+  linkedSlot,
   mergeMonths,
   monthsBetween,
+  nearestDays,
   scheduleNotices,
   slotBookable,
 } from "./schedule";
@@ -79,6 +81,32 @@ describe("jadwal", () => {
 
   it("jam menit lain memakai slot jam yang sama", () => {
     assert.equal(findSlot(schedule(day(DATE)), DATE, "10:45")?.time, "10:00");
+  });
+
+  it("deretan tanggal mulai hari ini dan berhenti di tanggal terakhir", () => {
+    const data = schedule(
+      day("2026-12-12", { state: "PASSED" }),
+      day("2026-12-13"),
+      day("2026-12-14", { state: "CLOSED" }),
+      day("2026-12-15"),
+      day("2027-01-13"),
+    );
+    const dates = (count: number) => nearestDays(data, count).map((item) => item.date);
+    assert.deepEqual(dates(2), ["2026-12-13", "2026-12-14"]);
+    assert.deepEqual(dates(14), ["2026-12-13", "2026-12-14", "2026-12-15"]);
+  });
+
+  it("tautan ke jam yang sudah terisi tetap membuka tanggalnya, tanpa memilih jam", () => {
+    const data = schedule(
+      day(DATE, { slots: [slot("09:00", { state: "FULL" }), slot("10:00")] }),
+      day("2026-12-18", { state: "CLOSED" }),
+    );
+    assert.deepEqual(linkedSlot(data, DATE, "10:00"), { date: DATE, time: "10:00" });
+    assert.deepEqual(linkedSlot(data, DATE, "09:00"), { date: DATE, time: "" });
+    assert.deepEqual(linkedSlot(data, DATE, "aneh"), { date: DATE, time: "" });
+    assert.equal(linkedSlot(data, "2026-12-18", "10:00"), null);
+    assert.equal(linkedSlot(data, "bukan-tanggal", null), null);
+    assert.equal(linkedSlot(data, null, "10:00"), null);
   });
 });
 

@@ -90,7 +90,7 @@ function Dot({ info, selected }: { info?: Days[number]; selected: boolean }) {
       aria-hidden
       className={cn(
         "size-1.5 rounded-full",
-        selected ? "bg-primary-foreground" : info.newCount ? "bg-brand-pink" : "bg-primary",
+        selected ? "bg-primary-foreground" : info.newCount ? "bg-chart-4" : "bg-primary",
       )}
     />
   );
@@ -153,7 +153,7 @@ export function MonthCalendar({
       </table>
       <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
-          <span className="size-1.5 rounded-full bg-brand-pink" aria-hidden />
+          <span className="size-1.5 rounded-full bg-chart-4" aria-hidden />
           Ada reservasi baru
         </span>
         <span className="inline-flex items-center gap-1.5">

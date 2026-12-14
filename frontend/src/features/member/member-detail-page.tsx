@@ -14,7 +14,7 @@ import {
   Ticket,
   Wallet,
 } from "lucide-react";
-import { StatCard } from "@/components/stat-card";
+import { FactCard } from "@/components/metric-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
@@ -76,6 +76,9 @@ export function MemberDetailPage() {
   return <MemberDetail {...state.data} onChanged={() => setVersion((value) => value + 1)} />;
 }
 
+/** Riwayat panjang ditampilkan bertahap. */
+const VISITS_STEP = 10;
+
 function MemberDetail({
   customer,
   history,
@@ -89,6 +92,7 @@ function MemberDetail({
 }) {
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
+  const [shown, setShown] = useState(VISITS_STEP);
   const today = todayJakarta();
   const visits = useMemo(() => groupVisits(history.items), [history.items]);
   const stats = useMemo(() => memberStats(visits), [visits]);
@@ -112,90 +116,95 @@ function MemberDetail({
           <span className="truncate text-foreground">{customer.name}</span>
         </nav>
 
-        <section className="flex flex-col gap-4 rounded-xl border bg-card p-4 shadow-card md:flex-row md:items-center md:p-5">
-          <UserAvatar name={customer.name} size="lg" className="hidden sm:inline-flex" />
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h2 className="text-2xl font-bold tracking-tight">{customer.name}</h2>
-              {isMember(customer) ? (
-                <MembershipBadge customer={customer} today={today} />
-              ) : (
-                <Badge variant="secondary">Pelanggan</Badge>
-              )}
-              {segment.member && (
-                <SegmentBadge
-                  segment={segment.member.segment}
-                  member={segment.member}
-                  lookbackDays={segment.lookbackDays}
-                />
-              )}
-              <BirthdayBadge customer={customer} today={today} />
+        <section className="rounded-2xl border bg-card shadow-card">
+          <div className="flex flex-col gap-4 p-4 md:flex-row md:items-center md:p-6">
+            <UserAvatar name={customer.name} size="lg" className="hidden sm:inline-flex" />
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h2 className="text-2xl font-bold tracking-tight">{customer.name}</h2>
+                {isMember(customer) ? (
+                  <MembershipBadge customer={customer} today={today} />
+                ) : (
+                  <Badge variant="secondary">Pelanggan</Badge>
+                )}
+                {segment.member && (
+                  <SegmentBadge
+                    segment={segment.member.segment}
+                    member={segment.member}
+                    lookbackDays={segment.lookbackDays}
+                  />
+                )}
+                <BirthdayBadge customer={customer} today={today} />
+              </div>
+              <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                <span className="flex items-center gap-1.5 tabular">
+                  <Phone className="size-3.5" aria-hidden />
+                  {formatPhone(customer.phoneNumber)}
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <MapPin className="size-3.5" aria-hidden />
+                  {customer.address || "—"}
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Cake className="size-3.5" aria-hidden />
+                  {customer.birthDate
+                    ? formatBirthday(customer.birthDate, true)
+                    : "Tanggal lahir belum diisi"}
+                </span>
+              </p>
             </div>
-            <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-              <span className="flex items-center gap-1.5 tabular">
-                <Phone className="size-3.5" aria-hidden />
-                {formatPhone(customer.phoneNumber)}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <MapPin className="size-3.5" aria-hidden />
-                {customer.address || "—"}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Cake className="size-3.5" aria-hidden />
-                {customer.birthDate
-                  ? formatBirthday(customer.birthDate, true)
-                  : "Tanggal lahir belum diisi"}
-              </span>
-            </p>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => setEditing(true)}>
+                <Pencil />
+                Edit Data
+              </Button>
+              <Button className="hidden md:flex" onClick={startTransaction}>
+                <ShoppingBag />
+                Buat Transaksi
+              </Button>
+            </div>
           </div>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => setEditing(true)}>
-              <Pencil />
-              Edit Data
-            </Button>
-            <Button className="hidden md:flex" onClick={startTransaction}>
-              <ShoppingBag />
-              Buat Transaksi
-            </Button>
-          </div>
+          <FactCard
+            bare
+            label="Statistik pelanggan"
+            className="border-t"
+            facts={[
+              {
+                label: "Total kunjungan",
+                value: customer.totalVisitCount,
+                icon: CalendarCheck,
+                tone: "green",
+              },
+              {
+                label: "Total belanja",
+                value: formatRupiah(stats.totalSpent),
+                icon: Wallet,
+                tone: "blue",
+              },
+              {
+                label: "Rata-rata per kunjungan",
+                value: formatRupiah(stats.average),
+                icon: ChartColumn,
+                tone: "amber",
+              },
+              {
+                label: "Kunjungan terakhir",
+                value: lastVisitLabel(customer),
+                icon: Clock,
+                tone: "violet",
+              },
+            ]}
+          />
         </section>
 
-        {segment.member && (
-          <SegmentNote member={segment.member} lookbackDays={segment.lookbackDays} />
-        )}
-
-        <section aria-label="Statistik member" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <StatCard
-            label="Total kunjungan"
-            value={customer.totalVisitCount}
-            icon={CalendarCheck}
-            tone="green"
-          />
-          <StatCard
-            label="Total belanja"
-            value={formatRupiah(stats.totalSpent)}
-            title={formatRupiah(stats.totalSpent)}
-            icon={Wallet}
-            tone="blue"
-          />
-          <StatCard
-            label="Rata-rata per kunjungan"
-            value={formatRupiah(stats.average)}
-            title={formatRupiah(stats.average)}
-            icon={ChartColumn}
-            tone="amber"
-          />
-          <StatCard
-            label="Kunjungan terakhir"
-            value={lastVisitLabel(customer)}
-            icon={Clock}
-            tone="violet"
-          />
-        </section>
         {!history.complete && (
           <p className="text-xs text-muted-foreground">
             Statistik dihitung dari {history.items.length} item terbaru dari {history.total}.
           </p>
+        )}
+
+        {segment.member && (
+          <SegmentNote member={segment.member} lookbackDays={segment.lookbackDays} />
         )}
 
         <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
@@ -203,12 +212,15 @@ function MemberDetail({
             aria-labelledby="history-title"
             className="rounded-xl border bg-card shadow-card"
           >
-            <h3 id="history-title" className="border-b px-5 py-3.5 text-base font-semibold">
+            <h3
+              id="history-title"
+              className="border-b px-5 py-4 text-lg leading-tight font-semibold"
+            >
               Riwayat Kunjungan
             </h3>
             {visits.length ? (
               <ol className="divide-y">
-                {visits.map((visit) => {
+                {visits.slice(0, shown).map((visit) => {
                   const { date, time } = saleDateParts(visit.date);
                   return (
                     <li key={visit.transactionId} className="space-y-2 px-5 py-4">
@@ -239,6 +251,16 @@ function MemberDetail({
                     </li>
                   );
                 })}
+                {visits.length > shown && (
+                  <li className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                    <span className="text-sm text-muted-foreground tabular">
+                      {shown} dari {visits.length} kunjungan
+                    </span>
+                    <Button variant="outline" onClick={() => setShown(shown + VISITS_STEP)}>
+                      Tampilkan lagi
+                    </Button>
+                  </li>
+                )}
               </ol>
             ) : (
               <p className="px-5 py-10 text-center text-muted-foreground">
@@ -377,12 +399,7 @@ function DetailSkeleton() {
       className="mx-auto max-w-6xl space-y-5 px-4 py-5 md:px-6"
     >
       <Skeleton className="h-4 w-40" />
-      <Skeleton className="h-24 w-full rounded-xl" />
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {Array.from({ length: 4 }, (_, index) => (
-          <Skeleton key={index} className="h-32 rounded-xl" />
-        ))}
-      </div>
+      <Skeleton className="h-56 w-full rounded-2xl" />
       <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
         <Skeleton className="h-80 rounded-xl" />
         <Skeleton className="h-80 rounded-xl" />

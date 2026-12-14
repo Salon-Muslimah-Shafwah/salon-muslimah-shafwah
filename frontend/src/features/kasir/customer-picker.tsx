@@ -126,7 +126,7 @@ export function CustomerPicker({
             type="button"
             aria-label={value ? `Pelanggan: ${value.name}. Ganti pelanggan` : "Pilih pelanggan"}
             aria-invalid={invalid || undefined}
-            className="flex min-h-14 w-full min-w-0 flex-1 items-center gap-3 rounded-xl border bg-card px-3 py-2 text-left shadow-xs transition-colors duration-150 hover:bg-muted/50 aria-invalid:border-destructive"
+            className="flex min-h-14 w-full min-w-0 flex-1 items-center gap-3 rounded-xl border border-input/60 bg-card px-3 py-2 text-left transition-colors duration-150 hover:border-input aria-invalid:border-destructive"
           >
             {value ? (
               <>

@@ -8,8 +8,10 @@ import { cn } from "@/lib/utils";
 import { NAV_GROUPS, type NavItem } from "./nav";
 
 /**
- * md: rail ikon 88px (label 13px). lg+: sidebar 248px berisi grup menu, terbuka secara
- * default dan bisa diciutkan ke rail (pilihan disimpan per perangkat).
+ * Menyatu dengan latar halaman (tanpa garis), jadi kartu di sebelahnya yang menonjol.
+ * md: rail ikon 88px (label 13px). lg+: sidebar 228px berisi grup menu, terbuka secara
+ * default dan bisa diciutkan ke rail (pilihan disimpan per perangkat). 10 menu harus muat
+ * tanpa digulir di layar 1366×768.
  */
 export function Sidebar({ items }: { items: NavItem[] }) {
   const [collapsed, setCollapsed] = useStoredBoolean("shafwah.sidebar-v3-collapsed", false);
@@ -22,13 +24,13 @@ export function Sidebar({ items }: { items: NavItem[] }) {
   return (
     <aside
       className={cn(
-        "hidden w-[88px] shrink-0 flex-col border-r bg-card md:flex print:hidden",
-        expanded && "lg:w-[248px]",
+        "hidden w-[88px] shrink-0 flex-col md:flex print:hidden",
+        expanded && "lg:w-[228px]",
       )}
     >
       <div
         className={cn(
-          "flex h-16 shrink-0 items-center justify-center border-b",
+          "flex h-16 shrink-0 items-center justify-center",
           expanded && "lg:justify-start lg:px-6",
         )}
       >
@@ -38,7 +40,7 @@ export function Sidebar({ items }: { items: NavItem[] }) {
 
       <nav
         aria-label="Menu utama"
-        className={cn("flex-1 overflow-y-auto px-2 py-4", expanded && "lg:px-4")}
+        className={cn("flex-1 overflow-y-auto px-2 py-3", expanded && "lg:pr-2 lg:pl-3")}
       >
         {groups.map((group, index) => (
           <Fragment key={group.label}>
@@ -47,12 +49,12 @@ export function Sidebar({ items }: { items: NavItem[] }) {
               className={cn(
                 "sr-only",
                 expanded &&
-                  "lg:not-sr-only lg:mt-5 lg:mb-2 lg:block lg:px-3 lg:text-xs lg:font-semibold lg:text-muted-foreground lg:first:mt-0",
+                  "lg:not-sr-only lg:mt-4 lg:mb-1 lg:block lg:px-3 lg:text-xs lg:font-medium lg:text-muted-foreground lg:first:mt-0",
               )}
             >
               {group.label}
             </p>
-            <ul className="space-y-1">
+            <ul className="space-y-0.5">
               {group.items.map(({ to, label, icon: Icon }) => (
                 <li key={to}>
                   <NavLink
@@ -61,17 +63,17 @@ export function Sidebar({ items }: { items: NavItem[] }) {
                       cn(
                         "flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg px-1 text-xs font-medium text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground",
                         expanded &&
-                          "lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-sm",
+                          "lg:min-h-10 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-sm lg:text-foreground",
                         isActive &&
                           "bg-primary-soft text-primary hover:bg-primary-soft hover:text-primary",
                         isActive &&
                           expanded &&
-                          "lg:bg-primary lg:text-primary-foreground lg:shadow-xs lg:hover:bg-primary-hover lg:hover:text-primary-foreground",
+                          "lg:bg-primary lg:font-semibold lg:text-primary-foreground lg:hover:bg-primary-hover lg:hover:text-primary-foreground",
                       )
                     }
                   >
                     <Icon className="size-5" aria-hidden />
-                    <span>{label}</span>
+                    <span className="text-center leading-tight">{label}</span>
                   </NavLink>
                 </li>
               ))}
@@ -80,7 +82,7 @@ export function Sidebar({ items }: { items: NavItem[] }) {
         ))}
       </nav>
 
-      <div className="hidden border-t p-3 lg:block">
+      <div className="hidden p-3 lg:block">
         <Button
           variant="ghost"
           className={cn("w-full text-muted-foreground", expanded && "justify-start")}

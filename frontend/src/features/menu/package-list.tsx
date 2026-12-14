@@ -79,14 +79,10 @@ export function PackageList({
                       </p>
                     )}
                   </div>
-                  {pack.active ? (
-                    <Badge variant="success">Aktif</Badge>
-                  ) : (
-                    <Badge variant="secondary">Nonaktif</Badge>
-                  )}
+                  {!pack.active && <Badge variant="secondary">Nonaktif</Badge>}
                 </div>
                 <div>
-                  <p className="text-xl leading-tight font-bold tracking-tight tabular">
+                  <p className="font-heading text-2xl leading-tight font-bold text-primary tabular">
                     {formatRupiah(pack.price)}
                   </p>
                   <p className="mt-0.5 text-xs text-muted-foreground tabular">
@@ -103,7 +99,7 @@ export function PackageList({
                       {names.slice(0, VISIBLE_ITEMS).map((name) => (
                         <li
                           key={name}
-                          className="max-w-full truncate rounded-md bg-muted px-2 py-1 text-xs"
+                          className="max-w-full truncate rounded-full bg-muted px-2.5 py-1 text-xs"
                         >
                           {name}
                         </li>

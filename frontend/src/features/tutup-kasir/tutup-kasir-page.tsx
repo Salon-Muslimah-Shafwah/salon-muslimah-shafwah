@@ -128,10 +128,9 @@ function StatusChip({ data }: { data: ClosingDay }) {
 function PageSkeleton() {
   return (
     <div className="space-y-4" role="status" aria-label="Memuat tutup kasir">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Skeleton className="h-28" />
-        <Skeleton className="h-28" />
-        <Skeleton className="h-28" />
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <Skeleton className="h-40 rounded-2xl" />
+        <Skeleton className="h-40 rounded-2xl" />
       </div>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,11fr)_minmax(0,9fr)]">
         <Skeleton className="h-72" />

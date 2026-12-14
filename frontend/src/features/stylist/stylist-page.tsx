@@ -1,8 +1,7 @@
 import { useState } from "react";
-import { CircleAlert, Pencil, Plus, Scissors, UserCheck, UserX } from "lucide-react";
+import { CircleAlert, Pencil, Plus, Scissors } from "lucide-react";
 import { toast } from "sonner";
-import { IconBadge, StatCard } from "@/components/stat-card";
-import { Badge } from "@/components/ui/badge";
+import { IconBadge } from "@/components/stat-card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/user-avatar";
@@ -18,11 +17,12 @@ import { DeactivateStylistDialog, StylistDialog } from "./stylist-form";
 function LoadingState() {
   return (
     <div className="space-y-4" role="status" aria-label="Memuat stylist">
-      <div className="grid grid-cols-2 gap-4">
-        <Skeleton className="h-32 rounded-xl" />
-        <Skeleton className="h-32 rounded-xl" />
+      <Skeleton className="h-12 w-60 rounded-xl" />
+      <div className={grid}>
+        {Array.from({ length: 3 }, (_, index) => (
+          <Skeleton key={index} className="h-40 rounded-2xl" />
+        ))}
       </div>
-      <Skeleton className="h-80 rounded-xl" />
     </div>
   );
 }
@@ -60,7 +60,7 @@ export function StylistPage() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-5xl space-y-4 px-4 py-5 pb-28 md:space-y-5 md:px-6 md:pb-8">
+      <div className="mx-auto max-w-7xl space-y-4 px-4 py-5 pb-28 md:space-y-5 md:px-6 md:pb-8">
         {request.state.status === "loading" && <LoadingState />}
 
         {request.state.status === "error" && (
@@ -73,112 +73,71 @@ export function StylistPage() {
 
         {staff && (
           <>
-            <section aria-label="Ringkasan stylist" className="grid grid-cols-2 gap-4">
-              <StatCard
-                label="Stylist aktif"
-                value={active}
-                icon={UserCheck}
-                tone="green"
-                footer="Bisa dipilih di Kasir dan reservasi"
-              />
-              <StatCard
-                label="Nonaktif"
-                value={staff.length - active}
-                icon={UserX}
-                tone="amber"
-                footer="Riwayat komisi dan gaji tetap ada"
-              />
-            </section>
-
-            <section
-              aria-labelledby="stylist-list-title"
-              className="overflow-hidden rounded-xl border bg-card shadow-card"
-            >
-              <div className="flex items-center justify-between gap-3 border-b px-4 py-3.5 md:px-5">
-                <div className="min-w-0">
-                  <h2 id="stylist-list-title" className="text-base font-semibold">
-                    Daftar stylist
-                  </h2>
-                  <p className="text-xs text-muted-foreground tabular">{staff.length} orang</p>
-                </div>
-                <Button onClick={() => setForm({ open: true, item: null })}>
-                  <Plus />
-                  <span className="sm:hidden">Tambah</span>
-                  <span className="hidden sm:inline">Tambah Stylist</span>
-                </Button>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div className="min-w-0 flex-1 basis-64">
+                <h2 className="text-xl leading-tight font-bold">{active} stylist aktif</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Yang aktif bisa dipilih di Kasir dan reservasi.
+                </p>
               </div>
+              <Button onClick={() => setForm({ open: true, item: null })}>
+                <Plus />
+                Tambah Stylist
+              </Button>
+            </div>
 
-              {!staff.length ? (
-                <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-                  <IconBadge icon={Scissors} tone="green" />
-                  <div>
-                    <p className="font-medium">Belum ada stylist</p>
-                    <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-                      Tambahkan minimal satu stylist supaya Kasir bisa mencatat siapa yang
-                      mengerjakan layanan.
-                    </p>
-                  </div>
+            {!staff.length && (
+              <div className="flex flex-col items-center gap-3 rounded-2xl border bg-card px-6 py-12 text-center">
+                <IconBadge icon={Scissors} tone="green" />
+                <div>
+                  <p className="font-medium">Belum ada stylist</p>
+                  <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+                    Tambahkan minimal satu stylist supaya Kasir bisa mencatat siapa yang mengerjakan
+                    layanan.
+                  </p>
                 </div>
-              ) : (
-                <ul className="divide-y">
-                  {staff.map((item) => {
-                    const on = isActive(item);
-                    return (
-                      <li
+              </div>
+            )}
+
+            {active > 0 && (
+              <ul aria-label="Stylist aktif" className={grid}>
+                {staff.filter(isActive).map((item) => (
+                  <StylistCard
+                    key={item.id}
+                    stylist={item}
+                    busy={busyId === item.id}
+                    onEdit={() => setForm({ open: true, item })}
+                    onToggle={() => setPending({ open: true, item })}
+                  />
+                ))}
+              </ul>
+            )}
+
+            {staff.length > active && (
+              <section aria-labelledby="stylist-inactive" className="space-y-3 pt-3">
+                <div>
+                  <h2 id="stylist-inactive" className="text-base font-semibold">
+                    Nonaktif
+                  </h2>
+                  <p className="text-sm text-muted-foreground">
+                    Riwayat komisi dan gajinya tetap tersimpan.
+                  </p>
+                </div>
+                <ul className={grid}>
+                  {staff
+                    .filter((item) => !isActive(item))
+                    .map((item) => (
+                      <StylistCard
                         key={item.id}
-                        className={cn(
-                          "flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 md:px-5",
-                          !on && "bg-muted/30",
-                        )}
-                      >
-                        <UserAvatar name={item.name} className={cn(!on && "opacity-60")} />
-                        <div className="min-w-0 flex-1">
-                          <p
-                            className={cn("truncate font-medium", !on && "text-muted-foreground")}
-                            title={item.name}
-                          >
-                            {item.name}
-                          </p>
-                          <p className="truncate text-xs text-muted-foreground tabular">
-                            {[
-                              item.role,
-                              item.phoneNumber ? maskPhone(item.phoneNumber) : "No. HP belum diisi",
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </p>
-                        </div>
-                        <Badge variant={on ? "success" : "secondary"}>
-                          {on ? "Aktif" : "Nonaktif"}
-                        </Badge>
-                        <div className="flex w-full gap-2 sm:w-auto">
-                          <Button
-                            variant="outline"
-                            className="flex-1 sm:flex-none"
-                            aria-label={`Ubah ${item.name}`}
-                            onClick={() => setForm({ open: true, item })}
-                          >
-                            <Pencil />
-                            Ubah
-                          </Button>
-                          <Button
-                            variant={on ? "ghost" : "outline"}
-                            className={cn("flex-1 sm:w-28 sm:flex-none", on && "text-destructive")}
-                            disabled={busyId === item.id}
-                            aria-label={`${on ? "Nonaktifkan" : "Aktifkan"} ${item.name}`}
-                            onClick={() =>
-                              on ? setPending({ open: true, item }) : void setActive(item, true)
-                            }
-                          >
-                            {on ? "Nonaktifkan" : "Aktifkan"}
-                          </Button>
-                        </div>
-                      </li>
-                    );
-                  })}
+                        stylist={item}
+                        busy={busyId === item.id}
+                        onEdit={() => setForm({ open: true, item })}
+                        onToggle={() => void setActive(item, true)}
+                      />
+                    ))}
                 </ul>
-              )}
-            </section>
+              </section>
+            )}
           </>
         )}
       </div>
@@ -199,5 +158,70 @@ export function StylistPage() {
         onConfirm={() => pending.item && void setActive(pending.item, false)}
       />
     </div>
+  );
+}
+
+const grid = "grid gap-4 sm:grid-cols-2 xl:grid-cols-3";
+
+function StylistCard({
+  stylist,
+  busy,
+  onEdit,
+  onToggle,
+}: {
+  stylist: Staff;
+  busy: boolean;
+  onEdit: () => void;
+  onToggle: () => void;
+}) {
+  const on = isActive(stylist);
+  return (
+    <li
+      className={cn(
+        "flex flex-col gap-4 rounded-2xl border p-5",
+        on ? "bg-card shadow-card" : "border-dashed",
+      )}
+    >
+      <div className="flex items-center gap-4">
+        <UserAvatar name={stylist.name} size="lg" className={cn(!on && "opacity-60")} />
+        <div className="min-w-0 flex-1">
+          <p
+            className={cn(
+              "truncate font-heading text-xl leading-tight font-bold",
+              !on && "text-muted-foreground",
+            )}
+            title={stylist.name}
+          >
+            {stylist.name}
+          </p>
+          {stylist.role && (
+            <p className="mt-0.5 truncate text-sm text-muted-foreground">{stylist.role}</p>
+          )}
+          <p className="truncate text-sm text-muted-foreground tabular">
+            {stylist.phoneNumber ? maskPhone(stylist.phoneNumber) : "No. HP belum diisi"}
+          </p>
+        </div>
+      </div>
+      <div className="mt-auto flex gap-2">
+        <Button
+          variant="outline"
+          className="flex-1"
+          aria-label={`Ubah ${stylist.name}`}
+          onClick={onEdit}
+        >
+          <Pencil />
+          Ubah
+        </Button>
+        <Button
+          variant={on ? "ghost" : "outline"}
+          className={cn("flex-1", on && "text-muted-foreground hover:text-destructive")}
+          disabled={busy}
+          aria-label={`${on ? "Nonaktifkan" : "Aktifkan"} ${stylist.name}`}
+          onClick={onToggle}
+        >
+          {on ? "Nonaktifkan" : "Aktifkan"}
+        </Button>
+      </div>
+    </li>
   );
 }

@@ -12,7 +12,7 @@ const TONE_CLASS: Record<Tone, string> = {
   pink: "bg-tone-pink-soft text-tone-pink",
 };
 
-/** Ikon dalam lingkaran berwarna lembut (tone). */
+/** Ikon dalam kotak membulat berwarna lembut (tone). */
 export function IconBadge({
   icon: Icon,
   tone,
@@ -26,7 +26,7 @@ export function IconBadge({
     <span
       aria-hidden
       className={cn(
-        "inline-flex size-10 shrink-0 items-center justify-center rounded-full",
+        "inline-flex size-10 shrink-0 items-center justify-center rounded-xl",
         TONE_CLASS[tone],
         className,
       )}
@@ -67,7 +67,7 @@ export function StatCard({
         <IconBadge icon={icon} tone={tone} />
       </div>
       <span
-        className="-mt-2 truncate text-2xl leading-tight font-bold tracking-tight tabular md:text-[1.75rem]"
+        className="-mt-2 truncate font-heading text-2xl leading-tight font-bold tabular md:text-[1.875rem]"
         title={title}
       >
         {value}

@@ -16,6 +16,23 @@ export function BrandMark({ className }: { className?: string }) {
   );
 }
 
+/**
+ * Siluet daun besar sebagai hiasan panel, dipotong tepi induknya (induk perlu `relative` dan
+ * `overflow-hidden`). Warna dan posisinya lewat className.
+ */
+export function LeafShape({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={cn("pointer-events-none absolute print:hidden", className)}
+      fill="currentColor"
+      aria-hidden
+    >
+      <path d={LEAF_PATH} fillRule="evenodd" />
+    </svg>
+  );
+}
+
 /** Logo teks: daun + "Shafwah" (Fraunces) dengan "Salon Muslimah" di bawahnya. */
 export function Wordmark({
   className,
@@ -23,7 +40,7 @@ export function Wordmark({
   size = "md",
 }: {
   className?: string;
-  /** Untuk pita hijau di halaman login. */
+  /** Di atas panel hijau. */
   inverse?: boolean;
   size?: "md" | "lg";
 }) {

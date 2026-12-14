@@ -73,6 +73,22 @@ export function leadNotice(schedule: Schedule, date: string) {
     : null;
 }
 
+/** Sejumlah tanggal terdekat mulai hari ini, untuk deretan tanggal di formulir publik. */
+export function nearestDays(schedule: Schedule, count: number) {
+  return [...schedule.days.values()]
+    .filter((day) => day.date >= schedule.today && day.date <= schedule.lastDate)
+    .slice(0, count);
+}
+
+/**
+ * Tanggal dan jam dari tautan (`?tanggal=…&jam=…`, misalnya kartu jam kosong di beranda). Yang sudah
+ * terisi atau tidak dikenal diabaikan, jadi tautan lama tetap membuka formulir biasa.
+ */
+export function linkedSlot(schedule: Schedule, date: string | null, time: string | null) {
+  if (!date || !dayBookable(schedule.days.get(date))) return null;
+  return { date, time: time && slotBookable(findSlot(schedule, date, time)) ? slotHour(time) : "" };
+}
+
 export function firstBookableDay(schedule: Schedule) {
   return [...schedule.days.values()].find(dayBookable)?.date ?? "";
 }

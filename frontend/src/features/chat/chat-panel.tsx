@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { CalendarCheck, LoaderCircle, SendHorizontal, Sparkles } from "lucide-react";
+import { CalendarCheck, LoaderCircle, MessageCircle, SendHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -108,7 +108,7 @@ export function ChatPanel({
       >
         <SheetHeader className="border-b px-5 py-4">
           <SheetTitle className="flex items-center gap-2 text-lg">
-            <Sparkles className="size-5 text-tone-violet" aria-hidden />
+            <MessageCircle className="size-5 text-primary" aria-hidden />
             Tanya Shafwah
           </SheetTitle>
           <SheetDescription>{description}</SheetDescription>
