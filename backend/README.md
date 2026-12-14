@@ -2,7 +2,7 @@
 
 API Express berada pada `/api/v1`. Instalasi, migrasi dan pembuatan **satu admin** dijelaskan di [README root](../README.md). Swagger tersedia di `/docs/`, spesifikasi di `/openapi.json` dan [docs/openapi.json](docs/openapi.json).
 
-`routes.ts → services/ → Prisma/PostgreSQL`. Input divalidasi Zod di `src/lib/validation.ts`. Login hanya membaca `admin`; `staff` dan `customer` tidak memiliki kredensial. Password bcrypt, token sesi acak disimpan sebagai SHA-256 di `pos_session`, dan akses sesi diperiksa ulang setiap request. Tidak ada endpoint pendaftaran akun. Perubahan password mencabut seluruh sesi.
+`routes.ts → services/ → Prisma/PostgreSQL`. Input divalidasi Zod di `src/lib/validation.ts`. Login hanya membaca `admin`; `staff` dan `customer` tidak memiliki kredensial. Password bcrypt, token sesi acak disimpan sebagai SHA-256 di `pos_session`, dan akses sesi diperiksa ulang setiap request. Tidak ada endpoint pendaftaran akun. Perubahan password mencabut seluruh sesi. `PATCH /me` mewajibkan `currentPassword` bila `username` atau `password` diubah; salah → 422 (sesi tetap berlaku), maksimal 10 percobaan per 15 menit.
 
 | Endpoint                                                       | Fungsi                                                          |
 | -------------------------------------------------------------- | --------------------------------------------------------------- |

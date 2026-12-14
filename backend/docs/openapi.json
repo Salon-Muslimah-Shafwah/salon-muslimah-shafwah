@@ -74,6 +74,11 @@
                 "type": "null"
               }
             ]
+          },
+          "currentPassword": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 72
           }
         },
         "additionalProperties": false
@@ -3567,6 +3572,7 @@
       },
       "patch": {
         "summary": "Ubah admin; perubahan password mencabut seluruh sesi",
+        "description": "currentPassword wajib bila username atau password diubah. Salah: 422, sesi tetap berlaku. Maksimal 10 percobaan per 15 menit.",
         "requestBody": {
           "required": true,
           "content": {

@@ -50,7 +50,11 @@ test("API operasional menggunakan tabel PDF dan satu admin", async (t) => {
       username: "admin-test",
       password: await hashPassword(password),
     },
-    update: { username: "admin-test", password: await hashPassword(password) },
+    update: {
+      name: "Admin Uji",
+      username: "admin-test",
+      password: await hashPassword(password),
+    },
   });
   await t.test("database membatasi satu admin dan login memakai bcrypt/username", async () => {
     await assert.rejects(() =>
@@ -1298,7 +1302,23 @@ test("API operasional menggunakan tabel PDF dan satu admin", async (t) => {
   await t.test(
     "penggantian password mencabut sesi admin lama dan logout mencabut sesi baru",
     async () => {
-      await saved("/me", { password: "password-admin-berubah" }, "PATCH");
+      for (const body of [
+        { password: "password-admin-berubah" },
+        { username: "admin-lain" },
+        { password: "password-admin-berubah", currentPassword: "salah" },
+        { username: "admin-lain", currentPassword: "salah" },
+      ])
+        assert.equal((await request("/me", "PATCH", body)).status, 422, JSON.stringify(body));
+      // Gagal mengganti tidak memutus sesi, dan nama boleh diubah tanpa kata sandi.
+      assert.equal((await saved("/me", { name: "Admin Baru" }, "PATCH")).name, "Admin Baru");
+      const unchanged = await (await request("/me")).json();
+      assert.equal(unchanged.username, "admin-test");
+
+      await saved(
+        "/me",
+        { password: "password-admin-berubah", currentPassword: password },
+        "PATCH",
+      );
       assert.equal((await request("/me")).status, 401);
       const login = await request("/auth/login", "POST", {
         username: "admin-test",

@@ -5,7 +5,8 @@ import type { Admin } from "@/types/api";
 
 type SessionState =
   | { status: "loading" }
-  | { status: "anonymous" }
+  /** `notice`: alasan keluar yang ditampilkan di halaman masuk. */
+  | { status: "anonymous"; notice?: string }
   | { status: "error"; message: string }
   | { status: "authenticated"; admin: Admin };
 
@@ -13,6 +14,10 @@ interface SessionValue {
   state: SessionState;
   login: (username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  /** Akun berubah tanpa memutus sesi (ganti nama atau nama pengguna). */
+  updateAdmin: (admin: Admin) => void;
+  /** Sesi sudah dicabut server: kembali ke halaman masuk dengan penjelasan. */
+  endSession: (notice: string) => void;
   reload: () => void;
 }
 
@@ -62,6 +67,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setState({ status: "anonymous" });
       }
     },
+    updateAdmin: (admin) => setState({ status: "authenticated", admin }),
+    endSession: (notice) => setState({ status: "anonymous", notice }),
     reload: () => {
       setState({ status: "loading" });
       setAttempt((value) => value + 1);

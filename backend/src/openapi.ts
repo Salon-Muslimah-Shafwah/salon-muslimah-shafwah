@@ -137,7 +137,7 @@ const paged = (row: z.ZodType) =>
   });
 const inputs = {
   LoginInput: v.loginSchema,
-  AdminInput: v.adminSchema.partial(),
+  AdminInput: v.accountUpdateSchema,
   CustomerInput: v.customerCreateSchema,
   CustomerPatch: v.customerSchema.partial(),
   MembershipRenewInput: v.membershipRenewSchema,
@@ -281,6 +281,8 @@ export const openapi = {
       get: op("Profil admin tanpa password", ref("Admin")),
       patch: op("Ubah admin; perubahan password mencabut seluruh sesi", ref("Admin"), {
         input: "AdminInput",
+        description:
+          "currentPassword wajib bila username atau password diubah. Salah: 422, sesi tetap berlaku. Maksimal 10 percobaan per 15 menit.",
       }),
     },
     "/api/v1/categories": {
