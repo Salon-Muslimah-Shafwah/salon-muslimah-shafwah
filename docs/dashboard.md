@@ -1,5 +1,7 @@
 # Dashboard operasional Shafwah
 
+> **Arsip.** Ini rancangan dashboard versi awal (Next.js), disimpan sebagai riwayat. Aplikasi sekarang memakai React + Vite; lihat [README utama](../README.md) dan [README frontend](../frontend/README.md).
+
 ## Referensi
 
 - [Salon Management System Dashboard Skins, MindInventory](https://dribbble.com/shots/18671960-Salon-Management-System-Dashboard-Skins): gambar diperiksa langsung. Referensi untuk pemisahan navigasi, analisis, dan agenda; warna dan komposisi Shafwah disusun sendiri.
