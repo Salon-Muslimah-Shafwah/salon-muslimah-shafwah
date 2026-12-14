@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import { CircleAlert, FolderTree, Package, Percent, Plus, Scissors } from "lucide-react";
+import { CircleAlert, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { StatCard } from "@/components/stat-card";
+
 import { Button } from "@/components/ui/button";
 import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,11 +27,6 @@ type Pending = { kind: "menu"; item: Treatment } | { kind: "paket"; item: Treatm
 function LoadingState() {
   return (
     <div className="space-y-4" role="status" aria-label="Memuat katalog">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-32 rounded-xl" />
-        ))}
-      </div>
       <Skeleton className="h-12 rounded-xl" />
       <Skeleton className="h-96 rounded-xl" />
     </div>
@@ -117,46 +112,12 @@ export function MenuPage() {
 
         {data && (
           <>
-            <section
-              aria-label="Ringkasan katalog"
-              className="grid grid-cols-2 gap-4 lg:grid-cols-4"
-            >
-              <StatCard
-                label="Menu aktif"
-                value={activeMenus.length}
-                icon={Scissors}
-                tone="green"
-                footer={`${treatments.length - activeMenus.length} nonaktif`}
-              />
-              <StatCard
-                label="Paket aktif"
-                value={activePackages}
-                icon={Package}
-                tone="violet"
-                footer="Komisi 10% per paket"
-              />
-              <StatCard
-                label="Kategori"
-                value={categories.length}
-                icon={FolderTree}
-                tone="blue"
-                footer="Pengelompokan di Kasir"
-              />
-              <StatCard
-                label="Komisi belum diisi"
-                value={unrated}
-                icon={Percent}
-                tone="amber"
-                footer={unrated ? "Menu aktif, komisi Rp 0" : "Semua menu aktif bertarif"}
-              />
-            </section>
-
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className={segmentedGroup} role="group" aria-label="Jenis katalog">
                 {(
                   [
-                    ["menu", "Menu satuan", treatments.length],
-                    ["paket", "Paket", packages.length],
+                    ["menu", "Menu satuan", activeMenus.length],
+                    ["paket", "Paket", activePackages],
                   ] as const
                 ).map(([value, text, count]) => (
                   <button
@@ -185,6 +146,16 @@ export function MenuPage() {
                 </span>
               </Button>
             </div>
+
+            {unrated > 0 && (
+              <p
+                role="status"
+                className="flex items-start gap-2 rounded-xl bg-tone-amber-soft px-4 py-3 text-sm text-warning"
+              >
+                <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                {unrated} menu aktif belum punya tarif komisi, jadi komisinya tercatat Rp 0.
+              </p>
+            )}
 
             {tab === "menu" ? (
               <ServiceList

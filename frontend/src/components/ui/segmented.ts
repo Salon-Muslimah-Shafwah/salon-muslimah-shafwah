@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
  * pilihan yang saling menggantikan. Tinggi 44px di HP/tablet, 32px (wadah 40px) mulai lg.
  */
 export const segmentedGroup =
-  "flex max-w-full gap-0.5 overflow-x-auto rounded-full bg-muted p-1 scrollbar-none";
+  "flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-full bg-muted p-1 scrollbar-none";
 
 export function segmentedItem(selected: boolean, className?: string) {
   return cn(

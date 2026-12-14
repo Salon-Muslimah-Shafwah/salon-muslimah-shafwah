@@ -17,7 +17,7 @@ function Trend({
   current: number;
   previous: number;
   label: string;
-  /** Di atas panel hijau: satu warna, arahnya dibaca dari ikon. */
+  /** Di atas panel hijau: satu warna, arahnya dibaca dari ikon. Di cetakan panelnya putih, jadi warna biasa. */
   inverse?: boolean;
 }) {
   const change = percentChange(current, previous);
@@ -30,13 +30,12 @@ function Trend({
       <span
         className={cn(
           "inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold tabular",
-          inverse
-            ? "bg-card text-primary"
-            : flat
-              ? "bg-muted text-muted-foreground"
-              : up
-                ? "bg-success/10 text-success"
-                : "bg-danger/10 text-danger",
+          flat
+            ? "bg-muted text-muted-foreground"
+            : up
+              ? "bg-success/10 text-success"
+              : "bg-danger/10 text-danger",
+          inverse && "not-print:bg-card not-print:text-primary",
         )}
       >
         {!flat && <Icon className="size-3.5" aria-hidden />}

@@ -13,7 +13,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { IconBadge, StatCard } from "@/components/stat-card";
+import { FactCard } from "@/components/metric-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -178,104 +178,98 @@ export function MemberListPage() {
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 pb-8 md:px-6">
-        <section aria-label="Ringkasan pelanggan" className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-          <StatCard
-            label="Total pelanggan"
-            value={summary.state.status === "success" ? summary.state.data.customers : "—"}
-            icon={Users}
-            tone="green"
-            footer={
-              summary.state.status === "success" ? (
-                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="tabular">{summary.state.data.members} member aktif</span>
-                  {summary.state.data.expiring > 0 ? (
+        <FactCard
+          label="Ringkasan pelanggan"
+          facts={[
+            {
+              label: "Total pelanggan",
+              value: summary.state.status === "success" ? summary.state.data.customers : "—",
+              icon: Users,
+              tone: "green",
+              note:
+                summary.state.status === "success" ? (
+                  <>
                     <button
                       type="button"
-                      className="font-semibold text-warning underline-offset-4 hover:underline"
-                      onClick={() => chooseFilter("expiring")}
-                    >
-                      {summary.state.data.expiring} segera berakhir
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="font-semibold text-primary underline-offset-4 hover:underline"
+                      className={noteLink}
                       onClick={() => chooseFilter("member")}
                     >
-                      Lihat member
+                      {summary.state.data.members} member aktif
                     </button>
-                  )}
-                </span>
-              ) : (
-                "Tanpa Pelanggan Umum"
-              )
-            }
-          />
-          <StatCard
-            label="Ulang tahun 7 hari"
-            value={summary.state.status === "success" ? summary.state.data.birthdays : "—"}
-            icon={Cake}
-            tone="pink"
-            footer="Termasuk hari ini"
-          />
-          <StatCard
-            className="col-span-2 lg:col-span-1"
-            label="Perlu disapa"
-            value={
-              segmentData
+                    {summary.state.data.expiring > 0 && (
+                      <>
+                        {" · "}
+                        <button
+                          type="button"
+                          className={cn(noteLink, "text-warning")}
+                          onClick={() => chooseFilter("expiring")}
+                        >
+                          {summary.state.data.expiring} segera berakhir
+                        </button>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  "Tanpa Pelanggan Umum"
+                ),
+              action: (
+                <Button variant="outline" onClick={() => setSettingsOpen(true)}>
+                  <CalendarClock />
+                  Aturan member
+                </Button>
+              ),
+            },
+            {
+              label: "Ulang tahun 7 hari",
+              value: summary.state.status === "success" ? summary.state.data.birthdays : "—",
+              icon: Cake,
+              tone: "pink",
+              note: "Termasuk hari ini",
+              action: (
+                <Button variant="outline" onClick={() => setTemplateOpen(true)}>
+                  <Gift />
+                  Atur voucher
+                </Button>
+              ),
+            },
+            {
+              label: "Perlu disapa",
+              value: segmentData
                 ? NEEDS_GREETING.reduce((sum, s) => sum + segmentData.summary.counts[s], 0)
-                : "—"
-            }
-            icon={MessageCircleHeart}
-            tone="amber"
-            footer={
-              segmentData ? (
-                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="tabular">
-                    At Risk {segmentData.summary.counts["At Risk"]} · Potensial{" "}
-                    {segmentData.summary.counts.Potensial}
-                  </span>
-                  <button
-                    type="button"
-                    className="font-semibold text-primary underline-offset-4 hover:underline"
-                    onClick={() => chooseFilter("greet")}
-                  >
-                    Lihat daftar
-                  </button>
-                </span>
-              ) : segments.state.status === "error" ? (
-                "Segmen gagal dimuat"
-              ) : (
-                "Memuat segmen…"
-              )
-            }
-          />
-          <div className="col-span-2 flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-card sm:flex-row sm:items-center md:p-5 lg:col-span-3">
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <IconBadge icon={Gift} tone="pink" />
-              <div className="min-w-0">
-                <p className="font-semibold">Member &amp; voucher ulang tahun</p>
-                <p className="hidden text-sm text-muted-foreground sm:block">
-                  Masa berlaku member, dan diskon yang berlaku mulai hari ulang tahunnya.
-                </p>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2 sm:flex">
-              <Button variant="outline" onClick={() => setSettingsOpen(true)}>
-                <CalendarClock />
-                Aturan member
-              </Button>
-              <Button variant="outline" onClick={() => setTemplateOpen(true)}>
-                <Gift />
-                Atur voucher
-              </Button>
-            </div>
-          </div>
-        </section>
+                : "—",
+              icon: MessageCircleHeart,
+              tone: "amber",
+              note: segmentData
+                ? `At Risk ${segmentData.summary.counts["At Risk"]} · Potensial ${segmentData.summary.counts.Potensial}`
+                : segments.state.status === "error"
+                  ? "Segmen gagal dimuat"
+                  : "Memuat segmen…",
+              action: (
+                <Button
+                  variant="outline"
+                  disabled={!segmentData}
+                  onClick={() => chooseFilter("greet")}
+                >
+                  Lihat daftar
+                </Button>
+              ),
+            },
+          ]}
+        />
+        <div className="grid grid-cols-2 gap-2 sm:hidden">
+          <Button variant="outline" onClick={() => setSettingsOpen(true)}>
+            <CalendarClock />
+            Aturan member
+          </Button>
+          <Button variant="outline" onClick={() => setTemplateOpen(true)}>
+            <Gift />
+            Atur voucher
+          </Button>
+        </div>
 
         <section
           aria-labelledby="member-list-title"
-          className="overflow-hidden rounded-xl border bg-card shadow-card"
+          className="overflow-hidden rounded-2xl border bg-card shadow-card"
         >
           <div className="flex flex-col gap-3 border-b px-4 py-3.5 md:px-5 lg:flex-row lg:flex-wrap lg:items-center">
             <div className="flex items-center justify-between gap-3 lg:mr-auto lg:min-w-0 lg:flex-1">
@@ -371,49 +365,51 @@ export function MemberListPage() {
                   </button>
                 ))}
               </div>
-              <Select
-                value={isMemberFilter(filter) ? filter : ""}
-                onValueChange={(value) => chooseFilter(value as MemberFilter)}
-              >
-                <SelectTrigger
-                  aria-label="Saring status member"
-                  className="h-11 w-full bg-card data-placeholder:text-muted-foreground sm:w-48 lg:h-10"
+              <div className="grid grid-cols-2 gap-3 sm:flex">
+                <Select
+                  value={isMemberFilter(filter) ? filter : ""}
+                  onValueChange={(value) => chooseFilter(value as MemberFilter)}
                 >
-                  <SelectValue placeholder="Status member" />
-                </SelectTrigger>
-                <SelectContent position="popper">
-                  {(Object.keys(MEMBER_FILTERS) as MemberFilter[]).map((value) => (
-                    <SelectItem key={value} value={value} className="min-h-10">
-                      {MEMBER_FILTERS[value].label}
-                      {summary.state.status === "success" &&
-                        ` (${
-                          value === "member"
-                            ? summary.state.data.members
-                            : summary.state.data[value]
-                        })`}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select
-                value={SEGMENT_ORDER.includes(filter as MemberSegment) ? filter : ""}
-                onValueChange={(value) => chooseFilter(value as MemberSegment)}
-                disabled={!segmentData}
-              >
-                <SelectTrigger
-                  aria-label="Saring per segmen"
-                  className="h-11 w-full bg-card data-placeholder:text-muted-foreground sm:w-44 lg:h-10"
+                  <SelectTrigger
+                    aria-label="Saring status member"
+                    className="w-full bg-card data-placeholder:text-muted-foreground sm:w-48"
+                  >
+                    <SelectValue placeholder="Status member" />
+                  </SelectTrigger>
+                  <SelectContent position="popper">
+                    {(Object.keys(MEMBER_FILTERS) as MemberFilter[]).map((value) => (
+                      <SelectItem key={value} value={value} className="min-h-10">
+                        {MEMBER_FILTERS[value].label}
+                        {summary.state.status === "success" &&
+                          ` (${
+                            value === "member"
+                              ? summary.state.data.members
+                              : summary.state.data[value]
+                          })`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select
+                  value={SEGMENT_ORDER.includes(filter as MemberSegment) ? filter : ""}
+                  onValueChange={(value) => chooseFilter(value as MemberSegment)}
+                  disabled={!segmentData}
                 >
-                  <SelectValue placeholder="Segmen" />
-                </SelectTrigger>
-                <SelectContent position="popper">
-                  {SEGMENT_ORDER.map((segment) => (
-                    <SelectItem key={segment} value={segment} className="min-h-10">
-                      {segment} ({segmentData?.summary.counts[segment] ?? 0})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                  <SelectTrigger
+                    aria-label="Saring per segmen"
+                    className="w-full bg-card data-placeholder:text-muted-foreground sm:w-44"
+                  >
+                    <SelectValue placeholder="Segmen" />
+                  </SelectTrigger>
+                  <SelectContent position="popper">
+                    {SEGMENT_ORDER.map((segment) => (
+                      <SelectItem key={segment} value={segment} className="min-h-10">
+                        {segment} ({segmentData?.summary.counts[segment] ?? 0})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
             <Button className="hidden lg:inline-flex" onClick={() => setFormOpen(true)}>
               <Plus />
@@ -487,29 +483,33 @@ export function MemberListPage() {
                 <table className="w-full text-sm">
                   <thead className="border-b bg-muted/60 text-left text-xs text-muted-foreground">
                     <tr>
-                      <th className="px-4 py-3 font-medium">Nama</th>
-                      <th className={cn("px-4 py-3 font-medium", largeOnly)}>No. HP</th>
+                      <th className="px-3 py-3 xl:px-4 font-medium">Nama</th>
+                      <th className={cn("px-3 py-3 xl:px-4 font-medium", largeOnly)}>No. HP</th>
                       <th
-                        className={cn("px-4 py-3 font-medium", wideOnly)}
+                        className={cn("px-3 py-3 xl:px-4 font-medium", wideOnly)}
                         title="Segmen RFM dari kunjungan 180 hari terakhir"
                       >
                         Segmen
                       </th>
                       {!reminderView && (
                         <>
-                          <th className="hidden px-4 py-3 font-medium lg:table-cell">Alamat</th>
-                          <th className="px-4 py-3 font-medium">Ulang Tahun</th>
+                          <th className="hidden px-3 py-3 xl:px-4 font-medium lg:table-cell">
+                            Alamat
+                          </th>
+                          <th className="px-3 py-3 xl:px-4 font-medium">Ulang Tahun</th>
                         </>
                       )}
                       <th
-                        className={cn("px-4 py-3 text-right font-medium", wideOnly)}
+                        className={cn("px-3 py-3 xl:px-4 text-right font-medium", wideOnly)}
                         title="Jumlah transaksi tercatat sepanjang waktu"
                       >
                         Kunjungan
                       </th>
-                      <th className={cn("px-4 py-3 font-medium", wideOnly)}>Terakhir Datang</th>
+                      <th className={cn("px-3 py-3 xl:px-4 font-medium", wideOnly)}>
+                        Terakhir Datang
+                      </th>
                       {reminderView && (
-                        <th className="px-4 py-3 text-right font-medium">Berakhir</th>
+                        <th className="px-3 py-3 xl:px-4 text-right font-medium">Berakhir</th>
                       )}
                     </tr>
                   </thead>
@@ -520,23 +520,30 @@ export function MemberListPage() {
                         className="group cursor-pointer transition-colors duration-150 hover:bg-muted/50"
                         onClick={() => navigate(`/member/${customer.id}`)}
                       >
-                        <td className="px-4 py-3">
+                        <td className="px-3 py-3 xl:px-4">
                           <span className="flex items-center gap-3">
                             <UserAvatar name={customer.name} size="sm" />
-                            <Link
-                              to={`/member/${customer.id}`}
-                              onClick={(event) => event.stopPropagation()}
-                              className="font-semibold underline-offset-4 decoration-foreground/30 group-hover:underline"
-                            >
-                              {customer.name}
-                            </Link>
-                            <MembershipBadge customer={customer} today={today} />
+                            <span className="flex flex-col items-start gap-1">
+                              <Link
+                                to={`/member/${customer.id}`}
+                                onClick={(event) => event.stopPropagation()}
+                                className="font-semibold underline-offset-4 decoration-foreground/30 group-hover:underline"
+                              >
+                                {customer.name}
+                              </Link>
+                              <MembershipBadge customer={customer} today={today} />
+                            </span>
                           </span>
                         </td>
-                        <td className={cn("px-4 py-3 tabular text-muted-foreground", largeOnly)}>
+                        <td
+                          className={cn(
+                            "px-3 py-3 xl:px-4 tabular text-muted-foreground",
+                            largeOnly,
+                          )}
+                        >
                           {maskPhone(customer.phoneNumber)}
                         </td>
-                        <td className={cn("px-4 py-3", wideOnly)}>
+                        <td className={cn("px-3 py-3 xl:px-4", wideOnly)}>
                           {segmentOf.get(customer.id) ? (
                             <SegmentBadge
                               segment={segmentOf.get(customer.id)!.segment}
@@ -556,10 +563,10 @@ export function MemberListPage() {
                         </td>
                         {!reminderView && (
                           <>
-                            <td className="hidden max-w-56 truncate px-4 py-3 text-muted-foreground lg:table-cell">
+                            <td className="hidden max-w-56 truncate px-3 py-3 xl:px-4 text-muted-foreground lg:table-cell">
                               {customer.address || "—"}
                             </td>
-                            <td className="px-4 py-3">
+                            <td className="px-3 py-3 xl:px-4">
                               <span className="flex flex-wrap items-center gap-2">
                                 {customer.birthDate ? formatBirthday(customer.birthDate) : "—"}
                                 <BirthdayBadge customer={customer} today={today} />
@@ -567,10 +574,10 @@ export function MemberListPage() {
                             </td>
                           </>
                         )}
-                        <td className={cn("px-4 py-3 text-right tabular", wideOnly)}>
+                        <td className={cn("px-3 py-3 xl:px-4 text-right tabular", wideOnly)}>
                           {customer.totalVisitCount}
                         </td>
-                        <td className={cn("px-4 py-3 text-muted-foreground", wideOnly)}>
+                        <td className={cn("px-3 py-3 xl:px-4 text-muted-foreground", wideOnly)}>
                           {lastVisitLabel(customer)}
                         </td>
                         {reminderView && (
@@ -689,6 +696,10 @@ export function MemberListPage() {
     </div>
   );
 }
+
+/** Tautan kecil di dalam keterangan; daerah sentuhnya diperluas tanpa menggeser baris. */
+const noteLink =
+  "relative font-semibold text-primary underline-offset-4 after:absolute after:-inset-x-1 after:-inset-y-3 hover:underline";
 
 function ListSkeleton() {
   return (

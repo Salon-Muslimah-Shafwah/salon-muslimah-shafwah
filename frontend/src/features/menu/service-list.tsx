@@ -130,9 +130,14 @@ export function ServiceList({
       >
         <div className="flex items-center justify-between gap-2 border-b py-2.5 pr-2 pl-4">
           <h3 className="text-sm font-semibold">Kategori</h3>
-          <Button variant="ghost" size="sm" onClick={onAddCategory}>
+          <Button
+            variant="ghost"
+            className="px-3"
+            aria-label="Tambah kategori"
+            onClick={onAddCategory}
+          >
             <FolderPlus />
-            Kategori
+            Tambah
           </Button>
         </div>
         <ul className="space-y-0.5 p-2">
@@ -244,7 +249,6 @@ export function ServiceList({
                   <th className="hidden px-4 py-3 font-medium lg:table-cell">Jenis harga</th>
                   <th className="px-4 py-3 font-medium">Harga</th>
                   <th className="px-4 py-3 font-medium">Komisi</th>
-                  <th className="hidden px-4 py-3 font-medium lg:table-cell">Status</th>
                   <th className="px-4 py-3 text-right font-medium md:pr-5">
                     <span className="sr-only">Aksi</span>
                   </th>
@@ -271,11 +275,7 @@ export function ServiceList({
                           <span className="lg:hidden">
                             {treatment.priceType ? PRICE_TYPE_LABEL[treatment.priceType] : "—"}
                           </span>
-                          {!treatment.active && (
-                            <Badge variant="secondary" className="lg:hidden">
-                              Nonaktif
-                            </Badge>
-                          )}
+                          {!treatment.active && <Badge variant="secondary">Nonaktif</Badge>}
                         </span>
                       </td>
                       <td className="hidden px-4 py-3 text-muted-foreground lg:table-cell">
@@ -291,13 +291,6 @@ export function ServiceList({
                       </td>
                       <td className="px-4 py-3">
                         <CommissionCell value={treatment.staffCommissionValue} />
-                      </td>
-                      <td className="hidden px-4 py-3 lg:table-cell">
-                        {treatment.active ? (
-                          <Badge variant="success">Aktif</Badge>
-                        ) : (
-                          <Badge variant="secondary">Nonaktif</Badge>
-                        )}
                       </td>
                       <td className="px-4 py-2 md:pr-5">
                         <span className="flex justify-end gap-1.5">

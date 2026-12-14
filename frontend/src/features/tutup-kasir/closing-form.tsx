@@ -308,9 +308,9 @@ export function ClosingForm({
               )}
             </div>
 
-            <div className="flex items-end justify-between gap-3 border-t pt-4">
-              <span className="text-sm text-muted-foreground">Modal awal + tunai − kas keluar</span>
-              <span className="text-2xl font-bold tracking-tight tabular md:text-3xl">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-primary-soft px-4 py-3.5">
+              <span className="text-sm">Modal awal + tunai − kas keluar</span>
+              <span className="font-heading text-2xl leading-tight font-bold text-primary tabular md:text-[1.75rem]">
                 {expected === null ? "–" : formatRupiah(expected)}
               </span>
             </div>

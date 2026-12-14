@@ -62,8 +62,8 @@ export function SegmentAdvice({ segments }: { segments: MemberSegment[] }) {
         ))}
       </ul>
       <p className="text-xs text-muted-foreground">
-        Segmen dihitung relatif terhadap member lain (analisis RFM SCRUM-24), jadi bisa berubah
-        walau member tidak bertransaksi.
+        Segmen dihitung relatif terhadap member lain, jadi bisa berubah walau member tidak
+        bertransaksi.
       </p>
     </div>
   );

@@ -21,6 +21,7 @@ import { loadWhatsapp } from "@/features/whatsapp/api";
 import { automaticNotice, canSend, inQueue } from "@/features/whatsapp/whatsapp";
 import { useRequest } from "@/hooks/use-request";
 import { errorMessage } from "@/lib/errors";
+import { cn } from "@/lib/utils";
 import type {
   Appointment,
   AppointmentClosure,
@@ -581,7 +582,8 @@ function DayList({
 
 /** Jumlah reservasi per stylist pada tanggal ini (tanpa yang dibatalkan). */
 function StaffLoad({ data }: { data: AppointmentDay }) {
-  const max = Math.max(1, ...data.perStaff.map((row) => row.count));
+  // Satu ruas = satu reservasi; minimal empat ruas supaya satu janji tidak tampak penuh.
+  const cells = Math.max(4, ...data.perStaff.map((row) => row.count));
   return (
     <section
       aria-labelledby="staff-load-title"
@@ -601,11 +603,16 @@ function StaffLoad({ data }: { data: AppointmentDay }) {
                 </span>
                 <span className="tabular">{row.count} reservasi</span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
-                <div
-                  className="h-full rounded-full bg-primary"
-                  style={{ width: `${(row.count / max) * 100}%` }}
-                />
+              <div className="flex gap-1" aria-hidden>
+                {Array.from({ length: cells }, (_, index) => (
+                  <span
+                    key={index}
+                    className={cn(
+                      "h-2 flex-1 rounded-full",
+                      index < row.count ? "bg-primary" : "bg-muted",
+                    )}
+                  />
+                ))}
               </div>
             </li>
           ))}

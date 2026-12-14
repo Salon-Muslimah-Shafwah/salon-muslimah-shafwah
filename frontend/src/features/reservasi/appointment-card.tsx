@@ -37,8 +37,9 @@ function WhatsappButton({ appointment }: { appointment: Appointment }) {
     <Button variant="outline" asChild>
       <a href={whatsappLink(appointment)} target="_blank" rel="noopener noreferrer">
         <MessageCircle />
-        <span className="sm:hidden">WhatsApp</span>
-        <span className="hidden sm:inline">Hubungi via WhatsApp</span>
+        <span>
+          <span className="sr-only">Hubungi via </span>WhatsApp
+        </span>
       </a>
     </Button>
   );
@@ -72,36 +73,48 @@ export function AppointmentCard({
       aria-label={`${appointment.code} ${appointment.customerName} pukul ${timeLabel(appointment.time)}`}
       className={cn(
         "flex flex-col overflow-hidden rounded-xl border bg-card shadow-card sm:flex-row",
-        status === "NEW" && "border-l-4 border-l-warning",
-        muted && "bg-muted/30 shadow-none",
+        muted && "border-dashed bg-transparent shadow-none",
       )}
     >
-      <div className="flex items-center gap-3 border-b px-4 py-3 sm:w-28 sm:shrink-0 sm:flex-col sm:items-start sm:justify-start sm:gap-1 sm:border-r sm:border-b-0 sm:py-4">
+      <div
+        className={cn(
+          "flex items-center gap-3 px-4 py-3 sm:w-36 sm:shrink-0 sm:flex-col sm:items-start sm:gap-1.5 sm:px-5 sm:py-5",
+          status === "NEW" && "bg-tone-amber-soft",
+          status === "CONFIRMED" && "bg-primary-soft",
+          status === "DONE" && "bg-muted",
+          muted && "border-b border-dashed sm:border-r sm:border-b-0",
+        )}
+      >
         <p
           className={cn(
-            "font-heading text-2xl leading-none font-bold tracking-tight tabular",
+            "font-heading text-2xl leading-none font-bold tabular sm:text-[1.75rem]",
             muted && "text-muted-foreground line-through decoration-1",
           )}
         >
           {timeLabel(appointment.time)}
         </p>
         <p className="text-xs text-muted-foreground tabular">{appointment.code}</p>
-        <Badge variant={STATUS_BADGE[status]} className="ml-auto sm:mt-1 sm:ml-0">
+        <Badge
+          variant={STATUS_BADGE[status]}
+          className={cn("ml-auto sm:mt-1.5 sm:ml-0", !muted && "bg-card")}
+        >
           {STATUS_LABEL[status]}
         </Badge>
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-3 p-4 sm:px-5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <h3 className={cn("text-base font-semibold", muted && "text-muted-foreground")}>
+          <h3
+            className={cn("text-lg leading-tight font-semibold", muted && "text-muted-foreground")}
+          >
             {appointment.customerName}
           </h3>
           {appointment.customerId ? (
-            <Badge variant="default">Member</Badge>
+            <Badge variant="secondary">Pelanggan terdaftar</Badge>
           ) : (
             <Badge variant="outline">Pelanggan baru</Badge>
           )}
-          <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+          <span className="inline-flex items-center gap-1 px-1 py-0.5 text-xs text-muted-foreground">
             <SourceIcon className="size-3.5" aria-hidden />
             {SOURCE_LABEL[appointment.source]}
           </span>

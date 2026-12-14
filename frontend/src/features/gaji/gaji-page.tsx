@@ -1,16 +1,8 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import {
-  Banknote,
-  ChevronLeft,
-  ChevronRight,
-  CircleAlert,
-  Clock3,
-  HandCoins,
-  Info,
-  Wallet,
-} from "lucide-react";
-import { IconBadge, StatCard } from "@/components/stat-card";
+import { ChevronLeft, ChevronRight, CircleAlert, Clock3, HandCoins, Wallet } from "lucide-react";
+import { IconBadge } from "@/components/stat-card";
+import { FactCard, MetricPanel } from "@/components/metric-panel";
 import { Button } from "@/components/ui/button";
 import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -33,12 +25,10 @@ type Tab = "rekap" | "pengaturan";
 function LoadingState() {
   return (
     <div className="space-y-4" aria-label="Memuat penggajian">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-32 rounded-xl" />
-        ))}
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <Skeleton className="h-40 rounded-2xl" />
+        <Skeleton className="h-40 rounded-2xl" />
       </div>
-      <Skeleton className="h-14 rounded-xl" />
       <Skeleton className="h-80 rounded-xl" />
     </div>
   );
@@ -231,54 +221,55 @@ function Recap({
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Total gaji"
-          value={formatRupiah(totals.total)}
-          icon={Banknote}
-          tone="green"
-          footer={
-            counted
-              ? `${counted} stylist${totals.draftCount ? " · draf memakai hari bertransaksi" : ""}`
-              : "Atur gaji stylist dulu"
-          }
+      <section
+        aria-label="Ringkasan gaji bulan ini"
+        className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+      >
+        <MetricPanel label="Total gaji" value={formatRupiah(totals.total)}>
+          {totals.total > 0 && (
+            <span
+              className="mb-3 block h-2 overflow-hidden rounded-full bg-primary-deep"
+              aria-hidden
+            >
+              <span
+                className="block h-full rounded-full bg-primary-foreground"
+                style={{ width: `${Math.min((totals.paid / totals.total) * 100, 100)}%` }}
+              />
+            </span>
+          )}
+          {counted
+            ? `${totals.paidCount} dari ${counted} stylist sudah dibayar${totals.draftCount ? " · draf memakai hari bertransaksi" : ""}`
+            : "Atur gaji stylist dulu di Pengaturan gaji"}
+        </MetricPanel>
+        <FactCard
+          label="Rincian gaji"
+          facts={[
+            {
+              label: "Komisi bagi hasil",
+              value: formatRupiah(totals.komisi),
+              icon: HandCoins,
+              tone: "violet",
+              note: totals.total
+                ? `${Math.round((totals.komisi / totals.total) * 100)}% dari total gaji`
+                : "Dari rekap komisi bulan ini",
+            },
+            {
+              label: "Sudah dibayar",
+              value: formatRupiah(totals.paid),
+              icon: Wallet,
+              tone: "green",
+              note: `${totals.paidCount} dari ${data.rows.length} stylist`,
+            },
+            {
+              label: "Belum dibayar",
+              value: formatRupiah(totals.unpaid),
+              icon: Clock3,
+              tone: "amber",
+              note: unpaidParts.length ? unpaidParts.join(" · ") : "Semua gaji sudah dibayar",
+            },
+          ]}
         />
-        <StatCard
-          label="Komisi bagi hasil"
-          value={formatRupiah(totals.komisi)}
-          icon={HandCoins}
-          tone="violet"
-          footer={
-            totals.total
-              ? `${Math.round((totals.komisi / totals.total) * 100)}% dari total gaji`
-              : "Dari rekap komisi bulan ini"
-          }
-        />
-        <StatCard
-          label="Sudah dibayar"
-          value={formatRupiah(totals.paid)}
-          icon={Wallet}
-          tone="blue"
-          footer={`${totals.paidCount} dari ${data.rows.length} stylist`}
-        />
-        <StatCard
-          label="Belum dibayar"
-          value={formatRupiah(totals.unpaid)}
-          icon={Clock3}
-          tone="amber"
-          footer={unpaidParts.length ? unpaidParts.join(" · ") : "Semua gaji sudah dibayar"}
-        />
-      </div>
-
-      <div className="flex items-start gap-3 rounded-xl border bg-card p-4 shadow-card md:items-center">
-        <IconBadge icon={Info} tone="blue" className="size-9" />
-        <p className="text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">Rumus gaji:</span> komisi + gaji pokok +
-          uang harian × hari kerja + bonus Jumat + bonus target (bila omzet ≥ target) + reward
-          kuartal + bonus lain − kasbon. Hari kerja terisi dari hari bertransaksi; sesuaikan dengan
-          absen fingerprint sebelum membuat rekap.
-        </p>
-      </div>
+      </section>
 
       {!data.finished && (
         <div className="flex items-start gap-3 rounded-xl border border-tone-amber/30 bg-tone-amber-soft p-4 md:items-center">
@@ -291,6 +282,13 @@ function Recap({
       )}
 
       <PayrollTable rows={data.rows} totals={totals} onOpen={onOpen} onSlip={onSlip} />
+
+      <p className="max-w-3xl text-sm text-muted-foreground">
+        <span className="font-semibold text-foreground">Rumus gaji.</span> Komisi + gaji pokok +
+        uang harian × hari kerja + bonus Jumat + bonus target (bila omzet ≥ target) + reward kuartal
+        + bonus lain − kasbon. Hari kerja terisi dari hari bertransaksi; sesuaikan dengan absen
+        fingerprint sebelum membuat rekap.
+      </p>
     </>
   );
 }

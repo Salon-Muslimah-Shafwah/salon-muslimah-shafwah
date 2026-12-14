@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent } from "react";
 import { CheckCheck, CircleAlert, Clock, FlaskConical, MessageCircleX } from "lucide-react";
-import { StatCard } from "@/components/stat-card";
+import { FactCard } from "@/components/metric-panel";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRequest } from "@/hooks/use-request";
@@ -70,30 +70,32 @@ export function WhatsappPage() {
                 onSaved={request.refresh}
               />
             </div>
-            <section aria-label="Pesan hari ini" className="grid grid-cols-2 gap-4 md:grid-cols-3">
-              <StatCard
-                label="Terkirim"
-                value={overview.counts.sentToday}
-                icon={CheckCheck}
-                tone="green"
-                footer="Hari ini"
-              />
-              <StatCard
-                label="Menunggu"
-                value={overview.counts.pending}
-                icon={Clock}
-                tone="amber"
-                footer="Dikirim satu per satu"
-              />
-              <StatCard
-                label="Gagal"
-                value={overview.counts.failedToday}
-                icon={MessageCircleX}
-                tone="pink"
-                footer="Hari ini, kabari manual"
-                className="max-md:col-span-2"
-              />
-            </section>
+            <FactCard
+              label="Pesan hari ini"
+              facts={[
+                {
+                  label: "Terkirim",
+                  value: overview.counts.sentToday,
+                  icon: CheckCheck,
+                  tone: "green",
+                  note: "Hari ini",
+                },
+                {
+                  label: "Menunggu",
+                  value: overview.counts.pending,
+                  icon: Clock,
+                  tone: "blue",
+                  note: "Dikirim satu per satu",
+                },
+                {
+                  label: "Gagal",
+                  value: overview.counts.failedToday,
+                  icon: MessageCircleX,
+                  tone: "amber",
+                  note: "Hari ini, kabari manual",
+                },
+              ]}
+            />
             <MessageHistory version={JSON.stringify(overview.counts)} onChanged={request.refresh} />
           </>
         )}
