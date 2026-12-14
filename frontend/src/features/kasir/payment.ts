@@ -24,8 +24,8 @@ export function newRequestKey() {
 }
 
 /**
- * Susun payload POST /sales. Harga final tetap dihitung server; `price` hanya
- * dikirim untuk menu Pilihan/Rentang yang membutuhkannya.
+ * Susun payload POST /sales. Harga final tetap dihitung server; `price` selalu dikirim supaya
+ * transaksi ditolak bila harga di Menu & Harga berubah setelah kasir memuat katalog.
  */
 export function buildSalePayload(
   cart: CartState,
@@ -36,18 +36,18 @@ export function buildSalePayload(
   if (!cart.customer) throw new Error("Pelanggan belum dipilih.");
   const lines = cart.lines.map((line) => {
     if (!line.staffId || line.price === null) throw new Error("Item belum lengkap.");
-    const price = line.item.priceType === "Fixed" ? undefined : line.price;
     return line.item.type === "SINGLE"
       ? {
           treatmentType: "SINGLE" as const,
           treatmentId: line.item.refId,
           employeeId: line.staffId,
-          price,
+          price: line.price,
         }
       : {
           treatmentType: "PACKAGE" as const,
           treatmentPackageId: line.item.refId,
           employeeId: line.staffId,
+          price: line.price,
         };
   });
   if (!lines.length) throw new Error("Pesanan kosong.");

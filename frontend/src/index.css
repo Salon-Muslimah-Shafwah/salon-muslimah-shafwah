@@ -148,6 +148,11 @@
   body {
     @apply bg-background text-foreground antialiased;
   }
+  /* Elemen sr-only berposisi absolut. Tanpa ini ia lolos dari wadah gulir dan memberi halaman
+     scrollbar kedua. Spesifisitas nol, jadi utilitas fixed/absolute tetap menang. */
+  :where(.overflow-y-auto, .overflow-auto) {
+    position: relative;
+  }
   /* Logo: Fraunces dengan sumbu optical size. */
   .font-brand {
     font-optical-sizing: auto;

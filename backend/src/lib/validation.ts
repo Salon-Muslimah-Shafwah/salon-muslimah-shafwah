@@ -15,8 +15,11 @@ export const moneySchema = z
 const text = z.string().trim().min(1).max(255);
 const optionalText = z.string().trim().max(255).nullable().optional();
 const notes = z.string().max(4000).nullable().optional();
-const day = z.iso.date();
-const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
+/** PostgreSQL dan JavaScript berbeda soal tahun ekstrem (0001, 9999), dan salon tidak memakainya. */
+const day = z.iso
+  .date("Tanggal tidak valid.")
+  .refine((v) => v >= "1900-01-01" && v < "2101-01-01", "Tanggal tidak valid.");
+const month = z.string().regex(/^(19|20)\d{2}-(0[1-9]|1[0-2])$/, "Bulan tidak valid.");
 const password = z
   .string()
   .min(12)
@@ -264,7 +267,11 @@ export const cashClosingDaySchema = z.strictObject({ date: day.optional() });
 export const pageSchema = z.strictObject({
   page: z.coerce.number().int().min(1).max(100000).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  q: z.string().trim().max(255).optional(),
+  q: z
+    .string()
+    .transform((v) => v.replaceAll("\u0000", "").trim())
+    .pipe(z.string().max(255))
+    .optional(),
 });
 export const customerSegmentsSchema = z.strictObject({ to: day.optional() });
 export const periodSchema = z

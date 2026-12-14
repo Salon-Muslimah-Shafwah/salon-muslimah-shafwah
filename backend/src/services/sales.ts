@@ -57,7 +57,11 @@ export async function createSale(actor: Actor, data: z.infer<typeof saleSchema>)
       const previous = await tx.posAudit.findUnique({ where: { requestKey: data.requestKey } });
       if (previous) {
         if (previous.adminId !== actor.id || previous.requestDigest !== digest)
-          throw new DomainError("Request key sudah dipakai untuk transaksi berbeda.", 409);
+          throw new DomainError(
+            "Transaksi ini sudah tersimpan di percobaan sebelumnya. Perubahan sesudahnya belum tercatat.",
+            409,
+            { saleId: previous.entityId },
+          );
         return tx.customerTransaction.findUniqueOrThrow({
           where: { id: previous.entityId },
           include: saleInclude,

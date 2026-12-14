@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { Banknote, CircleAlert, Info, LoaderCircle, QrCode, Landmark } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
-import { errorMessage } from "@/lib/errors";
+import { errorMessage, savedSaleId } from "@/lib/errors";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { PaymentMethod, Sale } from "@/types/api";
@@ -56,7 +57,13 @@ export function PaymentForm({
       const { data } = await api.post<Sale>("/sales", payload);
       onSaved(data, cash ? received : null);
     } catch (caught) {
-      setError(errorMessage(caught, "Transaksi gagal disimpan. Silakan coba lagi."));
+      // Percobaan sebelumnya ternyata sudah masuk: tunjukkan struknya, jangan buntu di galat.
+      const saleId = savedSaleId(caught);
+      const saved = saleId && (await api.get<Sale>(`/sales/${saleId}`).catch(() => null));
+      if (saved) {
+        toast.warning(errorMessage(caught), { duration: 10_000 });
+        onSaved(saved.data, null);
+      } else setError(errorMessage(caught, "Transaksi gagal disimpan. Silakan coba lagi."));
     } finally {
       setSaving(false);
       onSavingChange(false);

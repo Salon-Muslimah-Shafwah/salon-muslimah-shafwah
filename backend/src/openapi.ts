@@ -345,7 +345,6 @@ export const openapi = {
     },
     "/api/v1/services": {
       get: op("Treatment aktif", array("Treatment"), {
-        public: true,
         parameters: [{ in: "query", name: "categoryId", schema: { type: "string" } }],
       }),
       post: op("Tambah treatment", object, {

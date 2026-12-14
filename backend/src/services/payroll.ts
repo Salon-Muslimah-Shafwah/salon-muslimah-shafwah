@@ -178,11 +178,14 @@ export async function savePayrollSetting(
 ) {
   allow(actor, ["OWNER"]);
   const data = { ...input, staffId: BigInt(input.staffId), updatedAt: wallTime() };
-  if (!id && (await db.staffPayrollSetting.findFirst({ where: { staffId: data.staffId } })))
-    throw new DomainError("Pengaturan gaji staf ini sudah ada. Ubah lewat PATCH.", 409);
-  return id
-    ? db.staffPayrollSetting.update({ where: { id }, data })
-    : db.staffPayrollSetting.create({ data });
+  if (id) return db.staffPayrollSetting.update({ where: { id }, data });
+  return db.$transaction(async (tx) => {
+    // Kunci baris staf supaya klik ganda tidak membuat dua pengaturan.
+    await tx.$queryRaw`SELECT id FROM staff WHERE id = ${data.staffId} FOR UPDATE`;
+    if (await tx.staffPayrollSetting.findFirst({ where: { staffId: data.staffId } }))
+      throw new DomainError("Pengaturan gaji staf ini sudah ada. Ubah lewat PATCH.", 409);
+    return tx.staffPayrollSetting.create({ data });
+  });
 }
 /**
  * Rekap gaji bulanan dihitung server dari pengaturan staf dan rekap komisi (SCRUM-19). Klien hanya

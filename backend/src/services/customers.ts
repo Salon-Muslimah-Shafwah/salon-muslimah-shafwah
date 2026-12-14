@@ -62,7 +62,9 @@ function membershipWhere(
 
 export async function listCustomers(actor: Actor, filters: z.infer<typeof customerFiltersSchema>) {
   allow(actor, operations);
-  const { page, limit, q, birthdayMonth, birthdayDay, member, membership } = filters;
+  const { page, limit, birthdayMonth, birthdayDay, member, membership } = filters;
+  // Prisma meneruskan % dan _ sebagai wildcard LIKE; di kotak pencarian keduanya huruf biasa.
+  const q = filters.q?.replace(/[\\%_]/g, "\\$&");
   const birthdayIds = birthdayMonth
     ? await db.$queryRaw<
         { id: bigint }[]

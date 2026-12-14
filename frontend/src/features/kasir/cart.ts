@@ -66,17 +66,21 @@ export const emptyCart: CartState = {
 };
 
 let sequence = 0;
+/** Kunci baris baru; unik selama halaman terbuka. */
+export function lineKey() {
+  sequence += 1;
+  return `line-${sequence}`;
+}
 
 export function cartReducer(state: CartState, action: CartAction): CartState {
   switch (action.type) {
     case "add":
-      sequence += 1;
       return {
         ...state,
         lines: [
           ...state.lines,
           {
-            key: `line-${sequence}`,
+            key: lineKey(),
             item: action.item,
             price: action.price,
             staffId: action.staffId,
@@ -113,10 +117,7 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
         ...state,
         appointment: action.appointment,
         source: action.source,
-        lines: action.lines.map((line) => {
-          sequence += 1;
-          return { ...line, key: `line-${sequence}` };
-        }),
+        lines: action.lines.map((line) => ({ ...line, key: lineKey() })),
       };
     case "detachAppointment":
       return { ...state, appointment: null };

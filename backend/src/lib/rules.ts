@@ -2,6 +2,8 @@ export class DomainError extends Error {
   constructor(
     message: string,
     public status = 400,
+    /** Data tambahan di respons, misalnya `saleId` transaksi yang sudah tersimpan. */
+    public data: Record<string, unknown> = {},
   ) {
     super(message);
   }
@@ -111,6 +113,11 @@ export function treatmentPrice(type: string | null, prices: number[], requested?
     requested <= prices[1]
   )
     return requested;
+  if (type === "Fixed" && prices.length === 1)
+    throw new DomainError(
+      "Harga menu sudah berubah. Muat ulang halaman Kasir supaya harganya diperbarui.",
+      422,
+    );
   throw new DomainError("Pilih harga sesuai tarif treatment.", 422);
 }
 export function voucherDiscount(

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router";
 import { Search } from "lucide-react";
 import { BrandMark } from "@/components/brand";
+import { ErrorBoundary } from "@/components/error-boundary";
 import { Button } from "@/components/ui/button";
 import { StaffChat } from "@/features/chat/staff-chat";
 import { loadWhatsapp } from "@/features/whatsapp/api";
@@ -68,7 +69,9 @@ export function AppShell() {
           </div>
         </header>
         <main className="min-h-0 flex-1 print:overflow-visible">
-          <Outlet />
+          <ErrorBoundary key={pathname}>
+            <Outlet />
+          </ErrorBoundary>
         </main>
         <BottomNav items={items} />
       </div>

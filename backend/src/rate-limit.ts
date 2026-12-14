@@ -11,6 +11,9 @@ export async function rateLimit(identity: string, limit: number, windowSeconds =
       "count" = CASE WHEN "RateLimit"."expiresAt" <= NOW() THEN 1 ELSE "RateLimit"."count" + 1 END,
       "expiresAt" = CASE WHEN "RateLimit"."expiresAt" <= NOW() THEN EXCLUDED."expiresAt" ELSE "RateLimit"."expiresAt" END
     RETURNING "count"`;
+  // Baris lama tidak dipakai lagi; dibersihkan tiap ada hitungan baru supaya tabel tidak terus tumbuh.
+  if (rows[0].count === 1)
+    await db.$executeRaw`DELETE FROM "RateLimit" WHERE "expiresAt" < NOW() - INTERVAL '1 day'`;
   if (rows[0].count > limit)
     throw new DomainError("Terlalu banyak percobaan. Silakan coba lagi dalam 15 menit.", 429);
 }

@@ -87,7 +87,9 @@ api.get(
 );
 api.get(
   "/services",
-  route((r) => {
+  route(async (r) => {
+    // Memuat tarif komisi stylist; pelanggan memakai /public/appointment-options.
+    await requireActor(r);
     const id = query(r, "categoryId");
     return listServices(id ? BigInt(v.idSchema.parse(id)) : undefined);
   }),

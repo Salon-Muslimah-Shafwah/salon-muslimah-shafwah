@@ -17,3 +17,10 @@ export function isConflict(error: unknown) {
 export function isUnauthorized(error: unknown) {
   return isAxiosError(error) && error.response?.status === 401;
 }
+
+/** Pembayaran ini sudah tersimpan di percobaan sebelumnya; server menyertakan id transaksinya. */
+export function savedSaleId(error: unknown) {
+  return isAxiosError<{ saleId?: string }>(error) && error.response?.status === 409
+    ? (error.response.data.saleId ?? null)
+    : null;
+}
