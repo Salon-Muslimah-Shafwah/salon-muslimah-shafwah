@@ -9,7 +9,6 @@ import {
   APPOINTMENT_SLOTS,
   dateValue,
   DomainError,
-  jakartaParts,
   operations,
   treatmentPrices,
   wallTime,
@@ -17,11 +16,12 @@ import {
 } from "../lib/rules.js";
 import type {
   appointmentDaySchema,
-  appointmentMonthSchema,
+  appointmentScheduleSchema,
   appointmentStatusSchema,
   publicAppointmentSchema,
   staffAppointmentSchema,
 } from "../lib/validation.js";
+import { assertSlotFree, clock, dayHours, lockDay, STAFF_MAX_DAYS, today } from "./schedule.js";
 
 type Tx = Prisma.TransactionClient;
 type PublicInput = z.infer<typeof publicAppointmentSchema>;
@@ -30,8 +30,6 @@ type Status = "NEW" | "CONFIRMED" | "DONE" | "CANCELLED";
 
 /** Reservasi yang masih menunggu dilayani. */
 const OPEN: Status[] = ["NEW", "CONFIRMED"];
-/** Kasir boleh mencatat reservasi sampai 90 hari ke depan. */
-const STAFF_MAX_DAYS = 90;
 
 const include = {
   items: {
@@ -49,15 +47,6 @@ type Row = Prisma.AppointmentGetPayload<{ include: typeof include }>;
 
 export function appointmentCode(id: bigint) {
   return `RSV-${id.toString().padStart(4, "0")}`;
-}
-
-function today() {
-  return jakartaParts(new Date()).day;
-}
-
-/** Jam dinding WIB sekarang, "HH:MM". */
-function clock() {
-  return wallTime().toISOString().slice(11, 16);
 }
 
 function prices(value: string | null) {
@@ -263,6 +252,8 @@ export async function createPublicAppointment(data: PublicInput) {
         `Nomor ini sudah punya ${APPOINTMENT_ACTIVE_LIMIT} reservasi aktif. Hubungi admin via WhatsApp untuk mengubah jadwal.`,
         409,
       );
+    await lockDay(tx, data.date);
+    await assertSlotFree(tx, data);
     return insert(tx, data, "NEW");
   });
   // Pelanggan hanya menerima ringkasan; status member dan id internal tidak dikirim balik.
@@ -278,18 +269,23 @@ export async function createPublicAppointment(data: PublicInput) {
   };
 }
 
-/**
- * Dicatat kasir dari WhatsApp/Google Maps/telepon: jadwal sudah disepakati, jadi langsung CONFIRMED.
- * `customerId` = member yang dipilih kasir; tanpa itu ditautkan lewat nomor yang sama.
- */
-export async function createStaffAppointment(actor: Actor, data: StaffInput) {
-  allow(actor, operations);
+function assertStaffDate(date: string) {
   const day = today();
-  if (data.date < day || data.date > addDays(day, STAFF_MAX_DAYS))
+  if (date < day || date > addDays(day, STAFF_MAX_DAYS))
     throw new DomainError(
       `Pilih tanggal antara hari ini dan ${STAFF_MAX_DAYS} hari ke depan.`,
       422,
     );
+}
+
+/**
+ * Dicatat kasir dari WhatsApp/Google Maps/telepon: jadwal sudah disepakati, jadi langsung CONFIRMED.
+ * `customerId` = member yang dipilih kasir; tanpa itu ditautkan lewat nomor yang sama.
+ * Jam penuh atau tutup tetap boleh: kasir yang tahu keadaan salon, dan layar memberi peringatan.
+ */
+export async function createStaffAppointment(actor: Actor, data: StaffInput) {
+  allow(actor, operations);
+  assertStaffDate(data.date);
   const row = await db.$transaction(async (tx) => {
     await checkChoices(tx, data);
     if (
@@ -300,19 +296,20 @@ export async function createStaffAppointment(actor: Actor, data: StaffInput) {
       }))
     )
       throw new DomainError("Member tidak ditemukan.", 422);
+    await lockDay(tx, data.date);
     return insert(tx, data, "CONFIRMED");
   });
   return present(row);
 }
 
-/** Daftar satu tanggal (default hari ini) + hitungan status, per stylist, dan reservasi baru. */
+/** Satu tanggal (default hari ini): daftar, isi per jam, hitungan status, per stylist, yang baru. */
 export async function listAppointments(
   actor: Actor,
   filters: z.infer<typeof appointmentDaySchema>,
 ) {
   allow(actor, operations);
   const day = filters.date ?? today();
-  const [rows, pending] = await Promise.all([
+  const [rows, pending, schedule] = await Promise.all([
     db.appointment.findMany({
       where: { visitDate: dateValue(day) },
       include,
@@ -323,6 +320,7 @@ export async function listAppointments(
       select: { visitDate: true },
       orderBy: [{ visitDate: "asc" }, { visitTime: "asc" }],
     }),
+    dayHours(day),
   ]);
   const counts: Record<Status, number> = { NEW: 0, CONFIRMED: 0, DONE: 0, CANCELLED: 0 };
   const staff = new Map<string, { staffId: bigint | null; name: string; count: number }>();
@@ -340,6 +338,7 @@ export async function listAppointments(
   }
   return {
     date: day,
+    ...schedule,
     appointments: rows.map(present),
     counts,
     perStaff: [...staff.values()].sort(
@@ -351,26 +350,6 @@ export async function listAppointments(
       nextDate: pending[0]?.visitDate.toISOString().slice(0, 10) ?? null,
     },
   };
-}
-
-/** Jumlah reservasi per hari dalam satu bulan (tanpa yang dibatalkan) untuk kalender. */
-export async function appointmentCalendar(
-  actor: Actor,
-  filters: z.infer<typeof appointmentMonthSchema>,
-) {
-  allow(actor, operations);
-  const start = dateValue(`${filters.month}-01`);
-  const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
-  const days = await db.$queryRaw<{ date: string; total: number; newCount: number }[]>`
-    SELECT to_char(visit_date, 'YYYY-MM-DD') AS date,
-      count(*) FILTER (WHERE status <> 'CANCELLED')::int AS total,
-      count(*) FILTER (WHERE status = 'NEW')::int AS "newCount"
-    FROM appointment
-    WHERE visit_date >= ${start}::date AND visit_date < ${end}::date
-    GROUP BY 1
-    HAVING count(*) FILTER (WHERE status <> 'CANCELLED') > 0
-    ORDER BY 1`;
-  return { month: filters.month, days };
 }
 
 export async function getAppointment(actor: Actor, id: bigint) {
@@ -398,6 +377,50 @@ export async function setAppointmentStatus(
       data: {
         status: data.status,
         cancelReason: data.status === "CANCELLED" ? data.reason : null,
+        updatedAt: wallTime(),
+      },
+      include,
+    });
+  });
+  return present(row);
+}
+
+/** Ubah Jadwal tanpa membatalkan: status dan layanan tetap, hanya untuk yang belum dilayani. */
+export async function rescheduleAppointment(
+  actor: Actor,
+  id: bigint,
+  data: z.infer<typeof appointmentScheduleSchema>,
+) {
+  allow(actor, operations);
+  const staffId = data.staffId ? BigInt(data.staffId) : null;
+  const row = await db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM appointment WHERE id = ${id} FOR UPDATE`;
+    const current = await tx.appointment.findUniqueOrThrow({ where: { id }, include });
+    if (!OPEN.includes(current.status as Status))
+      throw new DomainError(
+        "Reservasi sudah selesai atau dibatalkan, jadwalnya tidak bisa diubah.",
+        409,
+      );
+    const moved =
+      current.visitDate.toISOString().slice(0, 10) !== data.date || current.visitTime !== data.time;
+    if (!moved && current.staffId === staffId) return current;
+    if (moved) assertStaffDate(data.date);
+    if (
+      staffId !== null &&
+      staffId !== current.staffId &&
+      !(await tx.staff.count({ where: { id: staffId, active: true } }))
+    )
+      throw new DomainError("Stylist tidak tersedia. Pilih stylist lain atau Bebas.", 422);
+    await lockDay(tx, data.date);
+    await tx.posAudit.create({
+      data: { adminId: actor.id, action: "APPOINTMENT_RESCHEDULE", entityId: id },
+    });
+    return tx.appointment.update({
+      where: { id },
+      data: {
+        visitDate: dateValue(data.date),
+        visitTime: data.time,
+        staffId,
         updatedAt: wallTime(),
       },
       include,

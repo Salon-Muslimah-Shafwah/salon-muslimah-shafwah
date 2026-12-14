@@ -139,8 +139,7 @@ const appointment = {
   notes: z.string().trim().max(500).nullable().optional(),
   items: appointmentItems,
 };
-/** Formulir publik /janji-temu dan chatbot: jam harus salah satu slot. */
-/** Pertanyaan pelanggan ke chatbot di halaman publik. */
+/** Pertanyaan ke chatbot, dari halaman publik maupun kasir. */
 export const publicChatSchema = z.strictObject({
   message: z
     .string("Tulis pertanyaan dulu.")
@@ -149,18 +148,20 @@ export const publicChatSchema = z.strictObject({
     .max(1000, "Pertanyaan maksimal 1.000 karakter."),
 });
 
+/** Formulir publik /janji-temu dan chatbot: jam harus salah satu slot. */
 export const publicAppointmentSchema = z.strictObject({
   ...appointment,
   time: z.enum(APPOINTMENT_SLOTS, "Pilih jam yang tersedia."),
   source: z.enum(["FORM", "CHATBOT"]).default("FORM"),
   consent: z.literal(true, "Setujui penggunaan data untuk keperluan reservasi."),
 });
+const staffTime = z
+  .string()
+  .regex(/^(0[7-9]|1\d|20):(00|15|30|45)$/, "Jam antara 07.00–20.45, kelipatan 15 menit.");
 /** Dicatat kasir dari WhatsApp, Google Maps atau telepon: jam bebas kelipatan 15 menit. */
 export const staffAppointmentSchema = z.strictObject({
   ...appointment,
-  time: z
-    .string()
-    .regex(/^(0[7-9]|1\d|20):(00|15|30|45)$/, "Jam antara 07.00–20.45, kelipatan 15 menit."),
+  time: staffTime,
   source: z.enum(["WHATSAPP", "GOOGLE_MAPS", "PHONE"]),
   /** Member yang dipilih kasir. Tanpa ini, reservasi ditautkan lewat nomor yang sama. */
   customerId: idSchema.nullable().optional(),
@@ -172,6 +173,25 @@ export const appointmentStatusSchema = z.discriminatedUnion("status", [
     reason: z.string().trim().min(1, "Isi alasan pembatalan.").max(500),
   }),
 ]);
+/** Ubah Jadwal: ketiganya selalu dikirim; staffId null = stylist bebas. */
+export const appointmentScheduleSchema = z.strictObject({
+  date: day,
+  time: staffTime,
+  staffId: idSchema.nullable(),
+});
+export const appointmentSettingsSchema = z.strictObject({
+  slotCapacity: z
+    .number("Isi kuota per jam.")
+    .int("Kuota harus bilangan bulat.")
+    .min(1, "Kuota minimal 1.")
+    .max(20, "Kuota maksimal 20."),
+});
+/** Tutup tanggal (time null) atau satu jam untuk reservasi publik. */
+export const appointmentClosureSchema = z.strictObject({
+  date: day,
+  time: z.enum(APPOINTMENT_SLOTS, "Pilih jam yang tersedia.").nullable(),
+  reason: z.string().trim().max(100, "Alasan maksimal 100 karakter.").nullable().optional(),
+});
 export const appointmentDaySchema = z.strictObject({ date: day.optional() });
 export const appointmentMonthSchema = z.strictObject({ month });
 const denominationKeys = CASH_DENOMINATIONS.map(String) as [string, ...string[]];

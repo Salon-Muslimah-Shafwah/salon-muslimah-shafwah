@@ -1010,6 +1010,10 @@ test("API operasional menggunakan tabel PDF dan satu admin", async (t) => {
         .toISOString()
         .slice(0, 10);
     const day = shift(1);
+    // Database _test dipakai ulang: booking dan penutupan run sebelumnya ikut memakai kuota.
+    await db.appointment.deleteMany();
+    await db.appointmentClosure.deleteMany();
+    await db.appointmentSetting.update({ where: { id: 1 }, data: { slotCapacity: 3 } });
     const digits = String(Date.now()).slice(-8);
     const member = await saved("/customers", {
       name: `Member RSV ${prefix}`,
@@ -1143,6 +1147,165 @@ test("API operasional menggunakan tabel PDF dan satu admin", async (t) => {
     for (let i = 0; i < 11; i++)
       statuses.push((await anonymous("/public/appointments", "POST", {})).status);
     assert.deepEqual(statuses, [...Array(10).fill(422), 429]);
+    await db.rateLimit.deleteMany();
+  });
+  await t.test("jadwal reservasi: kuota per jam, penutupan dan ubah jadwal", async () => {
+    await db.appointment.deleteMany();
+    await db.appointmentClosure.deleteMany();
+    await db.appointmentSetting.update({ where: { id: 1 }, data: { slotCapacity: 3 } });
+    await db.rateLimit.deleteMany();
+    const today = (await (await request("/public/appointment-options")).json()).today as string;
+    const weekday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
+    const next = (matches: (day: number) => boolean) => {
+      let date = addDays(today, 1);
+      while (!matches(weekday(date))) date = addDays(date, 1);
+      return date;
+    };
+    const day = next((value) => value !== 5);
+    const friday = next((value) => value === 5);
+    let phone = Number(String(Date.now()).slice(-8));
+    const input = (patch: Record<string, unknown> = {}) => ({
+      customerName: "Pelanggan Jadwal",
+      phoneNumber: `0856${String(phone++).padStart(8, "0").slice(-8)}`,
+      date: day,
+      time: "10:00",
+      staffId: null,
+      items: [{ treatmentId: treatment.id }],
+      ...patch,
+    });
+    const publicBook = async (patch: Record<string, unknown> = {}) => {
+      await db.rateLimit.deleteMany();
+      return request("/public/appointments", "POST", { ...input(patch), consent: true }, "");
+    };
+    const refused = async (patch: Record<string, unknown>, status: number, message: RegExp) => {
+      const response = await publicBook(patch);
+      assert.equal(response.status, status, JSON.stringify(patch));
+      assert.match((await response.json()).message, message);
+    };
+    const publicDay = async (date = day) => {
+      const path = `/public/appointment-availability?month=${date.slice(0, 7)}`;
+      const response = await request(path, "GET", undefined, "");
+      assert.equal(response.status, 200);
+      const body = await response.json();
+      return body.days.find((v: { date: string }) => v.date === date);
+    };
+    const slot = async (time: string, date = day) =>
+      (await publicDay(date)).slots.find((v: { time: string }) => v.time === time);
+    const staffBook = (patch: Record<string, unknown> = {}) =>
+      saved("/appointments", { ...input(patch), source: "PHONE" });
+
+    assert.equal((await slot("10:00")).state, "OPEN");
+    assert.equal((await publicBook({ staffId: staff.id })).status, 200);
+    assert.deepEqual((await slot("10:00")).busyStaff, [staff.id]);
+    await refused({ staffId: staff.id }, 409, /Stylist itu sudah ada janji/);
+    const moved = await staffBook({ time: "10:30" });
+    assert.equal((await slot("10:00")).state, "LAST", "10.30 memakai kuota jam 10.00");
+
+    const race = await Promise.all(
+      Array.from({ length: 5 }, () =>
+        request("/public/appointments", "POST", { ...input(), consent: true }, ""),
+      ),
+    );
+    assert.deepEqual(
+      race.map((response) => response.status).sort(),
+      [200, 409, 409, 409, 409],
+      "hanya satu yang mendapat tempat terakhir",
+    );
+    assert.equal((await slot("10:00")).state, "FULL");
+    await refused({}, 409, /penuh/);
+    const extra = await staffBook({});
+    assert.equal(extra.status, "CONFIRMED", "kasir tetap boleh mencatat di jam penuh");
+
+    const publicBody = JSON.stringify(await publicDay());
+    for (const secret of ["Pelanggan Jadwal", "0856", "used", "capacity", "reason"])
+      assert.ok(!publicBody.includes(secret), `jadwal publik memuat ${secret}`);
+
+    const move = (id: string, body: unknown) => request(`/appointments/${id}`, "PATCH", body);
+    const rescheduled = await saved(
+      `/appointments/${moved.id}`,
+      { date: friday, time: "13:15", staffId: staff.id },
+      "PATCH",
+    );
+    assert.deepEqual(
+      [rescheduled.date, rescheduled.time, rescheduled.staffId, rescheduled.status],
+      [friday, "13:15", staff.id, "CONFIRMED"],
+    );
+    assert.equal(rescheduled.code, moved.code);
+    assert.equal(
+      await db.posAudit.count({
+        where: { action: "APPOINTMENT_RESCHEDULE", entityId: BigInt(moved.id) },
+      }),
+      1,
+    );
+    assert.equal(
+      (await move(moved.id, { date: friday, time: "13:10", staffId: null })).status,
+      422,
+    );
+    const past = { date: addDays(today, -1), time: "13:00", staffId: null };
+    assert.equal((await move(moved.id, past)).status, 422);
+    const unknown = { date: friday, time: "13:15", staffId: "999999999999" };
+    assert.equal((await move(moved.id, unknown)).status, 422);
+    await saved(`/appointments/${extra.id}/status`, { status: "CANCELLED", reason: "x" }, "PATCH");
+    const again = await move(extra.id, { date: friday, time: "14:00", staffId: null });
+    assert.equal(again.status, 409, "yang dibatalkan tidak bisa dipindah");
+    // Satu pindah dan satu dibatalkan: jam 10.00 berisi dua lagi.
+    assert.equal((await slot("10:00")).state, "LAST");
+    assert.equal((await publicBook()).status, 200, "tempat yang dibebaskan bisa dipesan lagi");
+
+    await refused({ date: friday, time: "09:00" }, 422, /tidak tersedia di hari/);
+    assert.equal((await publicBook({ date: friday, time: "17:00" })).status, 200);
+
+    const closeHour = { date: day, time: "15:00", reason: "Acara keluarga" };
+    await staffBook({ time: "15:30" });
+    const settings = await saved("/appointments/closures", closeHour);
+    const closed = settings.closures.find((v: { time: string }) => v.time === "15:00");
+    assert.deepEqual([closed.date, closed.reason, closed.booked], [day, "Acara keluarga", 1]);
+    assert.equal((await request("/appointments/closures", "POST", closeHour)).status, 409);
+    assert.equal((await slot("15:00")).state, "CLOSED");
+    await refused({ time: "15:00" }, 409, /ditutup/);
+    const list = await (await request(`/appointments?date=${day}`)).json();
+    const hour = (time: string) => list.hours.find((v: { time: string }) => v.time === time);
+    assert.equal(list.capacity, 3);
+    assert.equal(hour("10:00").used, 3);
+    assert.equal(hour("15:00").closure.reason, "Acara keluarga");
+
+    const wholeDay = await saved("/appointments/closures", { date: day, time: null });
+    assert.deepEqual(
+      wholeDay.closures.map((v: { time: string | null }) => v.time),
+      [null],
+      "tutup seharian menggantikan penutupan per jam",
+    );
+    assert.equal(wholeDay.closures[0].booked, 4);
+    assert.equal((await publicDay()).state, "CLOSED");
+    await refused({ time: "16:00" }, 409, /Salon tutup/);
+    assert.equal((await staffBook({ time: "16:00" })).status, "CONFIRMED");
+    const month = `/appointments/calendar?month=${day.slice(0, 7)}`;
+    const calendar = await (await request(month)).json();
+    assert.ok(calendar.closures.some((v: { date: string }) => v.date === day));
+    const entry = calendar.days.find((v: { date: string }) => v.date === day);
+    assert.equal(entry.total, entry.appointments.length);
+    const path = `/appointments/closures/${wholeDay.closures[0].id}`;
+    assert.equal((await request(path, "DELETE", {})).status, 200);
+    assert.equal((await request(path, "DELETE", {})).status, 404);
+    assert.equal((await slot("15:00")).state, "OPEN");
+
+    assert.equal((await slot("16:00")).state, "OPEN");
+    await saved("/appointments/settings", { slotCapacity: 1 }, "PATCH");
+    assert.equal((await slot("16:00")).state, "FULL", "kuota baru langsung berlaku");
+    const staffView = await (
+      await request(`/appointments/availability?month=${day.slice(0, 7)}`)
+    ).json();
+    assert.equal(staffView.capacity, 1);
+    await saved("/appointments/settings", { slotCapacity: 3 }, "PATCH");
+    for (const [target, method] of [
+      ["/appointments/settings", "GET"],
+      [`/appointments/availability?month=${day.slice(0, 7)}`, "GET"],
+      [`/appointments/${moved.id}`, "PATCH"],
+      ["/appointments/closures", "POST"],
+    ] as const) {
+      const body = method === "GET" ? undefined : {};
+      assert.equal((await request(target, method, body, "")).status, 401, target);
+    }
     await db.rateLimit.deleteMany();
   });
   await t.test("tutup kasir: ringkasan, modal otomatis, sekali per hari dan koreksi", async () => {

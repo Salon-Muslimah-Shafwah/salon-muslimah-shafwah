@@ -48,6 +48,10 @@ export const CANCEL_REASONS = [
 
 export const MAX_CHOICES = 10;
 
+/** Jam yang boleh dicatat kasir, sama dengan backend. */
+export const STAFF_TIME = /^(0[7-9]|1\d|20):(00|15|30|45)$/;
+export const STAFF_TIME_HINT = "Jam antara 07.00–20.45, kelipatan 15 menit.";
+
 export function isOpen(status: AppointmentStatus) {
   return status === "NEW" || status === "CONFIRMED";
 }
@@ -136,10 +140,6 @@ export function addDays(date: string, days: number) {
   return iso(new Date(utc(date).getTime() + days * 86400000));
 }
 
-export function upcomingDays(from: string, count: number) {
-  return Array.from({ length: count }, (_, index) => addDays(from, index));
-}
-
 /** Senin pada minggu yang memuat `date`. */
 export function weekStart(date: string) {
   return addDays(date, -((utc(date).getUTCDay() + 6) % 7));
@@ -167,11 +167,6 @@ export function monthGrid(month: string): (string | null)[][] {
   ];
   while (cells.length % 7) cells.push(null);
   return Array.from({ length: cells.length / 7 }, (_, row) => cells.slice(row * 7, row * 7 + 7));
-}
-
-/** Slot hari ini yang jamnya sudah lewat tidak bisa dipilih. */
-export function slotPassed(slot: string, date: string, today: string, now: string) {
-  return date === today && slot <= now;
 }
 
 // ---------------------------------------------------------------------------
@@ -203,10 +198,19 @@ export function whatsappMessage(appointment: Appointment) {
   return `${who} reservasi ${appointment.code} di Salon Muslimah Shafwah untuk ${when} (${services}) sudah kami konfirmasi. Sampai bertemu di salon.`;
 }
 
-export function whatsappLink(appointment: Appointment) {
-  return `https://wa.me/${whatsappNumber(appointment.phoneNumber)}?text=${encodeURIComponent(
-    whatsappMessage(appointment),
-  )}`;
+/** Pesan setelah Ubah Jadwal: menyebut jadwal lama dan barunya. */
+export function rescheduleMessage(before: Appointment, after: Appointment) {
+  const when = (value: Appointment) => `${dayLabel(value.date)} pukul ${timeLabel(value.time)}`;
+  const stylist = after.staff ? ` dengan ${after.staff.name}` : "";
+  const moved = before.date !== after.date || before.time !== after.time;
+  const change = moved
+    ? `dipindah dari ${when(before)} ke ${when(after)}${stylist}`
+    : `untuk ${when(after)} sekarang ${stylist ? stylist.trim() : "dengan stylist yang tersedia"}`;
+  return `Halo Kak ${firstName(after.customerName)}, reservasi ${after.code} di Salon Muslimah Shafwah ${change}. Balas pesan ini bila jadwalnya kurang cocok.`;
+}
+
+export function whatsappLink(appointment: Appointment, message = whatsappMessage(appointment)) {
+  return `https://wa.me/${whatsappNumber(appointment.phoneNumber)}?text=${encodeURIComponent(message)}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -282,9 +286,18 @@ export type DraftErrors = Partial<Record<DraftField, string>>;
 export const FIELD_ORDER: DraftField[] = [
   "customerName",
   "phone",
-  "keys",
   "date",
   "time",
+  "keys",
+  "consent",
+];
+/** Di formulir publik jadwal ada paling atas. */
+export const PUBLIC_FIELD_ORDER: DraftField[] = [
+  "date",
+  "time",
+  "customerName",
+  "phone",
+  "keys",
   "consent",
 ];
 
@@ -318,8 +331,7 @@ export function appointmentInput(
     errors.keys = `Maksimal ${MAX_CHOICES} layanan per reservasi.`;
   if (!draft.date) errors.date = "Pilih tanggal kunjungan.";
   if (!draft.time) errors.time = "Pilih jam kunjungan.";
-  else if (mode === "staff" && !/^(0[7-9]|1\d|20):(00|15|30|45)$/.test(draft.time))
-    errors.time = "Jam antara 07.00–20.45, kelipatan 15 menit.";
+  else if (mode === "staff" && !STAFF_TIME.test(draft.time)) errors.time = STAFF_TIME_HINT;
   if (mode === "public" && !draft.consent)
     errors.consent = "Centang persetujuan supaya admin bisa menghubungi Anda.";
   if (Object.keys(errors).length) return { ok: false, errors };

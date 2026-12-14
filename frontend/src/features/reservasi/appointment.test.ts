@@ -12,8 +12,8 @@ import {
   groupByTime,
   monthGrid,
   normalizePhone,
+  rescheduleMessage,
   shiftMonth,
-  slotPassed,
   visitSourceFor,
   weekStart,
   whatsappLink,
@@ -101,12 +101,6 @@ describe("tanggal dan kalender", () => {
     assert.equal(grid[0][1], "2026-12-01");
     assert.ok(grid.every((week) => week.length === 7));
     assert.equal(grid.flat().filter(Boolean).length, 31);
-  });
-
-  it("menutup slot hari ini yang sudah lewat", () => {
-    assert.equal(slotPassed("10:00", "2026-12-03", "2026-12-03", "10:00"), true);
-    assert.equal(slotPassed("11:00", "2026-12-03", "2026-12-03", "10:05"), false);
-    assert.equal(slotPassed("09:00", "2026-12-04", "2026-12-03", "15:00"), false);
   });
 });
 
@@ -223,5 +217,22 @@ describe("mulai transaksi dari reservasi", () => {
     assert.equal(visitSourceFor("CHATBOT"), "Formulir Web");
     assert.equal(visitSourceFor("PHONE"), "Reservasi WhatsApp");
     assert.equal(visitSourceFor("GOOGLE_MAPS"), "Reservasi Google Maps");
+  });
+});
+
+describe("pesan pindah jadwal", () => {
+  it("menyebut jadwal lama dan baru, atau stylist saja", () => {
+    const before = appointment();
+    const moved = rescheduleMessage(before, appointment({ date: "2026-12-04", time: "13:15" }));
+    assert.match(moved, /RSV-0012/);
+    assert.match(
+      moved,
+      /dari Kamis, 3 Des 2026 pukul 10\.00 ke Jumat, 4 Des 2026 pukul 13\.15 dengan Eli/,
+    );
+    const anyone = rescheduleMessage(before, appointment({ staffId: null, staff: null }));
+    assert.match(
+      anyone,
+      /untuk Kamis, 3 Des 2026 pukul 10\.00 sekarang dengan stylist yang tersedia/,
+    );
   });
 });

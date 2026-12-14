@@ -100,11 +100,22 @@ Tabel baru `appointment` dan `appointment_item` (migrasi `202612040001_appointme
 
 - `consent: true` wajib; `source` hanya `FORM` atau `CHATBOT`.
 - Tanggal hari ini sampai +30 hari (WIB).
-- Jam dalam `APPOINTMENT_SLOTS` (`lib/rules.ts`): `09:00`–`16:00` per jam. **Ini asumsi; jam buka belum dikonfirmasi Owner.** Slot hari ini yang sudah lewat ditolak.
+- Jam dalam `APPOINTMENT_SLOTS` (`lib/rules.ts`): `09:00`–`17:00` per jam, Jumat mulai `10:00`. **Ini asumsi; jam buka belum dikonfirmasi Owner.** Slot hari ini yang sudah lewat ditolak.
+- Jam yang penuh, ditutup, atau stylist pilihannya sudah ada janji ditolak 409 (lihat Jadwal di bawah).
 - Menu, paket dan stylist harus aktif (422).
 - Nomor dinormalisasi ke `08…`. Bila tepat satu pelanggan memakai nomor yang sama (format apa pun), `customer_id` ditautkan.
 - Respons hanya ringkasan (kode, nama, tanggal, jam, judul layanan, nama stylist). Status member dan id internal tidak dikirim balik.
 - `GET /public/appointment-options` memberi kategori, menu dan paket aktif (tanpa tarif komisi), stylist aktif (id dan nama), slot, `today`, `now` dan `lastDate`.
+
+**Jadwal** (`src/services/schedule.ts`, aturan murni di `lib/schedule-rules.ts`).
+
+- Kuota reservasi per jam ada di `appointment_setting` (satu baris, awal 3, **menunggu konfirmasi Owner**). Yang dihitung: NEW, CONFIRMED, dan DONE; yang dibatalkan membebaskan tempatnya. Booking 10.15 atau 10.45 memakai kuota jam 10.00, dan satu reservasi memakai satu jam karena lama treatment belum tercatat.
+- `appointment_closure` menyimpan tanggal (`closed_time` kosong) atau jam yang ditutup. Menutup tidak membatalkan reservasi yang sudah ada.
+- Pengecekan dan penyimpanan berjalan di transaksi yang sama dengan kunci per tanggal, jadi dua pelanggan tidak bisa mengambil tempat terakhir bersamaan.
+- Kuota dan penutupan hanya membatasi formulir publik. Kasir tetap boleh; peringatannya ada di layar.
+- `GET /public/appointment-availability?month=` hanya mengirim status tiap jam dan id stylist yang sibuk, tanpa nama, jumlah, kuota, atau alasan tutup. `GET /appointments/availability` untuk kasir menambahkan jumlahnya.
+- `PATCH /appointments/:id` memindahkan tanggal, jam, atau stylist selama statusnya masih NEW/CONFIRMED.
+- Pindah jadwal, perubahan kuota, dan buka/tutup dicatat di `pos_audit` (`APPOINTMENT_*`).
 
 **Chatbot** (`/public/chat` untuk pelanggan, `/chat` untuk kasir, `src/services/chatbot.ts`). Jembatan ke layanan RAG repo `chatbot-salon`, supaya token chatbot tidak pernah sampai ke browser.
 

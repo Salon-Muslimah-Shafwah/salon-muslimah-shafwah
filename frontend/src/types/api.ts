@@ -528,8 +528,57 @@ export interface Appointment {
   items: AppointmentItem[];
 }
 
+/** Tanggal (time null = seharian) atau satu jam yang ditutup untuk reservasi publik. */
+export interface AppointmentClosure {
+  id: Id;
+  date: string;
+  time: string | null;
+  reason: string | null;
+}
+
+export interface AppointmentSettings {
+  slotCapacity: number;
+  /** Mulai hari ini; `booked` = reservasi terbuka yang terkena dan perlu dikabari. */
+  closures: (AppointmentClosure & { booked: number })[];
+}
+
+export interface ScheduleSlot {
+  time: string;
+  state: "OPEN" | "LAST" | "FULL" | "CLOSED" | "PASSED";
+  busyStaff: Id[];
+  /** Hanya dari endpoint kasir. */
+  used?: number;
+}
+
+export interface ScheduleDay {
+  date: string;
+  state: "OPEN" | "ALMOST" | "FULL" | "CLOSED" | "PASSED";
+  slots: ScheduleSlot[];
+}
+
+/** Jadwal satu bulan: `/public/appointment-availability` dan `/appointments/availability`. */
+export interface ScheduleMonth {
+  month: string;
+  today: string;
+  now: string;
+  lastDate: string;
+  /** Hanya dari endpoint kasir. */
+  capacity?: number;
+  days: ScheduleDay[];
+}
+
 export interface AppointmentDay {
   date: string;
+  capacity: number;
+  /** Penutupan seharian. */
+  closure: AppointmentClosure | null;
+  hours: {
+    time: string;
+    /** false = di luar jam booking biasa, muncul karena ada reservasi yang dicatat kasir. */
+    bookable: boolean;
+    used: number;
+    closure: AppointmentClosure | null;
+  }[];
   appointments: Appointment[];
   counts: Record<AppointmentStatus, number>;
   perStaff: { staffId: Id | null; name: string; count: number }[];
@@ -538,7 +587,14 @@ export interface AppointmentDay {
 
 export interface AppointmentCalendar {
   month: string;
-  days: { date: string; total: number; newCount: number }[];
+  capacity: number;
+  closures: AppointmentClosure[];
+  days: {
+    date: string;
+    total: number;
+    newCount: number;
+    appointments: { id: Id; time: string; customerName: string; status: AppointmentStatus }[];
+  }[];
 }
 
 export interface AppointmentOptions {
@@ -573,7 +629,6 @@ export interface AppointmentInput {
   customerId?: Id;
 }
 
-/** Ringkasan yang dikembalikan ke pelanggan setelah mengirim formulir publik. */
 /** Jawaban chatbot publik (`POST /public/chat`). */
 export interface ChatReply {
   answer: string;
@@ -581,6 +636,7 @@ export interface ChatReply {
   reservation: boolean;
 }
 
+/** Ringkasan yang dikembalikan ke pelanggan setelah mengirim formulir publik. */
 export interface AppointmentReceipt {
   code: string;
   customerName: string;
