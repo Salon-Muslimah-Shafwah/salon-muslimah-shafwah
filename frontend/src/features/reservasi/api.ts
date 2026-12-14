@@ -69,7 +69,7 @@ export async function loadCalendar(month: string, signal?: AbortSignal) {
 
 export async function rescheduleAppointment(
   id: Id,
-  input: { date: string; time: string; staffId: Id | null },
+  input: { date: string; time: string; staffId: Id | null; notify: boolean },
 ) {
   const { data } = await api.patch<Appointment>(`/appointments/${id}`, input);
   return data;
@@ -112,6 +112,7 @@ export async function createAppointment(input: AppointmentInput & { source: Staf
   return data;
 }
 
+/** Pelanggan dikabari otomatis bila WhatsApp otomatis aktif. */
 export async function confirmAppointment(id: Id) {
   const { data } = await api.patch<Appointment>(`/appointments/${id}/status`, {
     status: "CONFIRMED",
@@ -119,10 +120,11 @@ export async function confirmAppointment(id: Id) {
   return data;
 }
 
-export async function cancelAppointment(id: Id, reason: string) {
+export async function cancelAppointment(id: Id, reason: string, notify: boolean) {
   const { data } = await api.patch<Appointment>(`/appointments/${id}/status`, {
     status: "CANCELLED",
     reason,
+    notify,
   });
   return data;
 }

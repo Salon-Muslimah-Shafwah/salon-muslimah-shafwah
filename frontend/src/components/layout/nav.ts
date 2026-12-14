@@ -3,6 +3,7 @@ import {
   CalendarDays,
   HandCoins,
   LayoutDashboard,
+  MessageCircle,
   Scissors,
   ShoppingBag,
   Tags,
@@ -35,7 +36,13 @@ export const navItems: NavItem[] = [
   { to: "/gaji", label: "Penggajian", icon: Banknote, group: "Keuangan" },
   { to: "/menu", label: "Menu & Harga", icon: Tags, group: "Kelola" },
   { to: "/stylist", label: "Stylist", icon: Scissors, group: "Kelola" },
+  { to: "/whatsapp", label: "WhatsApp", icon: MessageCircle, group: "Kelola" },
 ];
+
+/** Menu WhatsApp hanya muncul bila gateway diatur di server. */
+export function visibleNav(whatsappEnabled: boolean) {
+  return navItems.filter((item) => item.to !== "/whatsapp" || whatsappEnabled);
+}
 
 /**
  * Bottom nav HP: 4 item untuk Owner (DESIGN.md: Kasir · Reservasi · Pelanggan · Dashboard);

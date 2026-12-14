@@ -165,3 +165,52 @@ docker compose restart backend
 docker compose down                     # hentikan; data tetap di volume
 docker compose down -v                  # HAPUS SEMUA DATA (volume) — hati-hati
 ```
+
+## 10. WhatsApp otomatis (opsional)
+
+Mengabari pelanggan saat reservasinya diterima, ditolak, atau diubah, dan mengingatkan sehari sebelumnya. Pengirimnya service `whatsapp` ([WAHA](https://waha.devlike.pro)), yang login seperti WhatsApp Web dan memakai memori sekitar 500 MB.
+
+> **Ini bukan jalur resmi WhatsApp.** Nomor yang dipakai bisa dibatasi atau diblokir, walau pesannya sedikit. Minta izin pemilik nomor dulu, dan pakai nomor yang sudah lama aktif, bukan kartu baru.
+
+### Menyalakan
+
+1. Isi `deploy/.env`. Kunci API dibuat acak:
+
+   ```bash
+   sed -i "s/^WHATSAPP_API_KEY=.*/WHATSAPP_API_KEY=$(openssl rand -hex 32)/" .env
+   ```
+
+   ```bash
+   COMPOSE_PROFILES=chatbot,whatsapp        # tambahkan ke profile yang sudah ada
+   WHATSAPP_URL=http://whatsapp:3000
+   WHATSAPP_MODE=test
+   WHATSAPP_TEST_NUMBERS=<nomor HP untuk uji coba>
+   ```
+
+2. `docker compose up -d`, lalu tunggu `docker compose ps whatsapp` sampai `healthy`.
+3. Di aplikasi, buka **Kelola → WhatsApp → Tampilkan QR**, lalu scan dari HP: WhatsApp → Perangkat tertaut → Tautkan perangkat.
+4. Coba **Kirim pesan uji**, lalu konfirmasi satu reservasi dengan nomor uji.
+5. Bila semuanya benar **dan databasenya data salon sungguhan**, ubah `WHATSAPP_MODE=live` dan jalankan `docker compose up -d backend`.
+
+Jangan memakai `live` dengan data contoh: nomor karangan bisa saja milik orang lain.
+
+### Mengganti nomor
+
+Buka **Kelola → WhatsApp → Ganti Nomor**, lalu scan dengan HP nomor baru. Pesan yang belum terkirim menunggu di antrean dan dikirim dari nomor baru.
+
+### Bila bermasalah
+
+| Yang terlihat                         | Yang dilakukan                                                                                                              |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Gateway mati                          | `docker compose up -d whatsapp`, lalu lihat `docker compose logs whatsapp`                                                  |
+| Belum terhubung                       | Tampilkan QR dan scan lagi. QR berlaku sekitar dua menit                                                                    |
+| Dibatasi WhatsApp                     | Jangan scan ulang atau ganti-ganti perangkat. Antrean berhenti sendiri; kabari pelanggan lewat tombol WhatsApp di Reservasi |
+| Gagal, "tidak ada kepastian terkirim" | Cek chat di HP. Tekan **Kirim Ulang** hanya bila pesannya memang belum ada                                                  |
+
+Pesan yang tertahan lebih dari 12 jam tidak dikirim lagi. Perangkat tertaut keluar sendiri bila HP utamanya lama tidak aktif, jadi scan ulang bila itu terjadi.
+
+### Keamanan
+
+- Volume `whatsapp-sessions` memberi akses penuh ke akun WhatsApp yang login. Jangan disalin, dibagikan, atau dimasukkan ke backup. Saat pindah server, cukup scan QR lagi di sana.
+- Port gateway tidak dibuka keluar, dashboard-nya dimatikan, dan penyimpanan isi chat, grup, serta kontak dimatikan.
+- **Berhenti memakai:** di HP, keluarkan perangkat ini dari Perangkat tertaut. Lalu kosongkan `WHATSAPP_URL`, hapus `whatsapp` dari `COMPOSE_PROFILES`, dan jalankan `docker compose --profile whatsapp rm -sf whatsapp` serta `docker compose up -d backend`.

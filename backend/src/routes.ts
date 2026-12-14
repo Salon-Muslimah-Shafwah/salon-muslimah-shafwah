@@ -68,6 +68,16 @@ import {
 } from "./services/schedule.js";
 import { createClosing, getClosingDay, updateClosing } from "./services/cash-closing.js";
 import { askChatbot, chatbotStatus } from "./services/chatbot.js";
+import {
+  connectWhatsapp,
+  disconnectWhatsapp,
+  listWhatsappMessages,
+  queueTestMessage,
+  retryWhatsappMessage,
+  updateWhatsappSettings,
+  whatsappOverview,
+  whatsappQr,
+} from "./services/whatsapp.js";
 import { rateLimit } from "./rate-limit.js";
 
 export const api = Router();
@@ -316,6 +326,47 @@ api.patch(
   route(async (r) =>
     setAppointmentStatus(await requireActor(r), resourceId(r), input(r, v.appointmentStatusSchema)),
   ),
+);
+// Pesan WhatsApp otomatis: sambungan gateway (scan QR), pengaturan, dan riwayat kirim.
+api.get(
+  "/whatsapp",
+  route(async (r) => whatsappOverview(await requireActor(r))),
+);
+api.get(
+  "/whatsapp/qr",
+  route(async (r) => whatsappQr(await requireActor(r))),
+);
+api.post(
+  "/whatsapp/connect",
+  route(async (r) => connectWhatsapp(await requireActor(r))),
+);
+api.post(
+  "/whatsapp/disconnect",
+  route(async (r) => disconnectWhatsapp(await requireActor(r))),
+);
+api.patch(
+  "/whatsapp/settings",
+  route(async (r) =>
+    updateWhatsappSettings(await requireActor(r), input(r, v.whatsappSettingsSchema)),
+  ),
+);
+api.post(
+  "/whatsapp/test",
+  route(async (r) => {
+    const actor = await requireActor(r);
+    await rateLimit(`whatsapp-test:${actor.id}`, 10);
+    return queueTestMessage(actor, input(r, v.whatsappTestSchema));
+  }),
+);
+api.get(
+  "/whatsapp/messages",
+  route(async (r) =>
+    listWhatsappMessages(await requireActor(r), v.whatsappHistorySchema.parse(r.query)),
+  ),
+);
+api.post(
+  "/whatsapp/messages/:id/retry",
+  route(async (r) => retryWhatsappMessage(await requireActor(r), resourceId(r))),
 );
 // Tutup Kasir (SCRUM-52): ringkasan hari, tutup sekali per tanggal, koreksi di hari yang sama.
 api.get(

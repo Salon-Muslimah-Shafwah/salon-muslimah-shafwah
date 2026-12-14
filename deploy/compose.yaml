@@ -40,6 +40,11 @@ services:
       CHATBOT_URL: ${CHATBOT_URL:-}
       CHATBOT_TOKEN: ${CHATBOT_TOKEN:-}
       CHATBOT_TIMEOUT_MS: ${CHATBOT_TIMEOUT_MS:-20000}
+      WHATSAPP_URL: ${WHATSAPP_URL:-}
+      WHATSAPP_API_KEY: ${WHATSAPP_API_KEY:-}
+      # Bawaan aman: hanya mengirim ke WHATSAPP_TEST_NUMBERS sampai sengaja diubah ke "live".
+      WHATSAPP_MODE: ${WHATSAPP_MODE:-test}
+      WHATSAPP_TEST_NUMBERS: ${WHATSAPP_TEST_NUMBERS:-}
       TZ: Asia/Jakarta
     healthcheck:
       test:
@@ -143,9 +148,34 @@ services:
       retries: 20
       start_period: 120s
 
+  # Gateway WhatsApp (WAHA, tidak resmi) untuk pesan reservasi otomatis. Aktif bila COMPOSE_PROFILES
+  # memuat whatsapp. Port sengaja tidak dibuka: hanya backend yang boleh mengirim pesan.
+  whatsapp:
+    profiles: ["whatsapp"]
+    image: devlikeapro/waha:gows-2026.11.1
+    restart: unless-stopped
+    environment:
+      WAHA_API_KEY: ${WHATSAPP_API_KEY:-}
+      WHATSAPP_DEFAULT_ENGINE: GOWS
+      WAHA_DASHBOARD_ENABLED: "false"
+      WHATSAPP_SWAGGER_ENABLED: "false"
+      WAHA_PRINT_QR: "false"
+      WAHA_LOG_LEVEL: warn
+      TZ: Asia/Jakarta
+    volumes:
+      # Berisi akses penuh ke akun WhatsApp yang login. Jangan disalin atau ikut di-backup.
+      - whatsapp-sessions:/app/.sessions
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:3000/ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 30s
+
 volumes:
   db-data:
   caddy-data:
   caddy-config:
   chatbot-cache:
   chatbot-chroma:
+  whatsapp-sessions:

@@ -16,7 +16,7 @@ import { listCustomers } from "@/features/member/api";
 import { errorMessage } from "@/lib/errors";
 import { maskPhone } from "@/lib/format";
 import type { Customer } from "@/types/api";
-import { navItems } from "./nav";
+import type { NavItem } from "./nav";
 
 type MemberSearch =
   | { status: "idle" | "loading" }
@@ -25,9 +25,11 @@ type MemberSearch =
 
 /** Pencarian global (Ctrl/⌘ K): pindah halaman atau buka detail member. */
 export function CommandPalette({
+  items,
   open,
   onOpenChange,
 }: {
+  items: NavItem[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -72,7 +74,7 @@ export function CommandPalette({
     void navigate(path);
   }
 
-  const pages = navItems.filter((item) => item.label.toLowerCase().includes(term.toLowerCase()));
+  const pages = items.filter((item) => item.label.toLowerCase().includes(term.toLowerCase()));
 
   return (
     <CommandDialog

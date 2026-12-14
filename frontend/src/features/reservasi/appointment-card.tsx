@@ -1,10 +1,13 @@
 import {
   CalendarClock,
   Check,
+  CheckCheck,
   CircleX,
+  Clock,
   Globe,
   MapPin,
   MessageCircle,
+  MessageCircleX,
   NotebookPen,
   Phone,
   Receipt,
@@ -18,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { formatRupiah, maskPhone } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Appointment, AppointmentSource } from "@/types/api";
+import { inQueue, messageSummary } from "@/features/whatsapp/whatsapp";
 import { SOURCE_LABEL, STATUS_BADGE, STATUS_LABEL, timeLabel, whatsappLink } from "./appointment";
 
 const SOURCE_ICON: Record<AppointmentSource, LucideIcon> = {
@@ -27,6 +31,18 @@ const SOURCE_ICON: Record<AppointmentSource, LucideIcon> = {
   GOOGLE_MAPS: MapPin,
   PHONE: Phone,
 };
+
+function WhatsappButton({ appointment }: { appointment: Appointment }) {
+  return (
+    <Button variant="outline" asChild>
+      <a href={whatsappLink(appointment)} target="_blank" rel="noopener noreferrer">
+        <MessageCircle />
+        <span className="sm:hidden">WhatsApp</span>
+        <span className="hidden sm:inline">Hubungi via WhatsApp</span>
+      </a>
+    </Button>
+  );
+}
 
 /** Kartu satu reservasi (mockup 07): jam besar, pelanggan, layanan, stylist, dan aksi per status. */
 export function AppointmentCard({
@@ -48,6 +64,8 @@ export function AppointmentCard({
   const SourceIcon = SOURCE_ICON[appointment.source];
   const muted = status === "CANCELLED";
   const inactive = appointment.items.filter((item) => !item.active).length;
+  const { whatsapp } = appointment;
+  const undelivered = whatsapp?.status === "FAILED" || whatsapp?.status === "SKIPPED";
 
   return (
     <article
@@ -149,8 +167,35 @@ export function AppointmentCard({
               </dd>
             </>
           )}
+          {whatsapp && (
+            <>
+              <dt className="sr-only">Pesan WhatsApp</dt>
+              <dd
+                className={cn(
+                  "flex items-start gap-2 sm:col-span-2",
+                  whatsapp.status === "SENT" && "text-success",
+                  whatsapp.status === "FAILED" && "text-destructive",
+                  (inQueue(whatsapp) || whatsapp.status === "SKIPPED") && "text-muted-foreground",
+                )}
+              >
+                {inQueue(whatsapp) ? (
+                  <Clock className="mt-0.5 size-4 shrink-0" aria-hidden />
+                ) : whatsapp.status === "SENT" ? (
+                  <CheckCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
+                ) : (
+                  <MessageCircleX className="mt-0.5 size-4 shrink-0" aria-hidden />
+                )}
+                {messageSummary(whatsapp)}
+              </dd>
+            </>
+          )}
         </dl>
 
+        {status === "CANCELLED" && undelivered && (
+          <div className="mt-auto border-t pt-3">
+            <WhatsappButton appointment={appointment} />
+          </div>
+        )}
         {(status === "NEW" || status === "CONFIRMED") && (
           <div className="mt-auto flex flex-wrap gap-2 border-t pt-3">
             {status === "NEW" ? (
@@ -164,13 +209,7 @@ export function AppointmentCard({
                 Mulai Transaksi
               </Button>
             )}
-            <Button variant="outline" asChild>
-              <a href={whatsappLink(appointment)} target="_blank" rel="noopener noreferrer">
-                <MessageCircle />
-                <span className="sm:hidden">WhatsApp</span>
-                <span className="hidden sm:inline">Hubungi via WhatsApp</span>
-              </a>
-            </Button>
+            <WhatsappButton appointment={appointment} />
             <Button variant="outline" onClick={onReschedule} disabled={busy}>
               <CalendarClock />
               Ubah Jadwal

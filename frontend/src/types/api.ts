@@ -525,7 +525,58 @@ export interface Appointment {
   transactionId: Id | null;
   transaction: { id: Id; date: string; actualPrice: number } | null;
   createdAt: string;
+  /** Teks untuk tombol WhatsApp manual, sama dengan yang dikirim otomatis. */
+  whatsappText: string;
+  /** Pesan otomatis terakhir; null = belum pernah ada. */
+  whatsapp: WhatsappMessage | null;
   items: AppointmentItem[];
+}
+
+export type WhatsappKind = "CONFIRMED" | "CANCELLED" | "RESCHEDULED" | "REMINDER" | "TEST";
+/** SKIPPED = sengaja tidak dikirim; alasannya di `reason`. */
+export type WhatsappMessageStatus = "PENDING" | "SENDING" | "SENT" | "FAILED" | "SKIPPED";
+
+export interface WhatsappMessage {
+  id: Id;
+  kind: WhatsappKind;
+  status: WhatsappMessageStatus;
+  reason: string | null;
+  at: string;
+}
+
+export interface WhatsappHistoryItem extends WhatsappMessage {
+  phoneNumber: string;
+  body: string;
+  /** null = pesan uji */
+  customerName: string | null;
+  visitDate: string | null;
+  visitTime: string | null;
+}
+
+export interface WhatsappSettings {
+  sendConfirmed: boolean;
+  sendCancelled: boolean;
+  sendRescheduled: boolean;
+  sendReminder: boolean;
+  /** "HH:00" */
+  reminderTime: string;
+}
+
+export type WhatsappState =
+  "UNREACHABLE" | "DISCONNECTED" | "STARTING" | "SCAN" | "PASSKEY" | "CONNECTED" | "FAILED";
+
+export interface WhatsappOverview {
+  enabled: true;
+  /** test = hanya mengirim ke nomor uji yang diatur di server */
+  mode: "test" | "live";
+  testNumberCount: number;
+  state: WhatsappState;
+  phone: string | null;
+  name: string | null;
+  /** Terisi bila WhatsApp membatasi nomor ini; antrean berhenti. */
+  restriction: { until: string | null } | null;
+  settings: WhatsappSettings;
+  counts: { pending: number; sentToday: number; failedToday: number };
 }
 
 /** Tanggal (time null = seharian) atau satu jam yang ditutup untuk reservasi publik. */

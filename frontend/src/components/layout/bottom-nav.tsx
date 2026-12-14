@@ -12,7 +12,7 @@ import {
 import { UserAvatar } from "@/components/user-avatar";
 import { useAdmin, useSession } from "@/features/auth/session";
 import { cn } from "@/lib/utils";
-import { BOTTOM_NAV_PATHS, navItems } from "./nav";
+import { BOTTOM_NAV_PATHS, type NavItem } from "./nav";
 
 const itemClass =
   "flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium text-muted-foreground transition-colors duration-150 active:bg-muted/60";
@@ -21,12 +21,12 @@ const iconPill =
   "flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-150";
 
 /** Navigasi bawah untuk HP (< md). */
-export function BottomNav() {
+export function BottomNav({ items }: { items: NavItem[] }) {
   const admin = useAdmin();
   const { logout } = useSession();
   const [moreOpen, setMoreOpen] = useState(false);
-  const primary = navItems.filter((item) => BOTTOM_NAV_PATHS.includes(item.to));
-  const rest = navItems.filter((item) => !BOTTOM_NAV_PATHS.includes(item.to));
+  const primary = items.filter((item) => BOTTOM_NAV_PATHS.includes(item.to));
+  const rest = items.filter((item) => !BOTTOM_NAV_PATHS.includes(item.to));
 
   return (
     <nav aria-label="Menu utama" className="flex border-t bg-card pb-safe md:hidden print:hidden">

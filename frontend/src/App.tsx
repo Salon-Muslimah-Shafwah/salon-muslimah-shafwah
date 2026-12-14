@@ -44,6 +44,10 @@ const StylistPage = lazy(() =>
   import("@/features/stylist/stylist-page").then((m) => ({ default: m.StylistPage })),
 );
 
+const WhatsappPage = lazy(() =>
+  import("@/features/whatsapp/whatsapp-page").then((m) => ({ default: m.WhatsappPage })),
+);
+
 export function App() {
   return (
     <Routes>
@@ -106,6 +110,14 @@ export function App() {
             element={
               <Suspense fallback={<FullPageLoader label="Memuat stylist…" />}>
                 <StylistPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/whatsapp"
+            element={
+              <Suspense fallback={<FullPageLoader label="Memuat WhatsApp…" />}>
+                <WhatsappPage />
               </Suspense>
             }
           />

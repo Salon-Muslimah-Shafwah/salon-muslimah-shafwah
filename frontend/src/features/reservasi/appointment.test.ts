@@ -12,12 +12,10 @@ import {
   groupByTime,
   monthGrid,
   normalizePhone,
-  rescheduleMessage,
   shiftMonth,
   visitSourceFor,
   weekStart,
   whatsappLink,
-  whatsappMessage,
   whatsappNumber,
 } from "./appointment";
 
@@ -39,6 +37,8 @@ const appointment = (patch: Partial<Appointment> = {}): Appointment => ({
   transactionId: null,
   transaction: null,
   createdAt: "2026-12-01T09:00:00.000+07:00",
+  whatsappText: "Halo",
+  whatsapp: null,
   items: [
     {
       treatmentType: "SINGLE",
@@ -69,19 +69,9 @@ describe("nomor dan pesan WhatsApp", () => {
     assert.equal(whatsappNumber("0812-3456-7890"), "6281234567890");
   });
 
-  it("menyusun pesan sesuai status", () => {
-    assert.match(
-      whatsappMessage(appointment()),
-      /Halo Kak Zahra, reservasi RSV-0012 .* sudah kami konfirmasi/,
-    );
-    assert.match(whatsappMessage(appointment()), /Kamis, 3 Des 2026 pukul 10\.00/);
-    assert.match(whatsappMessage(appointment({ status: "NEW" })), /masih sesuai\?$/);
-    assert.match(
-      whatsappMessage(appointment({ status: "CANCELLED", cancelReason: "Jadwal penuh" })),
-      /mohon maaf.*\(Jadwal penuh\)/,
-    );
-    const link = whatsappLink(appointment());
-    assert.ok(link.startsWith("https://wa.me/6281234567890?text=Halo%20Kak%20Zahra"));
+  it("tombol manual memakai teks dari server", () => {
+    const link = whatsappLink(appointment({ whatsappText: "Halo Kak Zahra & salam" }));
+    assert.equal(link, "https://wa.me/6281234567890?text=Halo%20Kak%20Zahra%20%26%20salam");
   });
 });
 
@@ -217,22 +207,5 @@ describe("mulai transaksi dari reservasi", () => {
     assert.equal(visitSourceFor("CHATBOT"), "Formulir Web");
     assert.equal(visitSourceFor("PHONE"), "Reservasi WhatsApp");
     assert.equal(visitSourceFor("GOOGLE_MAPS"), "Reservasi Google Maps");
-  });
-});
-
-describe("pesan pindah jadwal", () => {
-  it("menyebut jadwal lama dan baru, atau stylist saja", () => {
-    const before = appointment();
-    const moved = rescheduleMessage(before, appointment({ date: "2026-12-04", time: "13:15" }));
-    assert.match(moved, /RSV-0012/);
-    assert.match(
-      moved,
-      /dari Kamis, 3 Des 2026 pukul 10\.00 ke Jumat, 4 Des 2026 pukul 13\.15 dengan Eli/,
-    );
-    const anyone = rescheduleMessage(before, appointment({ staffId: null, staff: null }));
-    assert.match(
-      anyone,
-      /untuk Kamis, 3 Des 2026 pukul 10\.00 sekarang dengan stylist yang tersedia/,
-    );
   });
 });

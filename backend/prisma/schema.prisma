@@ -504,6 +504,7 @@ model Appointment {
   createdAt     DateTime             @default(dbgenerated("(now() AT TIME ZONE 'Asia/Jakarta'::text)")) @map("created_at") @db.Timestamp(3)
   updatedAt     DateTime             @default(dbgenerated("(now() AT TIME ZONE 'Asia/Jakarta'::text)")) @map("updated_at") @db.Timestamp(3)
   items         AppointmentItem[]
+  messages      WhatsappMessage[]
 
   @@index([visitDate, visitTime], map: "appointment_visit_idx")
   @@index([phoneNumber, status], map: "appointment_phone_status_idx")
@@ -529,6 +530,42 @@ model AppointmentClosure {
   createdAt DateTime @default(dbgenerated("(now() AT TIME ZONE 'Asia/Jakarta'::text)")) @map("created_at") @db.Timestamp(3)
 
   @@map("appointment_closure")
+}
+
+/// Pesan WhatsApp otomatis: jenis yang dikirim dan jam pengingat, satu baris (id = 1).
+model WhatsappSetting {
+  id              Int      @id @default(1)
+  sendConfirmed   Boolean  @default(true) @map("send_confirmed")
+  sendCancelled   Boolean  @default(true) @map("send_cancelled")
+  sendRescheduled Boolean  @default(true) @map("send_rescheduled")
+  sendReminder    Boolean  @default(true) @map("send_reminder")
+  reminderTime    String   @default("10:00") @map("reminder_time") @db.VarChar(5)
+  updatedAt       DateTime @default(dbgenerated("(now() AT TIME ZONE 'Asia/Jakarta'::text)")) @map("updated_at") @db.Timestamp(3)
+
+  @@map("whatsapp_setting")
+}
+
+/// Antrean dan riwayat pesan WhatsApp. Satu pengingat per jadwal (indeks parsial di migrasi).
+model WhatsappMessage {
+  id            BigInt       @id @default(autoincrement())
+  /// null = pesan uji
+  appointmentId BigInt?      @map("appointment_id")
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  kind          String       @db.VarChar(16)
+  phoneNumber   String       @map("phone_number") @db.VarChar(32)
+  body          String       @db.Text
+  /// Jadwal yang disebut pesan
+  visitDate     DateTime?    @map("visit_date") @db.Date
+  visitTime     String?      @map("visit_time") @db.VarChar(5)
+  status        String       @default("PENDING") @db.VarChar(16)
+  reason        String?      @db.VarChar(200)
+  createdAt     DateTime     @default(dbgenerated("(now() AT TIME ZONE 'Asia/Jakarta'::text)")) @map("created_at") @db.Timestamp(3)
+  queuedAt      DateTime     @default(dbgenerated("(now() AT TIME ZONE 'Asia/Jakarta'::text)")) @map("queued_at") @db.Timestamp(3)
+  finishedAt    DateTime?    @map("finished_at") @db.Timestamp(3)
+
+  @@index([appointmentId, id], map: "whatsapp_message_appointment_idx")
+  @@index([status, id], map: "whatsapp_message_status_idx")
+  @@map("whatsapp_message")
 }
 
 /// Pengaturan keanggotaan, satu baris (id = 1).

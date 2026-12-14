@@ -153,6 +153,22 @@ BEGIN
     RAISE EXCEPTION 'Duplicate whole-day closure was accepted';
   EXCEPTION WHEN unique_violation THEN NULL;
   END;
+  BEGIN
+    UPDATE whatsapp_setting SET reminder_time = '22:00' WHERE id = 1;
+    RAISE EXCEPTION 'WhatsApp reminder at night was accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    INSERT INTO whatsapp_message (kind, phone_number, body) VALUES ('CONFIRMED', '0', 'x');
+    RAISE EXCEPTION 'WhatsApp notification without an appointment was accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    INSERT INTO whatsapp_message (appointment_id, kind, phone_number, body, visit_date, visit_time)
+    SELECT -1, 'REMINDER', '0', 'x', DATE '2030-01-01', '10:00' FROM generate_series(1, 2);
+    RAISE EXCEPTION 'Duplicate WhatsApp reminder was accepted';
+  EXCEPTION WHEN unique_violation THEN NULL;
+  END;
   IF NOT EXISTS (
     SELECT 1 FROM pg_trigger
     WHERE tgname = 'immutable_customer_transaction_items' AND tgenabled = 'O'
