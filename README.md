@@ -21,7 +21,7 @@ Proyek capstone Asah, tim A26-CS082.
 **Operasional**
 
 - **Kasir:** katalog menu dan paket, stylist per layanan, pembayaran tunai/QRIS/transfer, struk 58 mm.
-- **Reservasi:** formulir publik di `/janji-temu`, konfirmasi oleh admin, dan "Mulai Transaksi" langsung ke Kasir.
+- **Reservasi:** beranda publik di `/` dengan daftar harga dan jam kosong, formulir di `/janji-temu`, konfirmasi oleh admin, dan "Mulai Transaksi" langsung ke Kasir.
 - **Pelanggan:** riwayat perawatan, keanggotaan dengan masa berlaku, voucher ulang tahun.
 - **Tutup Kasir:** hitung uang fisik, selisih, dan koreksi harian.
 
@@ -38,7 +38,7 @@ Proyek capstone Asah, tim A26-CS082.
 
 **Chatbot (opsional):** menjawab pertanyaan pelanggan di halaman reservasi dan mengarahkan ke formulir. Kodenya ada di repo [chatbot-salon](https://github.com/Salon-Muslimah-Shafwah/chatbot-salon).
 
-![Dashboard bulan berjalan dengan kartu angka dan wawasan 30 hari](docs/gambar/dashboard.png)
+![Dashboard bulan berjalan dengan omzet, tren harian, dan metode pembayaran](docs/gambar/dashboard.png)
 
 Semua halaman bisa dipakai di HP, tablet, dan laptop.
 
