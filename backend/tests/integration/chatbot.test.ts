@@ -6,6 +6,13 @@ import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import { createApp } from "../../src/app.js";
 import { db } from "../../src/db.js";
+import { hashPassword } from "../../src/lib/password.js";
+
+// Tes ini menulis akun admin uji, jadi hanya boleh berjalan di database tes.
+assert.ok(
+  new URL(process.env.DATABASE_URL ?? "postgresql://localhost/missing").pathname.endsWith("_test"),
+  "Gunakan database terpisah dengan nama berakhiran _test.",
+);
 
 // Chatbot palsu meniru kontrak `POST /api/chat` repo chatbot-salon.
 type Seen = { auth?: string; body: unknown };
@@ -125,4 +132,74 @@ test("chat publik diteruskan ke chatbot tanpa membocorkan token", async (t) => {
     assert.equal(noOrigin.status, 403);
     assert.equal(seen.length, before);
   });
+});
+
+test("kasir bertanya lewat /chat dengan login dan kuota sendiri", async (t) => {
+  const hash = (id: string) => createHash("sha256").update(id).digest("hex");
+  const publicKeys = ["chat:127.0.0.1", "chat:::ffff:127.0.0.1"].map(hash);
+  const staffKey = hash("chat-admin:1");
+  await db.rateLimit.deleteMany();
+  const password = "password-admin-integration";
+  const admin = {
+    name: "Admin Uji",
+    username: "admin-test",
+    password: await hashPassword(password),
+  };
+  await db.admin.upsert({ where: { id: 1n }, create: { id: 1n, ...admin }, update: admin });
+  const login = await fetch(`${base}/auth/login`, {
+    method: "POST",
+    headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ username: "admin-test", password }),
+  });
+  assert.equal(login.status, 200);
+  const cookie = login.headers.get("set-cookie")!.split(";")[0];
+
+  process.env.CHATBOT_URL = fakeUrl;
+  process.env.CHATBOT_TOKEN = "rahasia-tes";
+  process.env.CHATBOT_TIMEOUT_MS = "300";
+  function askStaff(body: unknown, session = cookie) {
+    return fetch(`${base}/chat`, {
+      method: "POST",
+      headers: { origin, "content-type": "application/json", cookie: session },
+      body: JSON.stringify(body),
+    });
+  }
+
+  await t.test("tanpa login ditolak dan tidak sampai ke chatbot", async () => {
+    const before = seen.length;
+    assert.equal((await askStaff({ message: "Harga facial?" }, "")).status, 401);
+    assert.equal(seen.length, before);
+  });
+
+  await t.test("dengan login mendapat jawaban tanpa memakai kuota publik", async () => {
+    reply = () => ({ status: 200, json: { answer: "Rp95.000", sources: [], has_context: true } });
+    const response = await askStaff({ message: " Harga facial? " });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { answer: "Rp95.000", reservation: false });
+    assert.deepEqual(seen.at(-1), {
+      auth: "Bearer rahasia-tes",
+      body: { message: "Harga facial?" },
+    });
+    assert.equal(await db.rateLimit.count({ where: { key: { in: publicKeys } } }), 0);
+    assert.equal((await askStaff({ message: "  " })).status, 422);
+  });
+
+  await t.test("galat untuk kasir tidak menyuruh mengisi formulir pelanggan", async () => {
+    reply = () => ({ status: 500, json: { detail: "boom" } });
+    const response = await askStaff({ message: "halo" });
+    assert.equal(response.status, 502);
+    const { message } = await response.json();
+    assert.match(message, /Menu & Harga/);
+    assert.doesNotMatch(message, /formulir/);
+  });
+
+  await t.test("pesan ke-61 dalam 15 menit ditolak, kuota publik tetap utuh", async () => {
+    reply = () => ({ status: 200, json: { answer: "ok" } });
+    await db.rateLimit.update({ where: { key: staffKey }, data: { count: 59 } });
+    assert.equal((await askStaff({ message: "ke-60" })).status, 200);
+    assert.equal((await askStaff({ message: "ke-61" })).status, 429);
+    assert.equal((await ask({ message: "halo" })).status, 200);
+  });
+
+  await db.rateLimit.deleteMany();
 });

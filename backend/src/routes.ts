@@ -233,6 +233,15 @@ api.post(
     return askChatbot(input(r, v.publicChatSchema).message);
   }),
 );
+// Chatbot yang sama untuk kasir. Kuotanya per akun, jadi tidak berebut dengan pelanggan di WiFi salon.
+api.post(
+  "/chat",
+  route(async (r) => {
+    const actor = await requireActor(r);
+    await rateLimit(`chat-admin:${actor.id}`, 60);
+    return askChatbot(input(r, v.publicChatSchema).message, "staff");
+  }),
+);
 api.get(
   "/appointments",
   route(async (r) =>
