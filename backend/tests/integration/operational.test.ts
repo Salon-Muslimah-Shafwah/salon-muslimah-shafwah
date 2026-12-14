@@ -1303,6 +1303,16 @@ test("API operasional menggunakan tabel PDF dan satu admin", async (t) => {
     await refused({ date: friday, time: "09:00" }, 422, /tidak tersedia di hari/);
     assert.equal((await publicBook({ date: friday, time: "17:00" })).status, 200);
 
+    // Hari ini: yang lewat atau kurang dari 1 jam lagi ditolak, kasir tetap boleh mencatat.
+    const now = await publicDay(today);
+    const late = now.slots.filter(({ state }: { state: string }) =>
+      ["PASSED", "SOON"].includes(state),
+    );
+    for (const { time, state } of late.slice(-2)) {
+      await refused({ date: today, time }, 409, state === "SOON" ? /1 jam sebelumnya/ : /lewat/);
+      assert.equal((await staffBook({ date: today, time })).status, "CONFIRMED");
+    }
+
     const closeHour = { date: day, time: "15:00", reason: "Acara keluarga" };
     await staffBook({ time: "15:30" });
     const settings = await saved("/appointments/closures", closeHour);

@@ -503,7 +503,7 @@ export const openapi = {
           },
         ],
         description:
-          "`days`: tanggal yang bisa dipesan di bulan itu (hari ini sampai `lastDate`), masing-masing `state` (OPEN, ALMOST = sisa tempat seperempat atau kurang, FULL, CLOSED, PASSED) dan `slots` { time, state (OPEN, LAST = sisa satu, FULL, CLOSED, PASSED), busyStaff (id stylist yang sudah ada janji) }. Jumat mulai 10:00. Jumlah booking, kuota, nama pelanggan dan alasan tutup tidak dikirim.",
+          "`days`: tanggal yang bisa dipesan di bulan itu (hari ini sampai `lastDate`), masing-masing `state` (OPEN, ALMOST = sisa tempat seperempat atau kurang, FULL, CLOSED, PASSED) dan `slots` { time, state (OPEN, LAST = sisa satu, FULL, CLOSED, SOON = kurang dari 1 jam lagi, PASSED), busyStaff (id stylist yang sudah ada janji) }. Jumat mulai 10:00. Jumlah booking, kuota, nama pelanggan dan alasan tutup tidak dikirim.",
       }),
     },
     "/api/v1/public/appointments": {
@@ -511,7 +511,7 @@ export const openapi = {
         input: "PublicAppointmentInput",
         public: true,
         description:
-          "Tanpa login; tetap wajib JSON dan Origin yang diizinkan. Status NEW sampai kasir mengonfirmasi. Rate limit 10 kiriman per IP per 15 menit (429). Tanggal hari ini sampai +30 hari, jam salah satu slot dan belum lewat. Maksimal 3 reservasi aktif per nomor; tanggal+jam yang sama dari nomor yang sama ditolak (409). Jam yang penuh, ditutup, atau stylist yang sudah ada janji di jam itu juga ditolak (409). Respons hanya ringkasan: kode RSV, nama, tanggal, jam, status, nama stylist, judul layanan.",
+          "Tanpa login; tetap wajib JSON dan Origin yang diizinkan. Status NEW sampai kasir mengonfirmasi. Rate limit 10 kiriman per IP per 15 menit (429). Tanggal hari ini sampai +30 hari, jam salah satu slot, paling lambat 1 jam sebelumnya (selain itu 409). Maksimal 3 reservasi aktif per nomor; tanggal+jam yang sama dari nomor yang sama ditolak (409). Jam yang penuh, ditutup, atau stylist yang sudah ada janji di jam itu juga ditolak (409). Respons hanya ringkasan: kode RSV, nama, tanggal, jam, status, nama stylist, judul layanan.",
       }),
     },
     "/api/v1/public/chat": {
@@ -571,7 +571,7 @@ export const openapi = {
           },
         ],
         description:
-          "Bentuknya sama dengan `/public/appointment-availability`, ditambah `capacity` dan `used` per jam, sampai +90 hari.",
+          "Bentuknya sama dengan `/public/appointment-availability`, ditambah `capacity` dan `used` per jam, sampai +90 hari. Batas 1 jam tidak berlaku, jadi tidak ada SOON.",
       }),
     },
     "/api/v1/appointments/settings": {

@@ -5,6 +5,7 @@ import {
   dayBookable,
   findSlot,
   firstBookableDay,
+  leadNotice,
   mergeMonths,
   monthsBetween,
   scheduleNotices,
@@ -62,7 +63,18 @@ describe("jadwal", () => {
     assert.equal(slotBookable(busy, "8"), true);
     assert.equal(slotBookable(busy, "7"), false);
     assert.equal(slotBookable(slot("10:00", { state: "FULL" })), false);
+    assert.equal(slotBookable(slot("10:00", { state: "SOON" })), false);
     assert.equal(slotBookable(undefined), false);
+  });
+
+  it("menjelaskan jam yang terlalu dekat hanya di tanggal yang terkena", () => {
+    const data = schedule(
+      day("2026-12-13", { slots: [slot("11:00", { state: "SOON" }), slot("12:00")] }),
+      day(DATE),
+    );
+    assert.match(leadNotice(data, "2026-12-13") ?? "", /1 jam sebelumnya/);
+    assert.equal(leadNotice(data, DATE), null);
+    assert.equal(leadNotice(data, "2027-12-13"), null);
   });
 
   it("jam menit lain memakai slot jam yang sama", () => {

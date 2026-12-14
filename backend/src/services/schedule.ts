@@ -15,6 +15,7 @@ import {
 import {
   buildDay,
   DEFAULT_SLOT_CAPACITY,
+  PUBLIC_LEAD_MINUTES,
   slotHour,
   slotsFor,
   type Booking,
@@ -93,7 +94,7 @@ function monthRange(month: string) {
 }
 
 /** Jadwal tanggal yang masih bisa dipesan di satu bulan. */
-async function monthDays(month: string, maxDays: number) {
+async function monthDays(month: string, maxDays: number, leadMinutes: number) {
   const day = today();
   const lastDate = addDays(day, maxDays);
   const { start, end } = monthRange(month);
@@ -104,7 +105,7 @@ async function monthDays(month: string, maxDays: number) {
   const loaded = await loadRange(db, from, to);
   const days = [];
   for (let date = from; date <= to; date = addDays(date, 1))
-    days.push(buildDay(date, { ...loaded, today: day, now: range.now }));
+    days.push(buildDay(date, { ...loaded, today: day, now: range.now, leadMinutes }));
   return { ...range, capacity: loaded.capacity, days };
 }
 
@@ -113,7 +114,7 @@ async function monthDays(month: string, maxDays: number) {
  * kuota, nama pelanggan, dan alasan penutupan tidak dikirim.
  */
 export async function publicAvailability({ month }: Month) {
-  const schedule = await monthDays(month, APPOINTMENT_MAX_DAYS);
+  const schedule = await monthDays(month, APPOINTMENT_MAX_DAYS, PUBLIC_LEAD_MINUTES);
   return {
     month: schedule.month,
     today: schedule.today,
@@ -129,7 +130,7 @@ export async function publicAvailability({ month }: Month) {
 /** Jadwal yang sama untuk kasir, ditambah jumlah terisi per jam dan batas 90 hari. */
 export async function staffAvailability(actor: Actor, { month }: Month) {
   allow(actor, operations);
-  return monthDays(month, STAFF_MAX_DAYS);
+  return monthDays(month, STAFF_MAX_DAYS, 0);
 }
 
 /**

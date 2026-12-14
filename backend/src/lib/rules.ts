@@ -14,7 +14,7 @@ export const PACKAGE_COMMISSION_PERCENT = 10;
 export const operations = ["OWNER"];
 /**
  * Slot jam formulir reservasi publik (SCRUM-51), booking terakhir satu jam sebelum tutup. Jumat mulai
- * 10.00 (`slotsFor` di schedule-rules.ts). Asumsi kerja: jam buka belum dikonfirmasi Owner.
+ * 10.00 (`slotsFor` di schedule-rules.ts). Dikonfirmasi Owner 2026-12-14.
  * Kasir boleh mencatat jam lain (kelipatan 15 menit) untuk reservasi dari WhatsApp/telepon.
  */
 export const APPOINTMENT_SLOTS = [
