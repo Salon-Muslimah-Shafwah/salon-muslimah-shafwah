@@ -1148,7 +1148,8 @@
             "maximum": 3660
           },
           "appliesToAll": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "false: voucher hanya berlaku untuk treatmentIds/packageIds. true: berlaku untuk semua menu, kecuali yang tercantum di treatmentIds/packageIds."
           },
           "treatmentIds": {
             "default": [],

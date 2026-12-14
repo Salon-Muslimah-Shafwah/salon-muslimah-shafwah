@@ -120,6 +120,24 @@ export function treatmentPrice(type: string | null, prices: number[], requested?
     );
   throw new DomainError("Pilih harga sesuai tarif treatment.", 422);
 }
+export interface VoucherScope {
+  appliesToAll: boolean;
+  treatmentIds: bigint[];
+  packageIds: bigint[];
+}
+/**
+ * Apakah voucher berlaku untuk sebuah item. Daftar menu di voucher dibaca menurut `appliesToAll`:
+ * false = hanya menu yang tercantum, true = semua menu kecuali yang tercantum (mis. smoothing).
+ */
+export function voucherCovers(
+  scope: VoucherScope,
+  item: { treatmentId: bigint | null; treatmentPackageId: bigint | null },
+) {
+  const listed =
+    (item.treatmentId !== null && scope.treatmentIds.includes(item.treatmentId)) ||
+    (item.treatmentPackageId !== null && scope.packageIds.includes(item.treatmentPackageId));
+  return scope.appliesToAll !== listed;
+}
 export function voucherDiscount(
   subtotal: number,
   eligible: number,

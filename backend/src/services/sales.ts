@@ -10,6 +10,7 @@ import {
   PACKAGE_COMMISSION_PERCENT,
   treatmentPrice,
   treatmentPrices,
+  voucherCovers,
   voucherDiscount,
   wallTime,
   type Actor,
@@ -133,15 +134,14 @@ export async function createSale(actor: Actor, data: z.infer<typeof saleSchema>)
             "Voucher bukan milik pelanggan, sudah dipakai, atau kedaluwarsa.",
             409,
           );
-        const appliesToAll = voucher.snapshotAppliesToAll ?? voucher.template.appliesToAll;
+        const scope = {
+          appliesToAll: voucher.snapshotAppliesToAll ?? voucher.template.appliesToAll,
+          treatmentIds: voucher.treatments.map((t) => t.treatmentId),
+          packageIds: voucher.packages.map((p) => p.treatmentPackageId),
+        };
         const eligible =
           items
-            .filter(
-              (item) =>
-                appliesToAll ||
-                voucher.treatments.some((t) => t.treatmentId === item.treatmentId) ||
-                voucher.packages.some((p) => p.treatmentPackageId === item.treatmentPackageId),
-            )
+            .filter((item) => voucherCovers(scope, item))
             .reduce((sum, item) => sum + cents(item.price), 0) / 100;
         discount = voucherDiscount(
           subtotal,

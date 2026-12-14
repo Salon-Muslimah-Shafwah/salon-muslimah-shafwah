@@ -18,13 +18,16 @@ import { BIRTHDAY_TEMPLATE_NAME } from "@/features/kasir/voucher";
 import { useRequest } from "@/hooks/use-request";
 import { errorMessage } from "@/lib/errors";
 import { cn } from "@/lib/utils";
-import type { DiscountType, VoucherTemplate } from "@/types/api";
+import { loadCatalog } from "@/features/menu/api";
+import type { Catalog, DiscountType, VoucherTemplate } from "@/types/api";
 import { birthdayTemplate, saveBirthdayTemplate } from "./api";
+import { ExcludedMenu } from "./excluded-menu";
+import { excludedIds, excludedKeys, excludableMenu } from "./excluded";
 
 /**
  * Atur nilai voucher ulang tahun (template "Voucher Ulang Tahun"). Keputusan Owner
- * 2026-12-11: 20%, tanpa minimal belanja, 30 hari sejak hari ultah. Nilainya tetap bisa
- * diubah di sini; voucher yang sudah terbit tidak berubah (server menyimpan snapshot).
+ * 2026-12-11: 20%, tanpa minimal belanja, 30 hari sejak hari ultah; 2026-12-14: smoothing
+ * tidak ikut. Nilainya tetap bisa diubah di sini; voucher yang sudah terbit tidak berubah (server menyimpan snapshot).
  */
 export function BirthdayTemplateDialog({
   open,
@@ -49,8 +52,13 @@ export function BirthdayTemplateDialog({
   );
 }
 
+async function loadSettings(signal: AbortSignal) {
+  const [template, catalog] = await Promise.all([birthdayTemplate(signal), loadCatalog(signal)]);
+  return { template, catalog };
+}
+
 function TemplateLoader({ onDone }: { onDone: () => void }) {
-  const { state, retry } = useRequest("birthday-template", birthdayTemplate);
+  const { state, retry } = useRequest("birthday-template", loadSettings);
   if (state.status === "loading")
     return (
       <div className="space-y-3" role="status" aria-label="Memuat pengaturan">
@@ -66,14 +74,16 @@ function TemplateLoader({ onDone }: { onDone: () => void }) {
         <Button onClick={retry}>Coba lagi</Button>
       </div>
     );
-  return <TemplateForm template={state.data} onDone={onDone} />;
+  return <TemplateForm {...state.data} onDone={onDone} />;
 }
 
 function TemplateForm({
   template,
+  catalog,
   onDone,
 }: {
   template: VoucherTemplate | null;
+  catalog: Catalog;
   onDone: () => void;
 }) {
   const [type, setType] = useState<DiscountType>(template?.discountType ?? "PERCENTAGE");
@@ -81,6 +91,8 @@ function TemplateForm({
   const [minimum, setMinimum] = useState<number | null>(template?.minimumTransaction ?? 0);
   const [days, setDays] = useState(String(template?.validityDays ?? 30));
   const [active, setActive] = useState(template?.active ?? true);
+  const [menu] = useState(() => excludableMenu(catalog, template));
+  const [excluded, setExcluded] = useState(() => excludedKeys(catalog, template));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -104,8 +116,7 @@ function TemplateForm({
           minimumTransaction: minimum ?? 0,
           validityDays: validity,
           appliesToAll: true,
-          treatmentIds: [],
-          packageIds: [],
+          ...excludedIds(excluded),
         },
         template?.id,
       );
@@ -120,9 +131,6 @@ function TemplateForm({
 
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
-      <p className="rounded-md bg-warning/10 px-3 py-2 text-sm">
-        Nilai sementara. Besar diskon masih menunggu konfirmasi Owner.
-      </p>
       <div className="space-y-2">
         <p className="text-sm font-medium">Jenis diskon</p>
         <div role="radiogroup" aria-label="Jenis diskon" className="grid grid-cols-2 gap-2">
@@ -188,6 +196,7 @@ function TemplateForm({
           onChange={(event) => setDays(event.target.value.replace(/\D/g, "").slice(0, 3))}
         />
       </div>
+      <ExcludedMenu menu={menu} value={excluded} onChange={setExcluded} />
       <label className="flex cursor-pointer items-center gap-3 rounded-md border bg-card px-4 py-3">
         <input
           type="checkbox"

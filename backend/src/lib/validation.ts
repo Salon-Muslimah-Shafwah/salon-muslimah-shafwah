@@ -387,7 +387,11 @@ export const voucherTemplateSchema = z.strictObject({
   discountValue: moneySchema,
   minimumTransaction: moneySchema,
   validityDays: z.number().int().min(1).max(3660),
-  appliesToAll: z.boolean(),
+  appliesToAll: z
+    .boolean()
+    .describe(
+      "false: voucher hanya berlaku untuk treatmentIds/packageIds. true: berlaku untuk semua menu, kecuali yang tercantum di treatmentIds/packageIds.",
+    ),
   treatmentIds: z.array(idSchema).max(100).default([]),
   packageIds: z.array(idSchema).max(100).default([]),
 });

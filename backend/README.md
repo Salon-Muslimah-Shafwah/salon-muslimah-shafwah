@@ -161,7 +161,7 @@ Tabel baru `appointment` dan `appointment_item` (migrasi `202612040001_appointme
 
 ## Voucher, payroll dan keuangan
 
-Voucher terbit menyimpan snapshot aturan dan ID treatment/paket yang berlaku. Perubahan template tidak mengubah voucher yang sudah terbit. Pemakaian menguji pemilik, status, masa berlaku, minimum transaksi dan item yang memenuhi syarat. Diskon hanya diterapkan pada item yang memenuhi syarat dan tidak melebihi nilainya.
+Voucher terbit menyimpan snapshot aturan dan ID treatment/paket yang berlaku. Perubahan template tidak mengubah voucher yang sudah terbit. Pemakaian menguji pemilik, status, masa berlaku, minimum transaksi dan item yang memenuhi syarat. Diskon hanya diterapkan pada item yang memenuhi syarat dan tidak melebihi nilainya. Daftar `treatmentIds`/`packageIds` dibaca menurut `appliesToAll`: `false` = hanya menu yang tercantum, `true` = semua menu **kecuali** yang tercantum.
 
 ### Pelanggan, member dan voucher ulang tahun
 
@@ -169,7 +169,7 @@ Semua orang yang bertransaksi adalah **pelanggan** (tabel `customer`). **Member*
 
 Aturan voucher ulang tahun (keputusan Owner 2026-12-11, logika murni di `src/lib/birthday-rules.ts`):
 
-- Khusus member, maksimal **satu per siklus tahunan**. Nilai dari template bernama "Voucher Ulang Tahun" (Owner: 20%, tanpa minimal, 30 hari). Template ini tidak bisa diterbitkan lewat `POST /vouchers` (409).
+- Khusus member, maksimal **satu per siklus tahunan**. Nilai dari template bernama "Voucher Ulang Tahun" (Owner: 20%, tanpa minimal, 30 hari, smoothing tidak ikut). Menu yang tidak ikut diskon diatur di Pelanggan → Atur voucher; hanya voucher yang terbit sesudahnya yang mengikuti. Template ini tidak bisa diterbitkan lewat `POST /vouchers` (409).
 - **Punya tanggal lahir:** voucher bisa diterbitkan dari hari ulang tahun sampai +29 hari (`GET …/birthday-voucher` → `eligible`, `window`). Masa berlaku dihitung dari hari ultah, bukan hari terbit.
 - **Tanggal lahir baru diisi** (saat daftar member, saat jadi member, atau diisi belakangan) dan ultah tahun ini sudah lewat: voucher langsung terbit hari itu (`grantedVoucher` di respons). Bila ultah masih di depan, tunggu harinya.
 - **Tanpa tanggal lahir:** voucher datang di ulang tahun keanggotaan, mulai tahun kedua (`basis: "anniversary"`).

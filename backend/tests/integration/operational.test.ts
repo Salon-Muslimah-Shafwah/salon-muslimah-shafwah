@@ -272,6 +272,50 @@ test("API operasional menggunakan tabel PDF dan satu admin", async (t) => {
       assert.equal(vouchers[0].status, "USED");
     },
   );
+  await t.test("voucher untuk semua menu kecuali yang tercantum (mis. smoothing)", async () => {
+    const template = await saved("/voucher-templates", {
+      name: "Promo Kecuali",
+      active: true,
+      discountType: "PERCENTAGE",
+      discountValue: 20,
+      minimumTransaction: 0,
+      validityDays: 30,
+      appliesToAll: true,
+      treatmentIds: [secondTreatment.id],
+      packageIds: [],
+    });
+    const guest = await saved("/customers", {
+      name: `Kecuali ${prefix}`,
+      address: "Bogor",
+      phoneNumber: `kecuali-${prefix}`,
+    });
+    const voucher = await saved("/vouchers", { customerId: guest.id, templateId: template.id });
+    const excluded = {
+      treatmentType: "SINGLE",
+      treatmentId: secondTreatment.id,
+      employeeId: staff.id,
+      price: 40000,
+    };
+    const sale = { ...saleInput, customerId: guest.id, voucherId: voucher.id };
+    // Hanya menu yang dikecualikan: ditolak, voucher tidak hangus.
+    const refused = await request("/sales", "POST", {
+      ...sale,
+      requestKey: randomUUID(),
+      items: [excluded],
+    });
+    assert.equal(refused.status, 422);
+    const mixed = await saved("/sales", {
+      ...sale,
+      requestKey: randomUUID(),
+      items: [
+        excluded,
+        { treatmentType: "PACKAGE", treatmentPackageId: pack.id, employeeId: staff.id },
+      ],
+    });
+    // 20% dari paket Rp60.000 saja.
+    assert.equal(mixed.voucherDiscountAmount, 12000);
+    assert.equal(mixed.actualPrice, 88000);
+  });
   await t.test("pelanggan vs member dan voucher ulang tahun sekali setahun", async () => {
     const day = (offset = 0) =>
       new Date(Date.now() + 7 * 3600000 + offset * 86400000).toISOString().slice(0, 10);
