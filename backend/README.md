@@ -129,14 +129,14 @@ Tabel baru `appointment` dan `appointment_item` (migrasi `202612040001_appointme
 - Rate limit publik 30 pesan per IP per 15 menit, dihitung sebelum validasi.
 - `POST /chat` wajib login dan memakai kontrak yang sama. Kuotanya 60 pesan per akun per 15 menit, terpisah dari kuota publik supaya kasir dan pelanggan di WiFi salon tidak saling menghabiskan jatah.
 
-**Reverse proxy.** `TRUST_PROXY` (mis. `1`) diteruskan ke `app.set("trust proxy")`, supaya rate limit login, formulir publik dan chatbot memakai IP asli dari `X-Forwarded-For`. Biarkan kosong bila backend diakses langsung.
+**Reverse proxy.** `TRUST_PROXY` (mis. `1`) diteruskan ke `app.set("trust proxy")`, supaya rate limit login, formulir publik dan chatbot memakai IP asli dari `X-Forwarded-For`. Biarkan kosong bila backend diakses langsung. Login dibatasi 10 percobaan per IP per 15 menit. Di `deploy/`, Caddy mengirim tepat satu IP (pengunjung asli, juga di belakang Cloudflare Tunnel), jadi nilainya `1`.
 
 **Batas penyalahgunaan.**
 
 - 10 permintaan per IP per 15 menit, dihitung sebelum validasi (429).
 - Reservasi aktif dengan nomor, tanggal dan jam yang sama ditolak 409.
 - Maksimal 3 reservasi aktif mendatang per nomor (409).
-- IP diambil dari `req.ip`. Express belum memakai `trust proxy`, jadi bila API dipasang di belakang reverse proxy, semua pelanggan terbaca sebagai satu IP dan berbagi batas yang sama. Atur `app.set("trust proxy", …)` sesuai proxy sebelum produksi.
+- IP diambil dari `req.ip`. Di belakang reverse proxy, isi `TRUST_PROXY` (lihat di atas); tanpa itu semua pelanggan terbaca sebagai satu IP dan berbagi batas yang sama.
 
 **Kasir** (login).
 
