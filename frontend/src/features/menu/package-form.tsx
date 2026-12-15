@@ -3,7 +3,6 @@ import { Info, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PACKAGE_COMMISSION } from "@/features/kasir/commission";
 import { MoneyInput } from "@/features/kasir/money-input";
 import { errorMessage } from "@/lib/errors";
 import { cn } from "@/lib/utils";
@@ -160,8 +159,8 @@ function PackageForm({
 
         <p className="flex items-start gap-2 rounded-md bg-tone-blue-soft px-3 py-2.5 text-sm text-info">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-          Komisi paket {PACKAGE_COMMISSION}% dari harga paket, sama untuk semua paket (aturan komisi
-          R-02).
+          Komisi paket dibagi pro-rata berdasarkan harga minimum tiap treatment dan dibulatkan per
+          treatment.
         </p>
 
         <fieldset className="space-y-2">

@@ -1,7 +1,6 @@
 import { CircleCheck, CircleOff, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { PACKAGE_COMMISSION } from "@/features/kasir/commission";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Category, Id, TreatmentPackage } from "@/types/api";
@@ -40,7 +39,7 @@ export function PackageList({
             Paket
           </h3>
           <p className="text-xs text-muted-foreground tabular" aria-live="polite">
-            {rows.length} paket · komisi paket {PACKAGE_COMMISSION}% dari harga paket
+            {rows.length} paket
           </p>
         </div>
         <ListToolbar filters={filters} onFilters={onFilters} label="Cari paket" />
@@ -86,8 +85,9 @@ export function PackageList({
                     {formatRupiah(pack.price)}
                   </p>
                   <p className="mt-0.5 text-xs text-muted-foreground tabular">
-                    Komisi {PACKAGE_COMMISSION}% ·{" "}
-                    {formatRupiah(Math.round((pack.price * PACKAGE_COMMISSION) / 100))} per paket
+                    {pack.commissionAmount == null
+                      ? "Komisi perlu review"
+                      : `Komisi ${formatRupiah(pack.commissionAmount)} per paket`}
                   </p>
                 </div>
                 <div>
