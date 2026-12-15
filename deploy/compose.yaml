@@ -1,4 +1,4 @@
-# Salon Muslimah Shafwah: database, backend, web (Caddy) dan chatbot (opsional).
+# Salon Muslimah Shafwah: database, backend, web (Caddy), chatbot dan Business Insight.
 # Jalankan dari folder deploy/:  docker compose up -d --build
 # Semua rahasia dan alamat ada di deploy/.env (salin dari .env.example). Lihat deploy/README.md.
 name: shafwah
@@ -40,6 +40,8 @@ services:
       CHATBOT_URL: ${CHATBOT_URL:-}
       CHATBOT_TOKEN: ${CHATBOT_TOKEN:-}
       CHATBOT_TIMEOUT_MS: ${CHATBOT_TIMEOUT_MS:-20000}
+      BUSINESS_INSIGHT_URL: ${BUSINESS_INSIGHT_URL:-}
+      BUSINESS_INSIGHT_PASSWORD: ${BUSINESS_INSIGHT_PASSWORD:-}
       WHATSAPP_URL: ${WHATSAPP_URL:-}
       WHATSAPP_API_KEY: ${WHATSAPP_API_KEY:-}
       # Bawaan aman: hanya mengirim ke WHATSAPP_TEST_NUMBERS sampai sengaja diubah ke "live".
@@ -108,9 +110,9 @@ services:
         RUN pip install torch --index-url https://download.pytorch.org/whl/cpu
         COPY requirements.txt .
         RUN pip install -r requirements.txt
-        COPY app.py ./
-        COPY src src
-        COPY data data
+        COPY --chown=10001:10001 app.py ./
+        COPY --chown=10001:10001 src src
+        COPY --chown=10001:10001 data data
         RUN useradd --create-home --uid 10001 app \
           && mkdir -p /cache/huggingface data/chroma_db data/processed \
           && chown -R app:app /cache data
@@ -148,6 +150,44 @@ services:
       timeout: 6s
       retries: 20
       start_period: 120s
+
+  business-insight:
+    profiles: ["insight"]
+    build:
+      context: ${BUSINESS_INSIGHT_DIR:-../../business-insight-salon}
+      dockerfile_inline: |
+        FROM python:3.12-slim
+        ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+        WORKDIR /app
+        COPY requirements.txt ./
+        RUN pip install -r requirements.txt && useradd --no-create-home --uid 10001 app
+        COPY --chown=10001:10001 api.py insight_engine.py forecast.py laporan.py aturan_insight.json ./
+        USER app
+        CMD ["python", "-m", "uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8000"]
+    restart: unless-stopped
+    environment:
+      DATA_DIR: /data
+      OWNER_PASSWORD: ${BUSINESS_INSIGHT_PASSWORD:-}
+      JWT_SECRET: ${BUSINESS_INSIGHT_JWT_SECRET:-}
+    volumes:
+      - type: bind
+        source: ${BUSINESS_INSIGHT_DATA_DIR:-./insight-data}
+        target: /data
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
 
   # Gateway WhatsApp (WAHA, tidak resmi) untuk pesan reservasi otomatis. Aktif bila COMPOSE_PROFILES
   # memuat whatsapp. Port sengaja tidak dibuka: hanya backend yang boleh mengirim pesan.

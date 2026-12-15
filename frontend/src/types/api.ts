@@ -344,6 +344,13 @@ export interface InsightResult {
   }[];
 }
 
+export interface BusinessInsightResult {
+  to: string;
+  label: string;
+  warnings: string[];
+  items: InsightResult["items"];
+}
+
 /** Baris ringkasan per stylist di GET /reports/commissions. */
 export interface CommissionStylist {
   id: Id;

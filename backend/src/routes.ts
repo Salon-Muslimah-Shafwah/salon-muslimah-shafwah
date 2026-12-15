@@ -48,6 +48,7 @@ import { listTemplates, saveTemplate, issueVoucher, listVouchers } from "./servi
 import { listAuditLog } from "./services/audit.js";
 import { commissions, exportCommissions, exportTransactions, report } from "./services/reports.js";
 import { insights } from "./services/insights.js";
+import { businessInsight } from "./services/business-insight.js";
 import {
   createPublicAppointment,
   createStaffAppointment,
@@ -520,6 +521,13 @@ api.get(
 api.get(
   "/reports/insights",
   route(async (r) => insights(await requireActor(r), v.periodSchema.parse(r.query))),
+);
+api.get(
+  "/reports/business-insight",
+  route(async (r) => {
+    await requireActor(r);
+    return businessInsight();
+  }),
 );
 api.get(
   "/reports/commissions",

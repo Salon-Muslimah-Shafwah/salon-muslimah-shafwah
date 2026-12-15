@@ -829,6 +829,16 @@ export const openapi = {
           "3–5 insight Bahasa Indonesia dari aturan SCRUM-21 untuk 30 hari yang berakhir di `to` (default hari ini), dibanding 30 hari sebelumnya. `insufficientData` bernilai true bila hari bertransaksi kurang dari ambang.",
       }),
     },
+    "/api/v1/reports/business-insight": {
+      get: op(
+        "Wawasan bisnis dari CSV",
+        { type: ["object", "null"] },
+        {
+          description:
+            "Mengambil wawasan dari layanan Business Insight berdasarkan tanggal terakhir dalam CSV. Mengembalikan null jika layanan belum diaktifkan.",
+        },
+      ),
+    },
     "/api/v1/reports/commissions": {
       get: op("Rekap komisi stylist", object, {
         parameters: [

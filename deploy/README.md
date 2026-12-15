@@ -47,6 +47,15 @@ Hal lain yang perlu diisi:
 
 Tanpa chatbot: hapus `chatbot` dari `COMPOSE_PROFILES` dan kosongkan `CHATBOT_URL`.
 
+Untuk Business Insight, clone repo `business-insight-salon` dan isi
+`BUSINESS_INSIGHT_DIR` bila lokasinya berbeda dari `../../business-insight-salon`.
+Arahkan `BUSINESS_INSIGHT_DATA_DIR` ke direktori privat berisi lima CSV wajib
+sesuai README repo tersebut. Tambahkan `insight` ke `COMPOSE_PROFILES`, isi
+`BUSINESS_INSIGHT_URL=http://business-insight:8000`, lalu buat dua nilai acak
+yang berbeda untuk `BUSINESS_INSIGHT_PASSWORD` dan `BUSINESS_INSIGHT_JWT_SECRET`
+dengan `openssl rand -hex 32`. Laporan CSV muncul di Dashboard setelah login
+dan menampilkan tanggal data terakhir dari CSV.
+
 ## 3. Jalankan
 
 ```bash

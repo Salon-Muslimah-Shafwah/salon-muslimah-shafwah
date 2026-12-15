@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { RequestState } from "@/hooks/use-request";
 import { cn } from "@/lib/utils";
-import type { InsightLevel, InsightResult } from "@/types/api";
+import type { BusinessInsightResult, InsightLevel, InsightResult } from "@/types/api";
 import { insightSteps } from "./insight-action";
 import { rangeLabel } from "./period";
 
@@ -35,29 +35,32 @@ const time = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
 });
 
-/**
- * Wawasan dari aturan SCRUM-21 (nanti dari API model tim AI). Daftar baris berpemisah
- * garis tipis; di HP baris ditumpuk, tanpa carousel.
- */
 export function InsightPanel({
+  title = "Wawasan 30 hari",
   state,
   onRetry,
 }: {
-  state: RequestState<InsightResult>;
+  title?: string;
+  state: RequestState<InsightResult | BusinessInsightResult | null>;
   onRetry: () => void;
 }) {
+  if (state.status === "success" && !state.data) return null;
+
   const data = state.status === "success" ? state.data : null;
   const items = data?.items ?? [];
+  const current = data && "generatedAt" in data ? data : null;
+  const warnings = data && "warnings" in data ? data.warnings : [];
 
   return (
-    <section aria-label="Wawasan 30 hari" className="rounded-2xl border bg-card shadow-card">
+    <section aria-label={title} className="rounded-2xl border bg-card shadow-card">
       <header className="flex items-center gap-3 px-4 pt-4 pb-1 md:px-5 print:pt-3">
         <div className="min-w-0">
-          <h3 className="text-lg leading-snug font-bold">Wawasan 30 hari</h3>
+          <h3 className="text-lg leading-snug font-bold">{title}</h3>
           {data && (
             <p className="text-xs text-muted-foreground">
-              s.d. {rangeLabel({ from: data.to, to: data.to })} · diperbarui{" "}
-              {time.format(new Date(data.generatedAt))} · {data.label}
+              {current ? "s.d." : "Data CSV s.d."} {rangeLabel({ from: data.to, to: data.to })}
+              {current && ` · diperbarui ${time.format(new Date(current.generatedAt))}`} ·{" "}
+              {data.label}
             </p>
           )}
         </div>
@@ -66,7 +69,7 @@ export function InsightPanel({
           size="icon"
           className="-mr-2 ml-auto text-muted-foreground print:hidden"
           onClick={onRetry}
-          aria-label="Muat ulang wawasan"
+          aria-label={`Muat ulang ${title}`}
           disabled={state.status === "loading"}
         >
           <RefreshCw className={cn(state.status === "loading" && "animate-spin")} />
@@ -91,17 +94,27 @@ export function InsightPanel({
         </div>
       )}
 
-      {data?.insufficientData && (
+      {current?.insufficientData && (
         <p className="px-4 py-4 text-muted-foreground md:px-5">
-          Data belum cukup untuk wawasan: butuh minimal {data.minDays} hari bertransaksi dalam 30
-          hari terakhir, saat ini baru {data.activeDays} hari. Coba pilih periode lain.
+          Data belum cukup untuk wawasan: butuh minimal {current.minDays} hari bertransaksi dalam 30
+          hari terakhir, saat ini baru {current.activeDays} hari. Coba pilih periode lain.
         </p>
       )}
 
-      {data && !data.insufficientData && items.length === 0 && (
+      {data && !current?.insufficientData && items.length === 0 && (
         <p className="px-4 py-4 text-muted-foreground md:px-5">
-          Tidak ada catatan khusus untuk 30 hari ini. Semua indikator dalam batas wajar.
+          {current
+            ? "Tidak ada catatan khusus untuk 30 hari ini. Semua indikator dalam batas wajar."
+            : "Belum ada wawasan dari data CSV yang tersedia."}
         </p>
+      )}
+
+      {warnings.length > 0 && (
+        <ul className="space-y-1 px-4 py-3 text-sm text-muted-foreground md:px-5">
+          {warnings.map((warning) => (
+            <li key={warning}>{warning}</li>
+          ))}
+        </ul>
       )}
 
       {items.length > 0 && (

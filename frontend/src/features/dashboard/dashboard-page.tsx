@@ -16,7 +16,7 @@ import {
   type Granularity,
 } from "./aggregate";
 import { formatRupiah } from "@/lib/format";
-import { getInsights, getReport } from "./api";
+import { getBusinessInsight, getInsights, getReport } from "./api";
 import { BarList, DashboardCard, EmptyNote } from "./dashboard-card";
 import { InsightPanel } from "./insight-panel";
 import { KpiTiles } from "./kpi-tiles";
@@ -81,6 +81,7 @@ export function DashboardPage() {
 
   const report = useRequest(`report-${key}`, (signal) => getReport(range, signal));
   const insights = useRequest(`insights-${range.to}`, (signal) => getInsights(range, signal));
+  const businessInsight = useRequest("business-insight", getBusinessInsight);
 
   // Pilihan tren ikut terbawa saat periode berganti; dipakai lagi bila tersedia untuk rentang baru.
   const choose = (next: Preset, custom?: Range) =>
@@ -197,6 +198,11 @@ export function DashboardPage() {
                 )}
 
                 <InsightPanel state={insights.state} onRetry={insights.retry} />
+                <InsightPanel
+                  title="Business Insight"
+                  state={businessInsight.state}
+                  onRetry={businessInsight.retry}
+                />
 
                 {!empty && (
                   <>
