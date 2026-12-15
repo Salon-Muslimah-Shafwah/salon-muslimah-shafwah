@@ -7,7 +7,6 @@ import {
   cents,
   DomainError,
   operations,
-  PACKAGE_COMMISSION_PERCENT,
   treatmentPrice,
   treatmentPrices,
   voucherCovers,
@@ -100,7 +99,9 @@ export async function createSale(actor: Actor, data: z.infer<typeof saleSchema>)
           if (!pack.active || (item.price !== undefined && item.price !== pack.price))
             throw new DomainError("Harga paket tidak sesuai atau paket tidak aktif.", 422);
           price = pack.price;
-          commissionPercent = PACKAGE_COMMISSION_PERCENT;
+          const [commission] = await tx.$queryRaw<{ percent: number | null }[]>`
+            SELECT package_commission_percent(${pack.id}, ${price}::float8) AS percent`;
+          commissionPercent = commission.percent;
         }
         cents(price);
         items.push({

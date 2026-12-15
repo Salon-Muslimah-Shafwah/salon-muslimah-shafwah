@@ -26,7 +26,7 @@ describe("saleCommissions", () => {
     );
   });
 
-  it("R-02: paket flat 10% (sementara)", () => {
+  it("R-02: paket tanpa tarif lengkap ditahan untuk review", () => {
     const base = sampleSale();
     const sale = sampleSale({
       items: [
@@ -37,6 +37,7 @@ describe("saleCommissions", () => {
           treatmentId: null,
           treatment: null,
           treatmentPackageId: "2",
+          commissionPercent: null,
           package: {
             id: "2",
             title: "Paket Shafwah 2",
@@ -48,8 +49,8 @@ describe("saleCommissions", () => {
       ],
     });
     const [line] = saleCommissions(sale);
-    assert.equal(line.amount, 18500);
-    assert.equal(line.provisional, true);
+    assert.equal(line.amount, 0);
+    assert.equal(line.needsReview, true);
   });
 
   it("R-02: paket memakai tarif yang tersimpan di item", () => {
@@ -77,7 +78,7 @@ describe("saleCommissions", () => {
     const [line] = saleCommissions(sale);
     assert.equal(line.percent, 12);
     assert.equal(line.amount, 24000);
-    assert.equal(line.provisional, true);
+    assert.equal(line.needsReview, false);
   });
 
   it("R-05: komisi belum diatur → Rp 0 dan perlu review", () => {

@@ -17,7 +17,7 @@ export function StylistLeaderboard({
     <DashboardCard
       title="Kinerja Stylist"
       className={className}
-      description="Komisi mengikuti tarif tiap menu; paket 10% (asumsi, menunggu konfirmasi Owner)."
+      description="Komisi mengikuti tarif tiap menu. Komisi paket dibagi pro-rata per treatment."
       action={
         staff.length > 0 && <Badge variant="secondary">{staff.length} stylist bertugas</Badge>
       }

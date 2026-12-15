@@ -71,7 +71,7 @@ src/
 - **Idempotensi.** `requestKey` dibuat sekali per transaksi dan dipakai ulang saat retry. Server mengembalikan transaksi yang sama, sehingga klik ganda atau koneksi putus tidak mencatat dua kali. Kunci baru dibuat saat "Transaksi Baru".
 - **Komisi** di layar sukses dihitung frontend (`commission.ts`) dari tarif yang dibekukan server di setiap item (`commissionPercent`), jadi angkanya sama dengan Rekap Komisi. Item tanpa tarif tersimpan ikut tarif menu saat ini, sama seperti laporan. Aturannya mengikuti SCRUM-19:
   - R-01: tarif per menu.
-  - R-02: paket 10% (sementara).
+  - R-02: bagi harga paket pro-rata berdasarkan harga minimum komponen, lalu bulatkan komisi per treatment.
   - R-04: dihitung dari harga sebelum diskon.
   - R-05: menu tidak dikenal = Rp 0 + "Perlu review".
 - **Struk 58mm** disusun `buildReceiptLines` (`receipt.ts`): 32 karakter per baris, nomor `TRX-YYYYMMDD-<id>`.
@@ -163,7 +163,7 @@ Menu **Pelanggan** (route tetap `/member`) berisi semua pelanggan. Member hanya 
 
 - **Sumber data.** `GET /reports/commissions` memakai SQL komisi yang sama dengan leaderboard dashboard, jadi angkanya selalu sama. Aturannya dari SCRUM-19:
   - tarif per menu, dibekukan per item saat transaksi (mengubah tarif di halaman Menu & Harga tidak menggeser rekap lama)
-  - paket 10% (sementara)
+  - komisi paket pro-rata dan dibulatkan per treatment
   - komisi dihitung dari harga sebelum diskon voucher
   - menu tanpa tarif ditahan Rp 0 dan ditandai "Perlu review"
 - **Isi halaman.**
@@ -196,7 +196,7 @@ Halaman Owner untuk katalog yang dipakai Kasir (mockup 10). Data dari `GET /cata
   - "Aktif di kasir": menu nonaktif hilang dari Kasir, riwayatnya tetap.
 - **Nonaktifkan** dari tabel meminta konfirmasi; mengaktifkan lagi langsung. API tidak punya DELETE, dan `PATCH` memakai skema lengkap, jadi status dikirim bersama seluruh data baris.
 - **Kategori.** Tambah dan ubah nama (belum bisa dihapus). Kategori baru langsung terpilih.
-- **Paket.** Kartu dengan harga, komisi paket 10% (R-02, konstanta yang sama dengan Kasir), dan isi paket. Form paket memilih isi dari menu aktif (menu nonaktif yang sudah ada di paket tetap tampil).
+- **Paket.** Kartu dengan harga, estimasi komisi pro-rata dari API katalog, dan isi paket. Form paket memilih isi dari menu aktif (menu nonaktif yang sudah ada di paket tetap tampil).
 - Ringkasan "Komisi belum diisi" menghitung menu aktif tanpa tarif, yang di Rekap Komisi tampil sebagai "Perlu review".
 
 ## Stylist (`/stylist`)

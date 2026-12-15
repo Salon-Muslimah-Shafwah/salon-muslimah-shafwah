@@ -1,8 +1,5 @@
 import type { Id, Sale } from "@/types/api";
 
-/** R-02: komisi paket flat 10% (working assumption, menunggu konfirmasi Owner). */
-export const PACKAGE_COMMISSION = 10;
-
 export interface CommissionLine {
   itemId: Id;
   staffId: Id;
@@ -12,15 +9,13 @@ export interface CommissionLine {
   price: number;
   percent: number;
   amount: number;
-  /** R-02: tarif paket masih sementara. */
-  provisional: boolean;
   /** R-05: menu tidak dikenal atau komisi belum diatur. */
   needsReview: boolean;
 }
 
 /**
  * Komisi stylist per item sesuai aturan SCRUM-19:
- * R-01 tarif per menu, R-02 paket 10%, R-03 per item, R-04 dari harga sebelum diskon,
+ * R-01 tarif per menu, R-02 paket pro-rata, R-03 per item, R-04 dari harga sebelum diskon,
  * R-05 menu tanpa tarif = Rp 0 + perlu review.
  *
  * Tarif diambil dari `commissionPercent` yang dikunci backend saat transaksi disimpan, jadi
@@ -36,14 +31,13 @@ export function saleCommissions(sale: Sale): CommissionLine[] {
       price: item.price,
     };
     if (item.treatmentType === "PACKAGE" && item.package) {
-      const percent = item.commissionPercent ?? PACKAGE_COMMISSION;
+      const percent = item.commissionPercent;
       return {
         ...base,
         title: item.package.title,
-        percent,
-        amount: Math.round((item.price * percent) / 100),
-        provisional: true,
-        needsReview: false,
+        percent: percent ?? 0,
+        amount: Math.round((item.price * (percent ?? 0)) / 100),
+        needsReview: percent === null,
       };
     }
     const percent = item.commissionPercent ?? item.treatment?.staffCommissionValue ?? null;
@@ -53,7 +47,6 @@ export function saleCommissions(sale: Sale): CommissionLine[] {
         title: item.treatment?.title ?? "Menu tidak dikenal",
         percent: 0,
         amount: 0,
-        provisional: false,
         needsReview: true,
       };
     return {
@@ -61,7 +54,6 @@ export function saleCommissions(sale: Sale): CommissionLine[] {
       title: item.treatment.title,
       percent,
       amount: Math.round((item.price * percent) / 100),
-      provisional: false,
       needsReview: false,
     };
   });
