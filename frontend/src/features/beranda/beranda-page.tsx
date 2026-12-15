@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { ArrowRight, CalendarDays, MessageCircle } from "lucide-react";
 import { LeafShape } from "@/components/brand";
-import { FullPageLoader } from "@/components/full-page-loader";
 import { PublicFooter, PublicHeader, publicWidth } from "@/components/layout/public-layout";
 import { Button } from "@/components/ui/button";
 import { pillGroup, pillItem } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useSession } from "@/features/auth/session";
 import { chatStatus } from "@/features/chat/api";
 import { PublicChatPanel } from "@/features/chat/public-chat";
 import { dayLabel, timeLabel } from "@/features/reservasi/appointment";
@@ -20,15 +18,7 @@ import { bookingHours, closedDays, nextFreeDay, priceGroups } from "./beranda";
 
 type FormState = RequestState<{ options: AppointmentOptions; schedule: Schedule }>;
 
-/** Alamat utama: pelanggan melihat beranda, kasir yang sudah masuk langsung ke Kasir. */
-export function HomeRoute() {
-  const { state } = useSession();
-  if (state.status === "loading") return <FullPageLoader />;
-  if (state.status === "authenticated") return <Navigate to="/kasir" replace />;
-  return <BerandaPage />;
-}
-
-function BerandaPage() {
+export function BerandaPage() {
   const navigate = useNavigate();
   const { hash, key } = useLocation();
   const { state, retry } = useRequest("beranda", loadPublicForm);

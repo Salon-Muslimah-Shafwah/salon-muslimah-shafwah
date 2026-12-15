@@ -9,6 +9,13 @@
 	}
 }
 
+(express) {
+	reverse_proxy backend:8080 {
+		# Tepat satu IP (pengunjung), cocok dengan TRUST_PROXY=1 di backend untuk rate limit.
+		header_up X-Forwarded-For {client_ip}
+	}
+}
+
 # SITE_ADDRESS ":80" = HTTP untuk semua host (laptop/LAN/tunnel). Isi nama domain bila port 80/443
 # dibuka langsung (mis. "salon.example.com") supaya Caddy otomatis memasang HTTPS dari Let's Encrypt.
 {$SITE_ADDRESS}
@@ -22,18 +29,44 @@ header {
 	-Server
 }
 
-@backend path /api/* /docs /docs/* /openapi.json /healthz /readyz
-handle @backend {
-	reverse_proxy backend:8080 {
-		# Tepat satu IP (pengunjung), cocok dengan TRUST_PROXY=1 di backend untuk rate limit.
-		header_up X-Forwarded-For {client_ip}
+root * /srv
+@assets path /assets/*
+header @assets Cache-Control "public, max-age=31536000, immutable"
+
+# Di produksi, Cloudflare Access melindungi hostname ini sebelum request sampai ke Caddy.
+@admin host {$ADMIN_HOST:localhost 127.0.0.1}
+handle @admin {
+	@admin_home {
+		path /
+		not host localhost 127.0.0.1
+	}
+	redir @admin_home /masuk
+
+	@admin_api path /api/* /docs /docs/* /openapi.json /healthz /readyz
+	handle @admin_api {
+		import express
+	}
+	handle {
+		try_files {path} /index.html
+		file_server
 	}
 }
 
 handle {
-	root * /srv
-	@assets path /assets/*
-	header @assets Cache-Control "public, max-age=31536000, immutable"
-	try_files {path} /index.html
-	file_server
+	@public_api path /api/v1/public/appointment-options /api/v1/public/appointment-availability /api/v1/public/appointments /api/v1/public/chat
+	handle @public_api {
+		import express
+	}
+	@public_pages path / /janji-temu /janji-temu/
+	handle @public_pages {
+		rewrite * /index.html
+		file_server
+	}
+	@public_files path /assets/* /favicon.svg
+	handle @public_files {
+		file_server
+	}
+	handle {
+		respond 404
+	}
 }

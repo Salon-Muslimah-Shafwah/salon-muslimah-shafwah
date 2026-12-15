@@ -40,7 +40,8 @@ done
 
 Hal lain yang perlu diisi:
 
-- `PUBLIC_URL`: alamat yang dibuka di browser, harus persis sama.
+- `PUBLIC_URL`: alamat pelanggan yang dibuka di browser, termasuk skema dan port bila ada.
+- `ADMIN_URL` dan `ADMIN_HOST`: alamat HTTPS dan hostname Kasir bila dipublikasikan lewat Cloudflare Access. Kosong saat diuji di localhost.
 - `LLM_API_KEY`: API key LLM untuk chatbot, dari tim AI.
 - `SALON_WHATSAPP`: nomor WhatsApp admin. Wajib bila chatbot dipakai, karena tanpa nomor ini chatbot tidak menawarkan tombol reservasi.
 
@@ -53,7 +54,7 @@ docker compose up -d --build
 docker compose ps        # tunggu sampai status healthy
 ```
 
-Buka `PUBLIC_URL` (laptop: <http://localhost:8088>). Halaman publik reservasi ada di `/janji-temu`, dokumentasi API di `/docs`.
+Buka `PUBLIC_URL` (laptop: <http://localhost:8088>). Formulir publik ada di `/janji-temu`. Buka `/masuk` dan `/docs` lewat `ADMIN_URL` atau `localhost:8088` saat diuji lokal.
 
 Saat start, backend menjalankan `prisma migrate deploy`, jadi migrasi baru ikut terpasang tiap update.
 
@@ -111,11 +112,11 @@ Urutannya dibuat supaya aplikasi tidak pernah online dengan kata sandi demo.
 2. **Laptop:** buat backup (bagian 5), lalu salin file `.dump` dan `deploy/.env` ke server, mis. dengan `scp`.
 3. **Server:** pasang Docker (bagian 1) dan clone kedua repo (bagian 2). Taruh `.env` di folder `deploy/`.
 4. **Server:** sesuaikan `.env`. Jangan nyalakan tunnel dulu.
-   - `PUBLIC_URL`: alamat publik, mis. `https://shafwah.domainmu.com`.
+   - `PUBLIC_URL`: alamat pelanggan, mis. `https://shafwah.domainmu.com`. Isi `ADMIN_URL` dan `ADMIN_HOST` sesuai bagian 8.
    - `CHATBOT_DIR`: lokasi repo chatbot di server, biasanya `../../chatbot-salon`.
 5. **Server:** `docker compose up -d --build`, lalu pulihkan backup (bagian 4, "Data contoh").
 6. **Server:** nyalakan akses online (bagian 8).
-7. Buka `PUBLIC_URL` dari HP dengan data seluler, masuk, dan coba satu transaksi. Terakhir, pasang backup otomatis (bagian 5).
+7. Buka `PUBLIC_URL` dari HP dengan data seluler dan coba reservasi. Lalu buka `ADMIN_URL` sebagai staf, cek reservasinya, dan coba satu transaksi. Terakhir, pasang backup otomatis (bagian 5).
 
 ## 8. HTTPS dan akses dari perangkat lain
 
@@ -127,35 +128,39 @@ Tidak perlu membuka port di router. Syaratnya satu domain yang DNS-nya sudah di 
 
 1. Di dashboard Cloudflare, buka **Zero Trust → Networks → Tunnels → Create a tunnel**, pilih **Cloudflared**, dan beri nama `shafwah`. Buat tunnel baru walau domain itu sudah punya tunnel lain. (Nama menu bisa sedikit berbeda.)
 2. Dari perintah pemasangan yang ditampilkan, salin **token**-nya saja (teks panjang setelah `--token`). Token ini rahasia.
-3. Tambahkan alamat publik (_public hostname_):
-   - subdomain `shafwah`, domain pilih domainmu, path kosong;
-   - service `HTTP`, URL `web:80`.
+3. Tambahkan dua hostname dengan path kosong dan service `HTTP` ke `web:80`.
+   - `shafwah.domainmu.com` untuk pelanggan.
+   - `kasir.domainmu.com` untuk Kasir. Lindungi seluruh hostname ini dengan aplikasi Cloudflare Access, buat aturan **Allow** untuk email staf, lalu aktifkan **Protect with Access** pada pengaturan origin di rute tunnel Kasir. Pertahankan hostname asli saat meneruskan request ke Caddy.
 
-   Cloudflare otomatis menambah satu record DNS untuk subdomain itu.
+   Cloudflare otomatis menambah record DNS untuk kedua subdomain.
 
 4. Isi `deploy/.env` di server:
 
    ```bash
    PUBLIC_URL=https://shafwah.domainmu.com
+   ADMIN_URL=https://kasir.domainmu.com
+   ADMIN_HOST=kasir.domainmu.com
    COMPOSE_PROFILES=chatbot,tunnel
    TUNNEL_TOKEN=<token>
    ```
 
    `SITE_ADDRESS=:80` dan `HTTP_BIND=127.0.0.1` dibiarkan.
 
-5. `docker compose up -d`, lalu cek `docker compose ps tunnel` sampai `healthy`.
+5. Jalankan `docker compose up -d --build`, lalu cek `docker compose ps tunnel` sampai `healthy`. Dari jendela privat, pastikan `/masuk` dan `/kasir` di hostname pelanggan mengembalikan `404`, dan hostname Kasir meminta verifikasi Cloudflare Access sebelum menampilkan login Kasir.
 
 **Supaya web lain di domain yang sama aman,** jangan mengubah:
 
 - record DNS yang sudah ada (`domainmu.com`, `www`, dan lainnya). Bila Cloudflare bilang record `shafwah` sudah ada, pilih nama subdomain lain;
 - pengaturan yang berlaku untuk seluruh domain, seperti mode SSL/TLS, Page/Cache Rules, atau WAF.
 
-**Membatalkan:** hapus `tunnel` dari `COMPOSE_PROFILES`, jalankan `docker compose --profile tunnel rm -sf tunnel`, lalu hapus tunnel dan record DNS `shafwah` di Cloudflare.
+**Membatalkan:** hapus `tunnel` dari `COMPOSE_PROFILES`, jalankan `docker compose --profile tunnel rm -sf tunnel`, lalu hapus tunnel dan kedua record DNS di Cloudflare.
 
 ### Pilihan lain
 
 - **Tanpa domain: Tailscale Funnel.** Gratis, HTTPS, dan alamatnya tetap (`https://<nama-server>.<tailnet>.ts.net`). Pasang Tailscale di server, jalankan `sudo tailscale funnel --bg 8088`, lalu isi `PUBLIC_URL` dengan alamat yang ditampilkan.
 - **Domain + port 80/443 router dibuka.** Isi `SITE_ADDRESS` dengan domain, `HTTP_BIND=0.0.0.0`, `HTTP_PORT=80`, `HTTPS_PORT=443`. Caddy otomatis mengambil sertifikat Let's Encrypt.
+
+Kedua alternatif ini menyajikan halaman publik. Kalau akses staf harus dibatasi sebelum halaman login, gunakan konfigurasi Tunnel dan Access di atas.
 
 ## 9. Perintah berguna
 

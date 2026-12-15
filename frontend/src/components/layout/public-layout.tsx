@@ -75,14 +75,8 @@ export function PublicFooter() {
             ))}
           </ul>
         </div>
-        <p className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-on-primary">
-          <span>© 2026 Salon Muslimah Shafwah · Prototipe Capstone Asah</span>
-          <Link
-            to="/masuk"
-            className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-primary-foreground"
-          >
-            Masuk kasir
-          </Link>
+        <p className="mt-10 text-sm text-on-primary">
+          © 2026 Salon Muslimah Shafwah · Prototipe Capstone Asah
         </p>
       </div>
     </footer>

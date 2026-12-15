@@ -32,8 +32,8 @@ const PublicReservationPage = lazy(() =>
   })),
 );
 
-const HomeRoute = lazy(() =>
-  import("@/features/beranda/beranda-page").then((m) => ({ default: m.HomeRoute })),
+const BerandaPage = lazy(() =>
+  import("@/features/beranda/beranda-page").then((m) => ({ default: m.BerandaPage })),
 );
 
 const TutupKasirPage = lazy(() =>
@@ -59,7 +59,7 @@ export function App() {
         path="/"
         element={
           <Suspense fallback={<FullPageLoader />}>
-            <HomeRoute />
+            <BerandaPage />
           </Suspense>
         }
       />
