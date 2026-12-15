@@ -113,6 +113,20 @@ docker compose up -d --build
 
 Knowledge base chatbot ikut diperbarui saat repo `chatbot-salon` di-`git pull` lalu image-nya di-build ulang: `docker compose up -d --build chatbot`.
 
+### GitHub Actions
+
+Ketiga repo menjalankan CI pada pull request ke `main`. Push atau merge ke
+`main` menjalankan CI lalu deploy ke VPS setelah tes lulus. Untuk mengulang
+deploy, jalankan workflow `CI/CD` dari tab **Actions** dengan branch `main`.
+
+Setiap repo memakai secret `DEPLOY_SSH_KEY` sendiri dan variabel
+`DEPLOY_HOST` serta `DEPLOY_KNOWN_HOSTS`. Key SSH di VPS dibatasi ke
+`/usr/local/bin/shafwah-deploy` dengan argumen `web`, `chatbot`, atau
+`insight` sesuai repo. Skrip tersebut dipasang dari `deploy/ci-deploy.sh`.
+Skrip memverifikasi commit terhadap `origin/main`, mengunci deploy bergantian,
+dan menunggu health check Compose. Key baca repo, `deploy/.env`, dan CSV
+tetap disimpan di VPS.
+
 ## 7. Pindah dari laptop ke home server
 
 Urutannya dibuat supaya aplikasi tidak pernah online dengan kata sandi demo.
