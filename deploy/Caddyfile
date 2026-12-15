@@ -42,6 +42,14 @@ handle @admin {
 	}
 	redir @admin_home /masuk
 
+	@preview_internal {
+		host {$ADMIN_PREVIEW_HOST}
+		path /docs /docs/* /openapi.json /healthz /readyz
+	}
+	handle @preview_internal {
+		respond 404
+	}
+
 	@admin_api path /api/* /docs /docs/* /openapi.json /healthz /readyz
 	handle @admin_api {
 		import express

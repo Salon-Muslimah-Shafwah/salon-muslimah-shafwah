@@ -9,8 +9,10 @@ import { errors, input, jsonBody, route, security } from "../src/http.js";
 import { DomainError } from "../src/lib/rules.js";
 
 const origin = "http://localhost:5173";
+const adminOrigin = "https://kasir.example";
+const localAdminOrigin = "http://localhost:8088";
 const boundary = express();
-boundary.use(security(origin), jsonBody);
+boundary.use(security(origin, adminOrigin, localAdminOrigin), jsonBody);
 boundary.post(
   "/input",
   route((request) => input(request, z.object({ name: z.string().min(2) }))),
@@ -61,6 +63,18 @@ test("Express enforces origin, content type, body limits and Zod validation", as
   assert.equal(saved.status, 200);
   assert.deepEqual(await saved.json(), { name: "Uji" });
   assert.equal(saved.headers.get("cache-control"), "no-store");
+});
+
+test("the remote kasir and SSH tunnel origins can both submit JSON", async () => {
+  for (const origin of [adminOrigin, localAdminOrigin]) {
+    const response = await fetch(`${base}/input`, {
+      method: "POST",
+      body: '{"name":"Uji"}',
+      headers: { origin, "content-type": "application/json" },
+    });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("access-control-allow-origin"), origin);
+  }
 });
 
 test("CORS permits credentials only for configured application origins", async () => {

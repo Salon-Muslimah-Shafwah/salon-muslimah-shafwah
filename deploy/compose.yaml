@@ -35,6 +35,7 @@ services:
       PORT: 8080
       FRONTEND_URL: ${PUBLIC_URL:?isi PUBLIC_URL di deploy/.env}
       API_URL: ${ADMIN_URL:-${PUBLIC_URL}}
+      LOCAL_ADMIN_URL: ${LOCAL_ADMIN_URL:-}
       # Satu hop proxy (Caddy) di depan backend.
       TRUST_PROXY: 1
       CHATBOT_URL: ${CHATBOT_URL:-}
@@ -72,6 +73,7 @@ services:
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-:80}
       ADMIN_HOST: ${ADMIN_HOST:-localhost 127.0.0.1}
+      ADMIN_PREVIEW_HOST: ${ADMIN_PREVIEW_HOST:-preview.invalid}
     ports:
       - "${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-8088}:80"
       - "${HTTP_BIND:-127.0.0.1}:${HTTPS_PORT:-8443}:443"

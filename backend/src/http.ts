@@ -41,8 +41,13 @@ export function cleanText(value: string) {
   return value.replaceAll("\u0000", "").replace(/\p{Surrogate}/gu, "\ufffd");
 }
 
-export function security(origin: string, apiOrigin = "http://localhost:8080") {
+export function security(
+  origin: string,
+  apiOrigin = "http://localhost:8080",
+  localAdminOrigin?: string,
+) {
   const allowed = new Set([origin, apiOrigin]);
+  if (localAdminOrigin) allowed.add(localAdminOrigin);
   return (request: Request, response: Response, next: NextFunction) => {
     response.set({
       "Cache-Control": "no-store",

@@ -18,7 +18,14 @@ export function createApp(origin = process.env.FRONTEND_URL ?? "http://localhost
       trustProxy === "true" ? true : /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy,
     );
   app.disable("x-powered-by");
-  app.use(security(allowedOrigin, new URL(process.env.API_URL ?? "http://localhost:8080").origin));
+  const localAdminUrl = process.env.LOCAL_ADMIN_URL?.trim();
+  app.use(
+    security(
+      allowedOrigin,
+      new URL(process.env.API_URL ?? "http://localhost:8080").origin,
+      localAdminUrl ? new URL(localAdminUrl).origin : undefined,
+    ),
+  );
   app.use(jsonBody);
   app.get("/openapi.json", (_request, response) => response.json(openapi));
   app.use(
