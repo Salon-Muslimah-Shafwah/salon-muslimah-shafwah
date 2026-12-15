@@ -819,7 +819,7 @@ export const openapi = {
       get: op("Agregasi dashboard owner", object, {
         parameters: period,
         description:
-          "Default 30 hari. Berisi ringkasan periode dan periode sebelumnya (panjang sama), omzet harian, metode bayar, omzet per kategori, kinerja dan komisi stylist (aturan SCRUM-19, paket 10%), serta tren treatment. Tren treatment dan kategori mengecualikan kategori 14–19; omzet harian tetap seluruh transaksi. Tidak menghitung peak hour, RFM, churn atau market basket dari data buku lama.",
+          "Default 30 hari. Berisi ringkasan periode dan periode sebelumnya (panjang sama), omzet harian, metode bayar, omzet per kategori, kinerja dan komisi stylist (aturan SCRUM-19, paket pro-rata per treatment), serta tren treatment. Tren treatment dan kategori mengecualikan kategori 14–19; omzet harian tetap seluruh transaksi. Tidak menghitung peak hour, RFM, churn atau market basket dari data buku lama.",
       }),
     },
     "/api/v1/reports/insights": {
@@ -851,7 +851,7 @@ export const openapi = {
           },
         ],
         description:
-          'Baca-saja (SCRUM-8). Default 30 hari. Ringkasan per stylist (item, omzet sebelum diskon, komisi, jumlah item perlu review), rincian per stylist × kategori (item tanpa tarif digabung jadi kategori "Perlu review"), dan `items` per item bila `staffId` diisi. Aturan SCRUM-19: tarif per menu, paket 10%, menu tanpa tarif Rp 0. Status bayar dan penyesuaian belum disimpan (SCRUM-20).',
+          'Baca-saja (SCRUM-8). Default 30 hari. Ringkasan per stylist (item, omzet sebelum diskon, komisi, jumlah item perlu review), rincian per stylist × kategori (item tanpa tarif digabung jadi kategori "Perlu review"), dan `items` per item bila `staffId` diisi. Aturan SCRUM-19: tarif per menu, paket pro-rata dan dibulatkan per treatment, item tanpa tarif lengkap ditahan Rp 0. Status bayar dan penyesuaian belum disimpan (SCRUM-20).',
       }),
     },
     "/api/v1/reports/commissions/export": {

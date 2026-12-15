@@ -12,18 +12,22 @@ export async function listServices(categoryId?: bigint) {
 }
 export async function getCatalog(actor: Actor) {
   allow(actor, ["OWNER"]);
-  const [treatments, categories, packages] = await Promise.all([
+  const [treatments, categories, packages, packageAmounts] = await Promise.all([
     db.treatment.findMany({ include: { category: true }, orderBy: { title: "asc" } }),
     db.treatmentCategory.findMany({ orderBy: { title: "asc" } }),
     db.treatmentPackage.findMany({
       include: { items: { include: { treatment: true } } },
       orderBy: { title: "asc" },
     }),
+    db.$queryRaw<{ id: bigint; amount: number | null }[]>`
+      SELECT id, ROUND((price * package_commission_percent(id, price) / 100)::numeric)::float8 AS amount
+      FROM treatment_package`,
   ]);
+  const amounts = new Map(packageAmounts.map(({ id, amount }) => [id, amount]));
   return {
     treatments,
     categories,
-    packages,
+    packages: packages.map((pack) => ({ ...pack, commissionAmount: amounts.get(pack.id) ?? null })),
   };
 }
 export async function saveCategory(

@@ -292,9 +292,9 @@ function Recap({
       />
 
       <p className="max-w-3xl text-sm text-muted-foreground">
-        <span className="font-semibold text-foreground">Aturan komisi.</span> Tarif mengikuti tiap
-        menu, dan paket {data.paketPersen}% (sementara). Diskon voucher tidak mengurangi komisi.
-        Menu tanpa tarif ditahan Rp 0 untuk direview.
+        <span className="font-semibold text-foreground">Aturan komisi.</span> Komisi paket dihitung
+        pro-rata dan dibulatkan per treatment. Diskon voucher tidak mengurangi komisi. Item tanpa
+        tarif lengkap ditahan Rp 0 untuk direview.
       </p>
 
       {selected && (

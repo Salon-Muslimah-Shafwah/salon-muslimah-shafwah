@@ -1,12 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { db } from "../db.js";
-import {
-  allow,
-  dateValue,
-  PACKAGE_COMMISSION_PERCENT,
-  wallTime,
-  type Actor,
-} from "../lib/rules.js";
+import { allow, dateValue, wallTime, type Actor } from "../lib/rules.js";
 import type { z } from "zod";
 import type { commissionFiltersSchema, periodSchema } from "../lib/validation.js";
 
@@ -40,13 +34,13 @@ export function previousPeriod({ start, end }: Range): Range {
 }
 
 /**
- * Persen komisi per item (SCRUM-19): R-01 tarif per menu, R-02 paket 10%,
+ * Persen komisi per item (SCRUM-19): R-01 tarif per menu, R-02 paket pro-rata per treatment,
  * R-05 menu tanpa tarif = NULL (Rp 0, perlu review). R-04: dikalikan ke harga item sebelum diskon.
  * Tarif dibekukan di `customer_transaction_item.commission_percent` saat transaksi, jadi mengubah
  * tarif menu tidak menggeser rekap lama. Item yang tersimpan NULL (menu belum bertarif) mengikuti
  * tarif menu saat ini sampai Owner mengisinya.
  */
-const commissionPercent = Prisma.sql`COALESCE(i.commission_percent, CASE WHEN i.treatment_type = 'PACKAGE' AND i.treatment_package_id IS NOT NULL THEN ${PACKAGE_COMMISSION_PERCENT}::float8 ELSE t.staff_commission_value END)`;
+const commissionPercent = Prisma.sql`COALESCE(i.commission_percent, CASE WHEN i.treatment_type = 'PACKAGE' AND i.treatment_package_id IS NOT NULL THEN package_commission_percent(i.treatment_package_id, i.price) ELSE t.staff_commission_value END)`;
 const commissionAmount = Prisma.sql`COALESCE(ROUND((i.price * (${commissionPercent}) / 100)::numeric), 0)`;
 
 /** Kategori item untuk rekap komisi; paket dihitung sebagai satu kategori (tarif paket R-02). */
@@ -198,7 +192,7 @@ export async function report(actor: Actor, filters: z.infer<typeof periodSchema>
       "Satu transaksi buku lama mewakili satu pekerjaan; bukan keranjang pelanggan.",
       "Tren treatment dan omzet per kategori mengecualikan kategori teknis 14 sampai 19; omzet harian tetap mencakup semua transaksi.",
       "Omzet per kategori dan per stylist memakai harga item sebelum diskon voucher.",
-      "Komisi memakai tarif yang dibekukan per item saat transaksi (paket 10%, aturan SCRUM-19); item yang menunya belum bertarif mengikuti tarif menu saat ini.",
+      "Komisi memakai tarif yang dibekukan per item saat transaksi. Paket dibagi pro-rata menurut harga minimum komponen dan komisi dibulatkan per treatment. Item tanpa tarif tersimpan mengikuti katalog saat ini.",
     ],
   };
 }
@@ -252,7 +246,6 @@ export async function commissions(actor: Actor, filters: z.infer<typeof commissi
     from: range.start.toISOString().slice(0, 10),
     to: new Date(range.end.getTime() - DAY).toISOString().slice(0, 10),
     lastTransactionDate: latest,
-    paketPersen: PACKAGE_COMMISSION_PERCENT,
     stylists,
     categories,
     items,

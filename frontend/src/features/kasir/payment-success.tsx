@@ -90,14 +90,15 @@ export function PaymentSuccess({
                     <span className="w-20 shrink-0 font-medium">{line.staffName}</span>
                     <span className="min-w-0 flex-1 truncate text-muted-foreground">
                       {line.title}
-                      {line.provisional && " · tarif sementara"}
                     </span>
                     {line.needsReview ? (
                       <span className="rounded-md bg-tone-amber-soft px-1.5 py-0.5 text-xs font-medium text-warning">
                         Perlu review
                       </span>
                     ) : (
-                      <span className="text-xs text-muted-foreground tabular">{line.percent}%</span>
+                      <span className="text-xs text-muted-foreground tabular">
+                        {line.percent.toLocaleString("id-ID", { maximumFractionDigits: 2 })}%
+                      </span>
                     )}
                     <span className="w-20 text-right font-semibold tabular">
                       {formatRupiah(line.amount)}

@@ -33,6 +33,7 @@ export interface TreatmentPackage {
   title: string;
   active: boolean;
   price: number;
+  commissionAmount?: number | null;
   categoryId: Id | null;
   items: { packageId: Id; treatmentId: Id; treatment: Treatment }[];
 }
@@ -395,7 +396,6 @@ export interface CommissionReport {
   from: string;
   to: string;
   lastTransactionDate: string | null;
-  paketPersen: number;
   stylists: CommissionStylist[];
   categories: CommissionCategory[];
   /** Hanya terisi bila `staffId` dikirim. */

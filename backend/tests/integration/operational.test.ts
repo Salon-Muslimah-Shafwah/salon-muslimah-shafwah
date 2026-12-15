@@ -680,6 +680,16 @@ test("API operasional menggunakan tabel PDF dan satu admin", async (t) => {
     assert.equal(reconciliation.status, "DEFICIT");
     assert.equal(reconciliation.date, "2026-04-01");
     // Gaji dihitung server (SCRUM-19) untuk bulan berjalan, saat staf ini sudah mengerjakan item.
+    const ratedService = await saved("/services", {
+      ...treatmentInput,
+      title: `Treatment payroll ${prefix}`,
+      staffCommissionValue: 10,
+    });
+    await saved("/sales", {
+      ...saleInput,
+      requestKey: randomUUID(),
+      items: [{ treatmentType: "SINGLE", treatmentId: ratedService.id, employeeId: staff.id }],
+    });
     const shift = (value: string, delta: number) => {
       const [year, month] = value.split("-").map(Number);
       const index = year * 12 + month - 1 + delta;
@@ -1035,6 +1045,51 @@ test("API operasional menggunakan tabel PDF dan satu admin", async (t) => {
         .sort();
     assert.deepEqual(rates(menu.title), [10, 20], "transaksi lama tetap memakai tarif lamanya");
     assert.deepEqual(rates(pending.title), [15], "item tanpa tarif mengikuti tarif menu terbaru");
+  });
+  await t.test("paket membagi harga pro-rata dan membulatkan komisi per treatment", async () => {
+    const stylist = await saved("/staff", { name: `Staf paket ${prefix}`, active: true });
+    const body = { ...treatmentInput, title: `Perawatan paket ${prefix}` };
+    const first = await saved("/services", {
+      ...body,
+      priceType: "Option",
+      prices: [150000, 100000],
+      staffCommissionValue: 15,
+    });
+    const second = await saved("/services", {
+      ...body,
+      title: `Facial paket ${prefix}`,
+      prices: [50000],
+      staffCommissionValue: 5,
+    });
+    const pack = await saved("/packages", {
+      title: `Paket pro-rata ${prefix}`,
+      active: true,
+      price: 100055,
+      treatmentIds: [first.id, second.id],
+    });
+    const sell = () =>
+      saved("/sales", {
+        requestKey: randomUUID(),
+        customerId: customer2.id,
+        employeeId: stylist.id,
+        paymentMethod: "CASH",
+        items: [{ treatmentType: "PACKAGE", treatmentPackageId: pack.id, employeeId: stylist.id }],
+      });
+    const sale = await sell();
+    assert.equal(Math.round((sale.items[0].price * sale.items[0].commissionPercent) / 100), 11674);
+    await saved("/services/" + first.id, { ...body, staffCommissionValue: null }, "PATCH");
+    const pending = await sell();
+    assert.equal(pending.items[0].commissionPercent, null);
+    const day = sale.date.slice(0, 10);
+    const recap = await (
+      await request(`/reports/commissions?from=${day}&to=${day}&staffId=${stylist.id}`)
+    ).json();
+    assert.deepEqual(
+      recap.items
+        .map((item: { komisi: number }) => item.komisi)
+        .sort((a: number, b: number) => a - b),
+      [0, 11674],
+    );
   });
   await t.test("reservasi publik, konfirmasi, tolak dan selesai lewat transaksi", async () => {
     await db.rateLimit.deleteMany();

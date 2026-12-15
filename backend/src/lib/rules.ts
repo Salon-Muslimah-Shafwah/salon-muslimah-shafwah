@@ -9,8 +9,6 @@ export class DomainError extends Error {
   }
 }
 export type Actor = { id: bigint; role: "OWNER" };
-/** SCRUM-19 R-02: komisi paket flat 10% (asumsi kerja, sama dengan frontend kasir). */
-export const PACKAGE_COMMISSION_PERCENT = 10;
 export const operations = ["OWNER"];
 /**
  * Slot jam formulir reservasi publik (SCRUM-51), booking terakhir satu jam sebelum tutup. Jumat mulai
