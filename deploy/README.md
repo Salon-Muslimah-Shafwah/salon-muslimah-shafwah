@@ -115,9 +115,13 @@ Knowledge base chatbot ikut diperbarui saat repo `chatbot-salon` di-`git pull` l
 
 ### GitHub Actions
 
-Ketiga repo menjalankan CI pada pull request ke `main`. Push atau merge ke
-`main` menjalankan CI lalu deploy ke VPS setelah tes lulus. Untuk mengulang
-deploy, jalankan workflow `CI/CD` dari tab **Actions** dengan branch `main`.
+Mulai pekerjaan di feature branch dari `development`, lalu buka pull request
+kembali ke `development`. Setelah tes dan review beres, buka pull request
+`development` ke `main` untuk rilis. Ketiga repo menjalankan CI pada pull
+request ke `development` dan `main`, juga saat ada push ke kedua branch.
+Push atau merge ke `main` menjalankan CI lalu deploy ke VPS setelah tes
+lulus. Untuk mengulang deploy, jalankan workflow `CI/CD` dari tab **Actions**
+dengan branch `main`.
 
 Setiap repo memakai secret `DEPLOY_SSH_KEY` sendiri dan variabel
 `DEPLOY_HOST` serta `DEPLOY_KNOWN_HOSTS`. Key SSH di VPS dibatasi ke
