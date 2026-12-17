@@ -1,12 +1,14 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
-import { CalendarDays, Check, CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
+import { CalendarDays, Check, CircleAlert, LoaderCircle } from "lucide-react";
+import { LeafShape } from "@/components/brand";
 import { PublicFooter, PublicHeader, publicWidth } from "@/components/layout/public-layout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PhoneInput } from "@/components/phone-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { pillItem } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { chatStatus } from "@/features/chat/api";
@@ -43,15 +45,6 @@ import {
 } from "./schedule";
 import { DayStrip, ScheduleCalendar, SlotGrid } from "./schedule-picker";
 import { ServicePicker } from "./service-picker";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-} from "@/components/ui/empty";
-import { Card } from "@/components/ui/card";
 
 /** Pilihan yang dibawa tautan dari beranda. */
 interface Prefill {
@@ -69,8 +62,6 @@ const STRIP_DAYS = 14;
  * pelanggan menekan "Isi formulir reservasi" di panel Tanya Shafwah, supaya sumbernya tercatat
  * "Chatbot" di daftar reservasi kasir. Beranda menautkan ke `?tanggal=…&jam=…` atau `?layanan=…`.
  */
-const BEBAS = "__bebas";
-
 export function PublicReservationPage() {
   const [params] = useSearchParams();
   const [source, setSource] = useState<"FORM" | "CHATBOT">(
@@ -121,7 +112,7 @@ export function PublicReservationPage() {
       <PublicHeader
         onAsk={chatEnabled ? () => setChatOpen(true) : undefined}
         action={
-          <span className="rounded-md border px-2.5 py-1 text-sm font-medium text-muted-foreground">
+          <span className="rounded-full bg-rose px-3.5 py-2 text-sm font-semibold text-rose-ink">
             Khusus wanita
           </span>
         }
@@ -138,7 +129,7 @@ export function PublicReservationPage() {
           />
         ) : (
           <>
-            <h1 className="text-4xl leading-[1.05] font-semibold tracking-[-0.01em] md:text-5xl">
+            <h1 className="text-4xl leading-[1.05] font-bold tracking-[-0.01em] md:text-5xl">
               Buat janji temu
             </h1>
             <p className="mt-3 max-w-[52ch] text-lg text-muted-foreground">
@@ -147,17 +138,11 @@ export function PublicReservationPage() {
             <div className="mt-6 md:mt-9">
               {form.state.status === "loading" && <FormSkeleton />}
               {form.state.status === "error" && (
-                <Empty className="border border-solid bg-card ">
-                  <EmptyHeader>
-                    <EmptyMedia variant="icon" className="text-destructive">
-                      <CircleAlert />
-                    </EmptyMedia>
-                    <EmptyDescription>{form.state.message}</EmptyDescription>
-                  </EmptyHeader>
-                  <EmptyContent>
-                    <Button onClick={form.retry}>Coba lagi</Button>
-                  </EmptyContent>
-                </Empty>
+                <div className="flex flex-col items-center gap-3 rounded-3xl border bg-card p-8 text-center">
+                  <CircleAlert className="size-8 text-destructive" aria-hidden />
+                  <p className="text-muted-foreground">{form.state.message}</p>
+                  <Button onClick={form.retry}>Coba lagi</Button>
+                </div>
               )}
               {form.state.status === "success" && (
                 <PublicForm
@@ -206,7 +191,7 @@ function Step({
       <div className="flex items-start gap-3.5">
         <span
           className={cn(
-            "flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-primary text-lg leading-none font-semibold transition-colors duration-200",
+            "flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-primary font-heading text-lg leading-none font-bold transition-colors duration-200",
             done ? "bg-primary text-primary-foreground" : "text-primary",
           )}
           aria-hidden
@@ -214,7 +199,7 @@ function Step({
           {done ? <Check className="size-5" strokeWidth={3} /> : number}
         </span>
         <div className="min-w-0 pt-0.5">
-          <h2 id={`langkah-${number}`} className="text-2xl leading-tight font-semibold">
+          <h2 id={`langkah-${number}`} className="text-2xl leading-tight font-bold">
             {title}
             {optional && (
               <span className="ml-2 font-sans text-base font-normal text-muted-foreground">
@@ -352,13 +337,13 @@ function PublicForm({
     >
       <div className="min-w-0">
         {invite && <div className="mb-8 lg:hidden">{invite}</div>}
-        <div className="md:rounded-xl md:border md:bg-card md:p-8">
+        <div className="md:rounded-3xl md:border md:bg-card md:p-8">
           <Step number={1} title="Hari dan jam" done={scheduled}>
             <fieldset className="min-w-0 space-y-3" id="rsv-date">
               <legend className="sr-only">Tanggal</legend>
               <DayStrip days={strip} today={schedule.today} date={draft.date} onDate={chooseDate} />
               {calendarOpen ? (
-                <div className="rounded-xl border p-4 max-md:bg-card">
+                <div className="rounded-2xl border p-4 max-md:bg-card">
                   <ScheduleCalendar schedule={schedule} date={draft.date} onDate={chooseDate} />
                 </div>
               ) : (
@@ -421,30 +406,28 @@ function PublicForm({
             }
             done={scheduled}
           >
-            <ToggleGroup
-              type="single"
-              variant="outline"
-              spacing={2}
-              aria-label="Stylist"
-              className="flex-wrap"
-              value={draft.staffId || BEBAS}
-              onValueChange={(next) => next && update({ staffId: next === BEBAS ? "" : next })}
-            >
-              {[{ id: BEBAS, name: "Bebas" }, ...options.staff].map((item) => {
-                const busy = item.id !== BEBAS && !!slot?.busyStaff.includes(item.id);
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Stylist">
+              {[{ id: "", name: "Bebas" }, ...options.staff].map((item) => {
+                const busy = !!item.id && !!slot?.busyStaff.includes(item.id);
+                const selected = draft.staffId === item.id;
                 return (
-                  <ToggleGroupItem
-                    key={item.id}
-                    value={item.id}
+                  <button
+                    key={item.id || "bebas"}
+                    type="button"
                     disabled={busy}
-                    className="h-11 px-5 text-base md:h-11 data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground disabled:border-dashed"
+                    aria-pressed={selected}
+                    onClick={() => update({ staffId: item.id })}
+                    className={pillItem(
+                      selected,
+                      "px-5 text-base disabled:cursor-not-allowed disabled:border-dashed disabled:bg-transparent disabled:text-muted-foreground lg:h-11",
+                    )}
                   >
                     {item.name}
                     {busy && <span className="text-xs font-normal">ada janji</span>}
-                  </ToggleGroupItem>
+                  </button>
                 );
               })}
-            </ToggleGroup>
+            </div>
           </Step>
 
           <Step number={4} title="Data Anda" done={nameDone && phoneDone && draft.consent}>
@@ -523,13 +506,13 @@ function PublicForm({
       </div>
 
       <aside className="sticky top-24 hidden space-y-4 lg:block" aria-label="Ringkasan janji temu">
-        <Card className="py-0 gap-0 overflow-hidden shadow-xs">
-          <div className="border-b px-6 pt-5 pb-5" aria-live="polite">
-            <p className="text-sm text-muted-foreground">Janji temu Anda</p>
-            <p className="mt-2 text-4xl leading-none font-semibold tracking-tight tabular">
+        <div className="overflow-hidden rounded-3xl border bg-card">
+          <div className="bg-rose px-6 pt-5 pb-6 text-rose-ink" aria-live="polite">
+            <p className="font-medium">Janji temu Anda</p>
+            <p className="mt-3 font-heading text-[2.75rem] leading-none font-bold tabular">
               {draft.time ? timeLabel(draft.time) : "Pilih jam"}
             </p>
-            <p className="mt-2 font-medium">
+            <p className="mt-2 text-lg font-medium">
               {draft.date ? dayLabel(draft.date) : "Tanggal belum dipilih"}
             </p>
           </div>
@@ -539,7 +522,7 @@ function PublicForm({
                 {draft.keys.map((key) => {
                   const bounds = choiceBounds(key, options);
                   return (
-                    <li key={key} className="flex items-baseline justify-between gap-4 text-sm">
+                    <li key={key} className="flex items-baseline justify-between gap-4 text-[15px]">
                       <span className="min-w-0">{choiceTitle(key, options)}</span>
                       <span className="shrink-0 text-muted-foreground tabular">
                         {bounds ? formatPriceRange(...bounds) : "di kasir"}
@@ -549,13 +532,13 @@ function PublicForm({
                 })}
               </ul>
             ) : (
-              <p className="text-sm text-muted-foreground">Belum ada perawatan yang dipilih.</p>
+              <p className="text-muted-foreground">Belum ada perawatan yang dipilih.</p>
             )}
-            <dl className="space-y-2 border-t pt-4 text-sm">
+            <dl className="space-y-2 border-t border-dashed pt-4">
               {estimate && (
                 <div className="flex items-baseline justify-between gap-4">
                   <dt>Estimasi</dt>
-                  <dd className="text-base font-semibold tabular">{estimate}</dd>
+                  <dd className="font-heading text-xl font-bold tabular">{estimate}</dd>
                 </div>
               )}
               <div className="flex items-baseline justify-between gap-4">
@@ -564,7 +547,7 @@ function PublicForm({
               </div>
             </dl>
             <FormFailure message={failure} />
-            <Button type="submit" size="lg" className="w-full" disabled={sending}>
+            <Button type="submit" size="pos" className="w-full text-lg" disabled={sending}>
               {submitLabel}
             </Button>
             <p className="text-center text-sm text-muted-foreground">
@@ -573,11 +556,11 @@ function PublicForm({
                 : "Sudah lengkap, tinggal dikirim."}
             </p>
           </div>
-        </Card>
+        </div>
         {invite}
       </aside>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-card lg:hidden">
         <div className="mx-auto max-w-[720px] space-y-2.5 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <FormFailure message={failure} />
           <p className="flex items-baseline justify-between gap-3 tabular" aria-live="polite">
@@ -590,7 +573,7 @@ function PublicForm({
               {draft.keys.length ? (estimate ?? `${draft.keys.length} layanan`) : "pilih perawatan"}
             </span>
           </p>
-          <Button type="submit" size="lg" className="h-12 w-full" disabled={sending}>
+          <Button type="submit" size="pos" className="h-12 w-full text-base" disabled={sending}>
             {submitLabel}
           </Button>
         </div>
@@ -603,21 +586,21 @@ function Success({ receipt, onAgain }: { receipt: AppointmentReceipt; onAgain: (
   const first = receipt.customerName.trim().split(/\s+/)[0];
   return (
     <div className="mx-auto max-w-xl" role="status">
-      <Card className="py-0 gap-0 overflow-hidden shadow-xs">
-        <div className="border-b px-6 py-8 sm:px-8">
-          <div>
-            <CircleCheck className="mb-4 size-8 text-success" aria-hidden />
-            <h1 className="text-2xl font-semibold tracking-tight">Reservasi terkirim</h1>
-            <p className="mt-2 max-w-[42ch] text-muted-foreground">
+      <div className="overflow-hidden rounded-3xl border bg-card">
+        <div className="relative overflow-hidden bg-primary px-6 py-8 text-primary-foreground sm:px-9 sm:py-10">
+          <LeafShape className="-right-12 -bottom-20 size-72 text-primary-deep/55" />
+          <div className="relative">
+            <h1 className="text-3xl leading-tight font-bold sm:text-4xl">Reservasi terkirim</h1>
+            <p className="mt-2 max-w-[38ch] text-on-primary">
               Terima kasih, {first}. Admin akan mengonfirmasi jadwal Anda lewat WhatsApp.
             </p>
-            <p className="mt-6 text-sm text-muted-foreground">Kode reservasi</p>
-            <p className="mt-1 font-mono text-4xl leading-none font-semibold tracking-wider tabular sm:text-5xl">
+            <p className="mt-8 text-sm text-on-primary">Kode reservasi</p>
+            <p className="font-heading text-[2.75rem] leading-none font-bold tracking-wide tabular sm:text-6xl">
               {receipt.code}
             </p>
           </div>
         </div>
-        <dl className="divide-y px-6 py-2 text-sm sm:px-8">
+        <dl className="divide-y px-6 py-2 sm:px-9">
           <div className="flex items-start justify-between gap-4 py-4">
             <dt className="text-muted-foreground">Jadwal</dt>
             <dd className="text-right font-semibold">
@@ -650,7 +633,7 @@ function Success({ receipt, onAgain }: { receipt: AppointmentReceipt; onAgain: (
         <p className="border-t border-dashed px-6 py-5 text-muted-foreground sm:px-9">
           Simpan kode ini. Kalau perlu mengubah jadwal, sebutkan saat admin menghubungi Anda.
         </p>
-      </Card>
+      </div>
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         <Button variant="outline" size="pos" onClick={onAgain}>
           Buat reservasi lain
@@ -670,8 +653,8 @@ function FormSkeleton() {
       role="status"
       aria-label="Memuat formulir"
     >
-      <Skeleton className="h-[36rem] rounded-xl" />
-      <Skeleton className="hidden h-80 rounded-xl lg:block" />
+      <Skeleton className="h-[36rem] rounded-3xl" />
+      <Skeleton className="hidden h-80 rounded-3xl lg:block" />
     </div>
   );
 }

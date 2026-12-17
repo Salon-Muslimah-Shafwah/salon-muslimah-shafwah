@@ -1,7 +1,5 @@
+import { cn } from "@/lib/utils";
 import type { Id } from "@/types/api";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-
-const BEBAS = "__bebas";
 
 /** Pilihan stylist untuk kasir; "" = bebas. */
 export function StylistChips({
@@ -16,20 +14,24 @@ export function StylistChips({
   return (
     <fieldset className="min-w-0 space-y-2">
       <legend className="mb-2 text-sm font-medium">Stylist</legend>
-      <ToggleGroup
-        type="single"
-        variant="outline"
-        spacing={2}
-        className="flex-wrap"
-        value={value || BEBAS}
-        onValueChange={(next) => next && onChange(next === BEBAS ? "" : next)}
-      >
-        {[{ id: BEBAS, name: "Bebas" }, ...staff].map((item) => (
-          <ToggleGroupItem key={item.id} value={item.id} className="data-[state=on]:border-primary">
+      <div className="flex flex-wrap gap-2">
+        {[{ id: "", name: "Bebas" }, ...staff].map((item) => (
+          <button
+            key={item.id || "bebas"}
+            type="button"
+            aria-pressed={value === item.id}
+            onClick={() => onChange(item.id)}
+            className={cn(
+              "inline-flex h-11 items-center rounded-md border px-3.5 text-sm font-medium transition-colors md:h-10",
+              value === item.id
+                ? "border-primary bg-primary-soft text-primary"
+                : "bg-card hover:bg-muted",
+            )}
+          >
             {item.name}
-          </ToggleGroupItem>
+          </button>
         ))}
-      </ToggleGroup>
+      </div>
     </fieldset>
   );
 }

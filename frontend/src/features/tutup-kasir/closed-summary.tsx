@@ -15,7 +15,6 @@ import {
   STATUS_LABEL,
 } from "./closing";
 import { DaySummary } from "./day-summary";
-import { Card } from "@/components/ui/card";
 
 /** Hari yang sudah ditutup: ringkasan tersimpan, peringatan transaksi susulan, cetak dan koreksi. */
 export function ClosedSummary({
@@ -34,9 +33,9 @@ export function ClosedSummary({
   return (
     <div className="space-y-4 md:space-y-5">
       {late && (
-        <Card
+        <div
           role="alert"
-          className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center shadow-none"
+          className="flex flex-col gap-3 rounded-xl border border-warning/30 bg-tone-amber-soft p-4 sm:flex-row sm:items-center"
         >
           <TriangleAlert className="size-5 shrink-0 text-warning" aria-hidden />
           <p className="min-w-0 flex-1 text-sm">
@@ -52,15 +51,14 @@ export function ClosedSummary({
               Koreksi
             </Button>
           )}
-        </Card>
+        </div>
       )}
       <DaySummary date={data.date} sales={data.sales} />
 
       <div className="grid gap-4 md:gap-5 xl:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] xl:items-start">
-        <Card
-          role="region"
+        <section
           aria-labelledby="tk-closed-title"
-          className="py-0 gap-0 min-w-0 shadow-xs"
+          className="min-w-0 rounded-xl border bg-card shadow-card"
         >
           <div className="flex items-start gap-3 border-b p-4 md:p-5">
             <CircleCheck className="size-8 shrink-0 text-success" aria-hidden />
@@ -100,12 +98,12 @@ export function ClosedSummary({
                 closing.status === "MATCH"
                   ? "bg-success/10 text-success"
                   : closing.status === "SURPLUS"
-                    ? "bg-info/10 text-info"
+                    ? "bg-tone-blue-soft text-info"
                     : "bg-danger/10 text-danger",
               )}
             >
               <dt className="font-medium">Selisih</dt>
-              <dd className="flex items-center gap-2 text-lg font-semibold tabular">
+              <dd className="flex items-center gap-2 text-lg font-bold tabular">
                 {signedRupiah(closing.difference)}
                 <Badge variant={STATUS_BADGE[closing.status]}>{STATUS_LABEL[closing.status]}</Badge>
               </dd>
@@ -136,7 +134,7 @@ export function ClosedSummary({
               </Link>
             </Button>
           </div>
-        </Card>
+        </section>
         <section
           aria-labelledby="tk-report-title"
           className="hidden min-w-0 rounded-xl border bg-muted/40 p-5 xl:block"

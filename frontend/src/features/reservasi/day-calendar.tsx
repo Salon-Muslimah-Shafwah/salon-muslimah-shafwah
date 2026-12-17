@@ -11,7 +11,6 @@ import {
   shiftMonth,
   weekStart,
 } from "./appointment";
-import { Card } from "@/components/ui/card";
 
 const WEEKDAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 
@@ -114,7 +113,7 @@ export function MonthCalendar({
   onDate: (date: string) => void;
 }) {
   return (
-    <Card role="region" aria-label="Kalender reservasi" className="gap-0 p-4 shadow-xs">
+    <section aria-label="Kalender reservasi" className="rounded-xl border bg-card p-4 shadow-card">
       <MonthHeader month={month} onMonth={onMonth} />
       <table className="w-full table-fixed border-collapse text-center text-sm">
         <WeekdayRow />
@@ -162,7 +161,7 @@ export function MonthCalendar({
           Terjadwal
         </span>
       </p>
-    </Card>
+    </section>
   );
 }
 
@@ -181,7 +180,11 @@ export function WeekStrip({
   const start = weekStart(date);
   const week = Array.from({ length: 7 }, (_, index) => addDays(start, index));
   return (
-    <Card role="group" aria-label="Minggu ini" className="grid grid-cols-7 gap-1 p-1.5 shadow-xs">
+    <div
+      className="grid grid-cols-7 gap-1 rounded-xl border bg-card p-1.5 shadow-xs"
+      role="group"
+      aria-label="Minggu ini"
+    >
       {week.map((day) => {
         const parts = dayParts(day);
         const info = dayInfo(days, day);
@@ -207,6 +210,6 @@ export function WeekStrip({
           </button>
         );
       })}
-    </Card>
+    </div>
   );
 }

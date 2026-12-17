@@ -21,7 +21,6 @@ import { scheduleNotices, type Schedule } from "./schedule";
 import { ScheduleNotice } from "./schedule-notice";
 import { ScheduleCalendar, SlotGrid } from "./schedule-picker";
 import { StylistChips } from "./stylist-chips";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 
 /** Ubah Jadwal: pindah tanggal, jam, atau stylist tanpa membatalkan reservasi. */
 export function RescheduleSheet({
@@ -168,18 +167,16 @@ function RescheduleForm({
   return (
     <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5">
-        <Alert>
-          <CalendarClock aria-hidden />
-          <AlertDescription>
-            <span>
-              Jadwal sekarang:{" "}
-              <span className="font-medium">
-                {dayLabel(appointment.date)} pukul {timeLabel(appointment.time)}
-              </span>
-              , {appointment.staff?.name ?? "stylist bebas"}
+        <p className="flex items-start gap-2 rounded-lg bg-muted px-3 py-2.5 text-sm">
+          <CalendarClock className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <span>
+            Jadwal sekarang:{" "}
+            <span className="font-medium">
+              {dayLabel(appointment.date)} pukul {timeLabel(appointment.time)}
             </span>
-          </AlertDescription>
-        </Alert>
+            , {appointment.staff?.name ?? "stylist bebas"}
+          </span>
+        </p>
         <ScheduleCalendar schedule={schedule} date={date} staff onDate={setDate} />
         <fieldset className="min-w-0 space-y-2">
           <legend className="mb-2 text-sm font-medium">Jam · {dayLabel(date)}</legend>

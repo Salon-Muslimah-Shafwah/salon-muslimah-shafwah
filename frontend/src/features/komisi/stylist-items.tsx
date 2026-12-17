@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { ChevronLeft, ChevronRight, CircleAlert, Tags } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardCard, EmptyNote } from "@/features/dashboard/dashboard-card";
 import { receiptNumber } from "@/features/kasir/receipt";
@@ -10,15 +11,6 @@ import type { RequestState } from "@/hooks/use-request";
 import { formatDate, formatRupiah } from "@/lib/format";
 import type { CommissionItem, CommissionReport } from "@/types/api";
 import { itemTime, reviewItems, tarifLabel } from "./commission";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 
 const PAGE_SIZE = 10;
 
@@ -66,21 +58,28 @@ export function StylistItems({
       }
       action={
         showFilter && (
-          <Tabs
-            value={reviewOnly ? "review" : "semua"}
-            onValueChange={(value) => onReviewOnly(value === "review")}
-          >
-            <TabsList aria-label="Saring item">
-              <TabsTrigger value="semua">Semua</TabsTrigger>
-              <TabsTrigger value="review">Perlu review ({review.length})</TabsTrigger>
-            </TabsList>
-          </Tabs>
+          <div className={segmentedGroup} role="group" aria-label="Saring item">
+            {[
+              { value: false, label: "Semua" },
+              { value: true, label: `Perlu review (${review.length})` },
+            ].map((option) => (
+              <button
+                key={option.label}
+                type="button"
+                aria-pressed={reviewOnly === option.value}
+                className={segmentedItem(reviewOnly === option.value)}
+                onClick={() => onReviewOnly(option.value)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
         )
       }
       className={className}
     >
       {state.status === "success" && reviewOnly && review.length > 0 && (
-        <p className="mb-4 flex items-start gap-2 rounded-lg border bg-card px-3 py-2 text-xs text-foreground md:mb-5">
+        <p className="mb-4 flex items-start gap-2 rounded-lg bg-tone-amber-soft px-3 py-2 text-xs text-foreground md:mb-5">
           <Tags className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
           <span>
             Isi tarif menunya di{" "}
@@ -124,50 +123,46 @@ export function StylistItems({
       {rows.length > 0 && (
         <>
           <div className="-mx-4 -mt-4 hidden md:-mx-5 md:-mt-5 md:block">
-            <Table className="w-full text-sm [&_td]:whitespace-normal [&_th]:whitespace-normal">
-              <TableHeader className="border-b text-left text-muted-foreground">
-                <TableRow>
-                  <TableHead className="px-4 py-2.5 font-medium md:pl-5">Tanggal</TableHead>
-                  <TableHead className="px-3 py-2.5 font-medium">Menu</TableHead>
-                  <TableHead className="px-3 py-2.5 text-right font-medium">Harga</TableHead>
-                  <TableHead className="px-3 py-2.5 text-right font-medium">Tarif</TableHead>
-                  <TableHead className="px-4 py-2.5 text-right font-medium md:pr-5">
-                    Komisi
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <table className="w-full text-sm">
+              <thead className="border-b bg-muted/60 text-left text-xs text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-2.5 font-medium md:pl-5">Tanggal</th>
+                  <th className="px-3 py-2.5 font-medium">Menu</th>
+                  <th className="px-3 py-2.5 text-right font-medium">Harga</th>
+                  <th className="px-3 py-2.5 text-right font-medium">Tarif</th>
+                  <th className="px-4 py-2.5 text-right font-medium md:pr-5">Komisi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
                 {rows.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell className="px-4 py-2.5 whitespace-nowrap md:pl-5">
+                  <tr key={item.id}>
+                    <td className="px-4 py-2.5 whitespace-nowrap md:pl-5">
                       <span className="block tabular">
                         {formatDate(item.tanggal.slice(0, 10))} · {itemTime(item.tanggal)}
                       </span>
                       <span className="block text-xs text-muted-foreground tabular">
                         <ItemNumber item={item} />
                       </span>
-                    </TableCell>
-                    <TableCell className="px-3 py-2.5">
+                    </td>
+                    <td className="px-3 py-2.5">
                       <span className="block leading-snug">{item.menu}</span>
                       {item.persen === null && (
                         <Badge variant="warning" className="mt-1">
                           Perlu review
                         </Badge>
                       )}
-                    </TableCell>
-                    <TableCell className="px-3 py-2.5 text-right tabular">
-                      {formatRupiah(item.harga)}
-                    </TableCell>
-                    <TableCell className="px-3 py-2.5 text-right text-muted-foreground tabular">
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular">{formatRupiah(item.harga)}</td>
+                    <td className="px-3 py-2.5 text-right text-muted-foreground tabular">
                       {tarifLabel(item.persen, item.persen)}
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5 text-right font-semibold tabular md:pr-5">
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-semibold tabular md:pr-5">
                       {formatRupiah(item.komisi)}
-                    </TableCell>
-                  </TableRow>
+                    </td>
+                  </tr>
                 ))}
-              </TableBody>
-            </Table>
+              </tbody>
+            </table>
           </div>
 
           <ul className="-mx-4 -mt-4 divide-y md:hidden">

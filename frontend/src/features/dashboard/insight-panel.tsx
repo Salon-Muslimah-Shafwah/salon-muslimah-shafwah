@@ -16,7 +16,6 @@ import { cn } from "@/lib/utils";
 import type { BusinessInsightResult, InsightLevel, InsightResult } from "@/types/api";
 import { insightSteps } from "./insight-action";
 import { rangeLabel } from "./period";
-import { Card } from "@/components/ui/card";
 
 /** Level wawasan selalu tampil sebagai ikon + label teks, tidak hanya warna. */
 const LEVELS: Record<
@@ -53,10 +52,10 @@ export function InsightPanel({
   const warnings = data && "warnings" in data ? data.warnings : [];
 
   return (
-    <Card role="region" aria-label={title} className="py-0 gap-0 shadow-xs">
+    <section aria-label={title} className="rounded-2xl border bg-card shadow-card">
       <header className="flex items-center gap-3 px-4 pt-4 pb-1 md:px-5 print:pt-3">
         <div className="min-w-0">
-          <h3 className="text-lg leading-snug font-semibold">{title}</h3>
+          <h3 className="text-lg leading-snug font-bold">{title}</h3>
           {data && (
             <p className="text-xs text-muted-foreground">
               {current ? "s.d." : "Data CSV s.d."} {rangeLabel({ from: data.to, to: data.to })}
@@ -151,6 +150,6 @@ export function InsightPanel({
           })}
         </ol>
       )}
-    </Card>
+    </section>
   );
 }

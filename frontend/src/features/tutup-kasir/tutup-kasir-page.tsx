@@ -13,13 +13,6 @@ import { ClosedSummary } from "./closed-summary";
 import { closingTime } from "./closing";
 import { ClosingForm } from "./closing-form";
 import { ClosingHistory } from "./closing-history";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-} from "@/components/ui/empty";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -80,17 +73,11 @@ export function TutupKasirPage() {
 
         {day.state.status === "loading" && <PageSkeleton />}
         {day.state.status === "error" && (
-          <Empty className="border border-solid bg-card shadow-xs">
-            <EmptyHeader>
-              <EmptyMedia variant="icon" className="text-destructive">
-                <CircleAlert />
-              </EmptyMedia>
-              <EmptyDescription>{day.state.message}</EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>
-              <Button onClick={day.retry}>Coba lagi</Button>
-            </EmptyContent>
-          </Empty>
+          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-card">
+            <CircleAlert className="size-8 text-destructive" aria-hidden />
+            <p className="text-muted-foreground">{day.state.message}</p>
+            <Button onClick={day.retry}>Coba lagi</Button>
+          </div>
         )}
         {data && (
           <DayContent
@@ -114,7 +101,7 @@ function DayContent({ data, onSaved }: { data: ClosingDay; onSaved: () => void }
     );
   if (!data.closing && data.date < data.firstDate)
     return (
-      <p className="rounded-xl border bg-card p-6 text-center text-muted-foreground shadow-xs">
+      <p className="rounded-xl border bg-card p-6 text-center text-muted-foreground shadow-card">
         Tanggal ini lebih dari 30 hari lalu dan tidak ditutup. Tutup kasir hanya bisa dicatat sampai
         30 hari ke belakang.
       </p>
@@ -142,8 +129,8 @@ function PageSkeleton() {
   return (
     <div className="space-y-4" role="status" aria-label="Memuat tutup kasir">
       <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <Skeleton className="h-40 rounded-xl" />
-        <Skeleton className="h-40 rounded-xl" />
+        <Skeleton className="h-40 rounded-2xl" />
+        <Skeleton className="h-40 rounded-2xl" />
       </div>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,11fr)_minmax(0,9fr)]">
         <Skeleton className="h-72" />

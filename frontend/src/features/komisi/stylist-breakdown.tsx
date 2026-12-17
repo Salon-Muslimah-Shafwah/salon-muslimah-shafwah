@@ -5,15 +5,6 @@ import { DashboardCard } from "@/features/dashboard/dashboard-card";
 import { formatRupiah } from "@/lib/format";
 import type { CommissionCategory, CommissionStylist } from "@/types/api";
 import { categoryName, categoryTarif } from "./commission";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableFooter,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 
 /** Rincian komisi satu stylist per kategori menu. */
 export function StylistBreakdown({
@@ -39,21 +30,19 @@ export function StylistBreakdown({
         </Button>
       }
     >
-      <Table className="w-full text-sm [&_td]:px-1.5 [&_th]:px-1.5 [&_tr>*:first-child]:pl-0 [&_tr>*:last-child]:pr-0">
-        <TableHeader className="text-left text-xs text-muted-foreground">
-          <TableRow className="border-b">
-            <TableHead className="pr-3 pb-2 font-medium">Kategori</TableHead>
-            <TableHead className="hidden px-3 pb-2 text-right font-medium sm:table-cell">
-              Item
-            </TableHead>
-            <TableHead className="px-3 pb-2 text-right font-medium">Omzet</TableHead>
-            <TableHead className="pb-2 pl-3 text-right font-medium">Komisi</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
+      <table className="w-full text-sm">
+        <thead className="text-left text-xs text-muted-foreground">
+          <tr className="border-b">
+            <th className="pr-3 pb-2 font-medium">Kategori</th>
+            <th className="hidden px-3 pb-2 text-right font-medium sm:table-cell">Item</th>
+            <th className="px-3 pb-2 text-right font-medium">Omzet</th>
+            <th className="pb-2 pl-3 text-right font-medium">Komisi</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y">
           {rows.map((row) => (
-            <TableRow key={`${row.kategori}-${row.review}`}>
-              <TableCell className="py-2.5 pr-3">
+            <tr key={`${row.kategori}-${row.review}`}>
+              <td className="py-2.5 pr-3">
                 {row.review ? (
                   <Badge variant="warning">{categoryName(row)}</Badge>
                 ) : (
@@ -65,34 +54,26 @@ export function StylistBreakdown({
                   {categoryTarif(row)}
                   <span className="sm:hidden"> · {row.item} item</span>
                 </span>
-              </TableCell>
-              <TableCell className="hidden px-3 py-2.5 text-right tabular sm:table-cell">
-                {row.item}
-              </TableCell>
-              <TableCell className="px-3 py-2.5 text-right tabular">
-                {formatRupiah(row.omzet)}
-              </TableCell>
-              <TableCell className="py-2.5 pl-3 text-right font-semibold tabular">
+              </td>
+              <td className="hidden px-3 py-2.5 text-right tabular sm:table-cell">{row.item}</td>
+              <td className="px-3 py-2.5 text-right tabular">{formatRupiah(row.omzet)}</td>
+              <td className="py-2.5 pl-3 text-right font-semibold tabular">
                 {formatRupiah(row.komisi)}
-              </TableCell>
-            </TableRow>
+              </td>
+            </tr>
           ))}
-        </TableBody>
-        <TableFooter className="border-t font-semibold">
-          <TableRow>
-            <TableCell className="pt-3 pr-3">Total</TableCell>
-            <TableCell className="hidden px-3 pt-3 text-right tabular sm:table-cell">
-              {stylist.item}
-            </TableCell>
-            <TableCell className="px-3 pt-3 text-right tabular">
-              {formatRupiah(stylist.omzet)}
-            </TableCell>
-            <TableCell className="pt-3 pl-3 text-right tabular text-primary">
+        </tbody>
+        <tfoot className="border-t font-semibold">
+          <tr>
+            <td className="pt-3 pr-3">Total</td>
+            <td className="hidden px-3 pt-3 text-right tabular sm:table-cell">{stylist.item}</td>
+            <td className="px-3 pt-3 text-right tabular">{formatRupiah(stylist.omzet)}</td>
+            <td className="pt-3 pl-3 text-right tabular text-primary">
               {formatRupiah(stylist.komisi)}
-            </TableCell>
-          </TableRow>
-        </TableFooter>
-      </Table>
+            </td>
+          </tr>
+        </tfoot>
+      </table>
     </DashboardCard>
   );
 }

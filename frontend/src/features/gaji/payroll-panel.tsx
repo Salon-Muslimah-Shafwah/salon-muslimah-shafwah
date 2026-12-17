@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { UserAvatar } from "@/components/user-avatar";
 import { MoneyInput } from "@/features/kasir/money-input";
 import { errorMessage } from "@/lib/errors";
@@ -36,9 +37,6 @@ import {
   statusLabel,
   type SalaryBreakdown,
 } from "./salary";
-import { DatePicker } from "@/components/date-picker";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 
 function Note({ tone, children }: { tone: "info" | "warning" | "success"; children: ReactNode }) {
   const Icon = tone === "success" ? CircleCheck : tone === "warning" ? CircleAlert : Info;
@@ -46,9 +44,9 @@ function Note({ tone, children }: { tone: "info" | "warning" | "success"; childr
     <p
       className={cn(
         "flex items-start gap-2 rounded-lg px-3 py-2.5 text-sm",
-        tone === "warning" && "border bg-card text-foreground",
-        tone === "info" && "border bg-card text-foreground",
-        tone === "success" && "border bg-card text-foreground",
+        tone === "warning" && "bg-tone-amber-soft text-foreground",
+        tone === "info" && "bg-tone-blue-soft text-foreground",
+        tone === "success" && "bg-success/10 text-foreground",
       )}
     >
       <Icon
@@ -167,7 +165,12 @@ function AdjustmentForm({
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-date`}>Tanggal</Label>
-          <DatePicker id={`${id}-date`} value={date} onChange={setDate} />
+          <Input
+            id={`${id}-date`}
+            type="date"
+            value={date}
+            onChange={(event) => setDate(event.target.value)}
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-notes`}>Catatan (opsional)</Label>
@@ -396,24 +399,22 @@ export function PayrollPanel({
                 )}
                 <div className="space-y-2 border-t pt-4">
                   <p className="text-sm font-semibold">Metode bayar</p>
-                  <ToggleGroup
-                    type="single"
-                    variant="outline"
-                    aria-label="Metode bayar"
-                    className="w-full"
-                    value={method}
-                    onValueChange={(value) => {
-                      if (!value) return;
-                      setMethod(value as "CASH" | "TRANSFER");
-                      setConfirming(false);
-                    }}
-                  >
+                  <div className={segmentedGroup} role="group" aria-label="Metode bayar">
                     {(["CASH", "TRANSFER"] as const).map((value) => (
-                      <ToggleGroupItem key={value} value={value} className="flex-1">
+                      <button
+                        key={value}
+                        type="button"
+                        aria-pressed={method === value}
+                        className={segmentedItem(method === value, "flex-1")}
+                        onClick={() => {
+                          setMethod(value);
+                          setConfirming(false);
+                        }}
+                      >
                         {PAYMENT_LABEL[value]}
-                      </ToggleGroupItem>
+                      </button>
                     ))}
-                  </ToggleGroup>
+                  </div>
                 </div>
               </>
             )}
@@ -421,10 +422,13 @@ export function PayrollPanel({
         )}
 
         {failure && (
-          <Alert variant="destructive" role="alert">
-            <CircleAlert aria-hidden />
-            <AlertDescription>{failure}</AlertDescription>
-          </Alert>
+          <p
+            role="alert"
+            className="flex items-start gap-2 rounded-md bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+          >
+            <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+            {failure}
+          </p>
         )}
 
         {status === "draft" && breakdown && (
@@ -450,7 +454,7 @@ export function PayrollPanel({
         {status === "recorded" && breakdown && row.payroll && (
           <div className="space-y-2">
             {confirming ? (
-              <div className="space-y-3 rounded-lg border border-border bg-muted/60 p-3">
+              <div className="space-y-3 rounded-lg border border-primary/30 bg-primary-soft/40 p-3">
                 <p className="text-sm">
                   Bayar <span className="font-semibold">{formatRupiah(breakdown.total)}</span> ke{" "}
                   {row.nama} secara {PAYMENT_LABEL[method].toLowerCase()}? Pembayaran dicatat

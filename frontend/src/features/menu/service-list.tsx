@@ -2,6 +2,7 @@ import { ChevronRight, CircleCheck, CircleOff, FolderPlus, Pencil, Search, X } f
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { cn } from "@/lib/utils";
 import type { Category, Id, Treatment } from "@/types/api";
 import {
@@ -15,17 +16,6 @@ import {
   PRICE_TYPE_LABEL,
   UNCATEGORIZED,
 } from "./catalog";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Card } from "@/components/ui/card";
 
 export interface ListFilters {
   query: string;
@@ -70,9 +60,11 @@ export function ListToolbar({
         )}
       </div>
       <label className="flex h-11 cursor-pointer items-center gap-2 text-sm whitespace-nowrap md:h-10">
-        <Checkbox
+        <input
+          type="checkbox"
+          className="size-4 accent-primary"
           checked={filters.showInactive}
-          onCheckedChange={(checked) => onFilters({ ...filters, showInactive: checked === true })}
+          onChange={(event) => onFilters({ ...filters, showInactive: event.target.checked })}
         />
         Tampilkan nonaktif
       </label>
@@ -134,7 +126,7 @@ export function ServiceList({
     <div className="grid gap-4 xl:grid-cols-[16rem_minmax(0,1fr)] xl:items-start xl:gap-5">
       <nav
         aria-label="Kategori menu"
-        className="hidden flex-col rounded-xl border bg-card shadow-xs xl:flex"
+        className="hidden flex-col rounded-xl border bg-card shadow-card xl:flex"
       >
         <div className="flex items-center justify-between gap-2 border-b py-2.5 pr-2 pl-4">
           <h3 className="text-sm font-semibold">Kategori</h3>
@@ -160,7 +152,7 @@ export function ServiceList({
                   className={cn(
                     "flex min-h-10 w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors duration-150",
                     selected
-                      ? "bg-accent font-semibold text-primary"
+                      ? "bg-primary-soft font-semibold text-primary"
                       : "text-foreground hover:bg-muted",
                   )}
                 >
@@ -181,21 +173,24 @@ export function ServiceList({
       </nav>
 
       <div className="flex min-w-0 items-center gap-2 xl:hidden">
-        <Tabs value={category} onValueChange={onCategory} className="min-w-0 flex-1">
-          <TabsList
-            aria-label="Kategori menu"
-            className="max-w-full justify-start overflow-x-auto scrollbar-none"
-          >
-            {entries.map((entry) => (
-              <TabsTrigger key={entry.key} value={entry.key} className="flex-none">
-                {entry.title}
-                <span className="text-xs tabular text-muted-foreground">
-                  {counts.get(entry.key) ?? 0}
-                </span>
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+        <div
+          role="group"
+          aria-label="Kategori menu"
+          className={cn(segmentedGroup, "min-w-0 flex-1")}
+        >
+          {entries.map((entry) => (
+            <button
+              key={entry.key}
+              type="button"
+              aria-pressed={entry.key === category}
+              onClick={() => onCategory(entry.key)}
+              className={segmentedItem(entry.key === category)}
+            >
+              {entry.title}
+              <span className="text-xs tabular opacity-70">{counts.get(entry.key) ?? 0}</span>
+            </button>
+          ))}
+        </div>
         <Button
           variant="outline"
           size="icon"
@@ -208,10 +203,9 @@ export function ServiceList({
         </Button>
       </div>
 
-      <Card
-        role="region"
+      <section
         aria-labelledby="menu-list-title"
-        className="py-0 gap-0 min-w-0 overflow-hidden shadow-xs"
+        className="min-w-0 overflow-hidden rounded-xl border bg-card shadow-card"
       >
         <div className="flex flex-col gap-3 border-b px-4 py-3.5 md:px-5 lg:flex-row lg:items-center">
           <div className="flex min-w-0 items-center gap-2 lg:mr-auto">
@@ -248,26 +242,24 @@ export function ServiceList({
           </p>
         ) : (
           <>
-            <Table className="hidden w-full text-sm md:table [&_td]:whitespace-normal">
-              <TableHeader className="border-b text-left text-muted-foreground">
-                <TableRow>
-                  <TableHead className="px-4 py-3 font-medium md:pl-5">Nama menu</TableHead>
-                  <TableHead className="hidden px-4 py-3 font-medium lg:table-cell">
-                    Jenis harga
-                  </TableHead>
-                  <TableHead className="px-4 py-3 font-medium">Harga</TableHead>
-                  <TableHead className="px-4 py-3 font-medium">Komisi</TableHead>
-                  <TableHead className="px-4 py-3 text-right font-medium md:pr-5">
+            <table className="hidden w-full text-sm md:table">
+              <thead className="border-b bg-muted/60 text-left text-xs text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3 font-medium md:pl-5">Nama menu</th>
+                  <th className="hidden px-4 py-3 font-medium lg:table-cell">Jenis harga</th>
+                  <th className="px-4 py-3 font-medium">Harga</th>
+                  <th className="px-4 py-3 font-medium">Komisi</th>
+                  <th className="px-4 py-3 text-right font-medium md:pr-5">
                     <span className="sr-only">Aksi</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
                 {rows.map((treatment) => {
                   const detail = priceDetail(treatment);
                   return (
-                    <TableRow key={treatment.id} className={cn(!treatment.active && "bg-muted/30")}>
-                      <TableCell className="px-4 py-3 md:pl-5">
+                    <tr key={treatment.id} className={cn(!treatment.active && "bg-muted/30")}>
+                      <td className="px-4 py-3 md:pl-5">
                         <span
                           className={cn(
                             "block font-semibold",
@@ -285,22 +277,22 @@ export function ServiceList({
                           </span>
                           {!treatment.active && <Badge variant="secondary">Nonaktif</Badge>}
                         </span>
-                      </TableCell>
-                      <TableCell className="hidden px-4 py-3 text-muted-foreground lg:table-cell">
+                      </td>
+                      <td className="hidden px-4 py-3 text-muted-foreground lg:table-cell">
                         {treatment.priceType ? PRICE_TYPE_LABEL[treatment.priceType] : "—"}
-                      </TableCell>
-                      <TableCell className="px-4 py-3">
+                      </td>
+                      <td className="px-4 py-3">
                         <span className="block font-medium whitespace-nowrap tabular">
                           {priceSummary(treatment)}
                         </span>
                         {detail && (
                           <span className="block text-xs text-muted-foreground">{detail}</span>
                         )}
-                      </TableCell>
-                      <TableCell className="px-4 py-3">
+                      </td>
+                      <td className="px-4 py-3">
                         <CommissionCell value={treatment.staffCommissionValue} />
-                      </TableCell>
-                      <TableCell className="px-4 py-2 md:pr-5">
+                      </td>
+                      <td className="px-4 py-2 md:pr-5">
                         <span className="flex justify-end gap-1.5">
                           <Button variant="outline" onClick={() => onEdit(treatment)}>
                             <Pencil />
@@ -318,12 +310,12 @@ export function ServiceList({
                             {treatment.active ? <CircleOff /> : <CircleCheck />}
                           </Button>
                         </span>
-                      </TableCell>
-                    </TableRow>
+                      </td>
+                    </tr>
                   );
                 })}
-              </TableBody>
-            </Table>
+              </tbody>
+            </table>
 
             <ul className="divide-y md:hidden">
               {rows.map((treatment) => (
@@ -370,7 +362,7 @@ export function ServiceList({
             </ul>
           </>
         )}
-      </Card>
+      </section>
     </div>
   );
 }

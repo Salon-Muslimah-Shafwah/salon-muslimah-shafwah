@@ -1,9 +1,11 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
-@import "@fontsource-variable/geist-mono";
-/* JetBrains Mono hanya untuk struk thermal 58mm (lebar karakternya sudah dihitung). */
+@import "@fontsource-variable/figtree";
+/* Gabarito untuk judul dan angka besar. */
+@import "@fontsource-variable/gabarito";
+/* Fraunces hanya untuk logo "Shafwah" (Wordmark). */
+@import "@fontsource-variable/fraunces/opsz.css";
 @import "@fontsource/jetbrains-mono/400.css";
 
 /* Aplikasi tidak punya mode gelap: kelas dark: hanya aktif di bawah .dark (tidak pernah dipasang),
@@ -11,16 +13,18 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Token mengikuti design/DESIGN.md (v5, Des 2026): gaya shadcn/ui "new-york", palet zinc.
- * Dasar netral (putih, abu zinc, tombol utama hitam). Hijau Shafwah hanya untuk logo, grafik,
- * dan status sukses. Satu keluarga huruf: Geist.
+ * Token mengikuti design/DESIGN.md (v4, Des 2026).
+ * Latar putih kehijauan, kartu putih bergaris tipis, hijau tua untuk panel utama dan aksi.
+ * Mawar: aksen halaman pelanggan; di halaman admin tetap khusus ulang tahun.
+ * Judul Gabarito, isi Figtree, logo Fraunces.
  */
 @theme inline {
-  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-heading: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --font-heading: "Gabarito Variable", system-ui, sans-serif;
+  --font-brand: "Fraunces Variable", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  /* Batas bawah teks 13px (bukan 12px bawaan): label, tanggal, dan meta tetap terbaca di kasir. */
+  /* Batas bawah teks 13px: text-xs dipakai untuk label, tanggal, dan meta. */
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.125rem;
 
@@ -43,82 +47,106 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --color-brand: var(--brand);
-  --color-brand-soft: var(--brand-soft);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-deep: var(--primary-deep);
+  --color-on-primary: var(--on-primary);
+  --color-rose: var(--rose);
+  --color-rose-soft: var(--rose-soft);
+  --color-rose-ink: var(--rose-ink);
+  --color-brand-pink: var(--brand-pink);
+  --color-brand-pink-hover: var(--brand-pink-hover);
+  --color-brand-pink-soft: var(--brand-pink-soft);
+  --color-surface-muted: var(--surface-muted);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-info: var(--info);
-  --color-birthday: var(--birthday);
+
+  --color-tone-green: var(--primary);
+  --color-tone-green-soft: var(--primary-soft);
+  --color-tone-blue: var(--tone-blue);
+  --color-tone-blue-soft: var(--tone-blue-soft);
+  --color-tone-amber: var(--tone-amber);
+  --color-tone-amber-soft: var(--tone-amber-soft);
+  --color-tone-violet: var(--tone-violet);
+  --color-tone-violet-soft: var(--tone-violet-soft);
+  --color-tone-pink: var(--brand-pink);
+  --color-tone-pink-soft: var(--brand-pink-soft);
 
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
 
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
-
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* Kartu berdiri lewat garis dan beda warna dengan latar; bayangannya hanya tipis. */
+  --shadow-card: 0 1px 2px 0 rgb(20 63 51 / 0.05);
+  --shadow-card-hover: 0 6px 16px -6px rgb(20 63 51 / 0.18);
 }
 
 :root {
-  --radius: 0.625rem;
-  /* zinc shadcn */
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.141 0.005 285.823);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.141 0.005 285.823);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.141 0.005 285.823);
-  --primary: oklch(0.21 0.006 285.885);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.967 0.001 286.375);
-  --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: oklch(0.967 0.001 286.375);
-  --muted-foreground: oklch(0.552 0.016 285.938);
-  --accent: oklch(0.967 0.001 286.375);
-  --accent-foreground: oklch(0.21 0.006 285.885);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.92 0.004 286.32);
-  --input: oklch(0.92 0.004 286.32);
-  --ring: oklch(0.705 0.015 286.067);
+  --background: #f3f7f2;
+  --foreground: #17251e;
+  --card: #ffffff;
+  --card-foreground: #17251e;
+  --popover: #ffffff;
+  --popover-foreground: #17251e;
+  --primary: #1e5847;
+  --primary-foreground: #ffffff;
+  --secondary: #e8efe7;
+  --secondary-foreground: #17251e;
+  --muted: #e8efe7;
+  --muted-foreground: #526158;
+  /* shadcn memakai --accent untuk hover baris menu/opsi: netral, bukan hijau. */
+  --accent: #e8efe7;
+  --accent-foreground: #17251e;
+  --destructive: #b03427;
+  --border: #d8e3d9;
+  --input: #82968a;
+  --ring: #1e5847;
+  --radius: 0.75rem;
 
-  /* Aksen Shafwah: logo, grafik, status sukses. */
-  --brand: #1e5847;
-  --brand-soft: #e6f0ea;
-  /* Warna status untuk titik/ikon/teks kecil (≥4.5:1 di putih). */
-  --success: #1f7a4d;
-  --warning: #a15c07;
-  --danger: oklch(0.577 0.245 27.325);
-  --info: #2563eb;
-  --birthday: #be185d;
+  --primary-hover: #143f33;
+  --primary-soft: #dcebe2;
+  /* Panel hijau: warna tertua untuk footer, dan teks redup di atas hijau (6:1). */
+  --primary-deep: #143f33;
+  --on-primary: #cfe2d8;
+  /* Mawar halaman pelanggan. Teks di atasnya memakai --rose-ink (7:1). */
+  --rose: #f7d6df;
+  --rose-soft: #fbe9ee;
+  --rose-ink: #7a2444;
+  /* Pink khusus ulang tahun (badge, voucher, modal promo). */
+  --brand-pink: #b03a62;
+  --brand-pink-hover: #93305a;
+  --brand-pink-soft: #fbe9ee;
+  --surface-muted: #e8efe7;
+  /* Tone pendukung untuk ikon KPI, avatar, dan badge: strong ≥4.5:1 di atas soft-nya. */
+  --tone-blue: #1f57b0;
+  --tone-blue-soft: #e6eefb;
+  --tone-amber: #8a4a06;
+  --tone-amber-soft: #fbeed9;
+  --tone-violet: #5f43c4;
+  --tone-violet-soft: #eeebfb;
+  /* Warna status aman untuk teks (≥4.5:1 di putih dan di tint /10-nya). */
+  --success: #22704a;
+  --warning: #8a4a06;
+  --danger: #b03427;
+  --info: #1f57b0;
 
-  /* Grafik: hijau Shafwah, biru, abu (periode lalu), amber, zinc. */
-  --chart-1: #1e7a5a;
-  --chart-2: #3b82f6;
-  --chart-3: #a1a1aa;
-  --chart-4: #d97706;
-  --chart-5: #52525b;
-
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.141 0.005 285.823);
-  --sidebar-primary: oklch(0.21 0.006 285.885);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.967 0.001 286.375);
-  --sidebar-accent-foreground: oklch(0.21 0.006 285.885);
-  --sidebar-border: oklch(0.92 0.004 286.32);
-  --sidebar-ring: oklch(0.705 0.015 286.067);
+  /* Grafik: hijau, biru, abu (periode lalu), amber. Hijau, biru, dan amber lulus validasi
+     dataviz (buta warna, penglihatan normal, kontras 3:1); metode bayar tetap berlabel. */
+  --chart-1: #0f7a56;
+  --chart-2: #3f7fe0;
+  --chart-3: #8f9c93;
+  --chart-4: #c98317;
 }
 
 @layer base {
@@ -141,6 +169,11 @@
   h2,
   h3 {
     @apply font-heading;
+  }
+  /* Logo: Fraunces dengan sumbu optical size. */
+  .font-brand {
+    font-optical-sizing: auto;
+    letter-spacing: -0.01em;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {

@@ -13,13 +13,12 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { pillGroup, pillItem } from "@/components/ui/segmented";
 import { cn } from "@/lib/utils";
 import type { Category } from "@/types/api";
 import { menuGroups, menuMatches, menuNote, type GroupIcon } from "./menu-display";
 import { MenuTile } from "./menu-tile";
 import { PACKAGE_GROUP, type MenuItem } from "./pricing";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Empty } from "@/components/ui/empty";
 
 const ALL = "semua";
 
@@ -160,32 +159,29 @@ export function CatalogPanel({
             </kbd>
           )}
         </div>
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          spacing={2}
+        <div
+          role="group"
           aria-label="Kategori menu"
-          className={cn(
-            "-mx-1 w-auto max-w-[calc(100%+0.5rem)] justify-start overflow-x-auto px-1 py-1 scrollbar-none",
-            term && "opacity-50",
-          )}
-          value={term ? "" : group}
-          onValueChange={(value) => {
-            if (!value) return;
-            setGroup(value);
-            setQuery("");
-          }}
+          className={cn(pillGroup, term && "opacity-50")}
         >
-          {[{ id: ALL, label: "Semua" }, ...groups].map((chip) => (
-            <ToggleGroupItem
-              key={chip.id}
-              value={chip.id}
-              className="data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-            >
-              {chip.label}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+          {[{ id: ALL, label: "Semua" }, ...groups].map((chip) => {
+            const selected = !term && chip.id === group;
+            return (
+              <button
+                key={chip.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => {
+                  setGroup(chip.id);
+                  setQuery("");
+                }}
+                className={pillItem(selected)}
+              >
+                {chip.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="px-4 pb-6 md:px-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
@@ -194,10 +190,7 @@ export function CatalogPanel({
             {sections.map((section) => (
               <section key={section.id} aria-labelledby={`${headingId}-${section.id}`}>
                 <div className="mb-4 flex items-baseline justify-between gap-3 border-b pb-2">
-                  <h2
-                    id={`${headingId}-${section.id}`}
-                    className="text-xl leading-snug font-semibold"
-                  >
+                  <h2 id={`${headingId}-${section.id}`} className="text-xl leading-snug font-bold">
                     {section.label}
                   </h2>
                   <span className="shrink-0 text-sm text-primary tabular">
@@ -229,7 +222,7 @@ export function CatalogPanel({
             ))}
           </div>
         ) : (
-          <Empty className="gap-3 border border-solid bg-card p-8 shadow-xs md:p-8">
+          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-12 shadow-card text-center">
             {term ? (
               <>
                 <p className="text-muted-foreground">Menu “{query.trim()}” tidak ditemukan.</p>
@@ -240,7 +233,7 @@ export function CatalogPanel({
             ) : (
               <p className="text-muted-foreground">Belum ada menu aktif di katalog.</p>
             )}
-          </Empty>
+          </div>
         )}
       </div>
     </section>

@@ -32,7 +32,7 @@ function SlipSheet({
   return (
     <article className={cn("space-y-4 text-sm text-foreground", className)}>
       <header className="space-y-0.5 border-b pb-3 text-center">
-        <p className="text-base font-semibold tracking-wide">SLIP KOMISI STYLIST</p>
+        <p className="text-base font-bold tracking-wide">SLIP KOMISI STYLIST</p>
         <p className="text-xs text-muted-foreground">Salon Muslimah Shafwah · Bojonggede</p>
       </header>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
@@ -63,7 +63,7 @@ function SlipSheet({
           ))}
         </tbody>
         <tfoot className="border-t-2 border-foreground/70">
-          <tr className="text-base font-semibold">
+          <tr className="text-base font-bold">
             <td className="pt-2 pr-3">Total komisi</td>
             <td className="pt-2 text-right tabular">{formatRupiah(stylist.komisi)}</td>
           </tr>

@@ -12,7 +12,6 @@ import { formatPhone } from "@/lib/phone";
 import type { Staff } from "@/types/api";
 import { saveStylist } from "./api";
 import { stylistInput, type StylistErrors } from "./stylist";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export function StylistDialog({
   open,
@@ -161,13 +160,11 @@ export function DeactivateStylistDialog({
     >
       <div className="space-y-4">
         {last && (
-          <Alert>
-            <TriangleAlert aria-hidden />
-            <AlertDescription>
-              Ini stylist aktif terakhir. Kasir tidak bisa mencatat transaksi sampai ada stylist
-              aktif lagi.
-            </AlertDescription>
-          </Alert>
+          <p className="flex items-start gap-2 rounded-md bg-tone-amber-soft px-3 py-2.5 text-sm">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+            Ini stylist aktif terakhir. Kasir tidak bisa mencatat transaksi sampai ada stylist aktif
+            lagi.
+          </p>
         )}
         <div className="flex justify-end gap-2 pt-1">
           <Button type="button" variant="outline" disabled={saving} onClick={onCancel}>

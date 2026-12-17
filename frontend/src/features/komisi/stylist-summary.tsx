@@ -7,16 +7,6 @@ import { cn } from "@/lib/utils";
 import type { PayStatusBadge } from "@/features/gaji/salary";
 import type { CommissionStylist, Id } from "@/types/api";
 import type { CommissionTotals } from "./commission";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableFooter,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Card } from "@/components/ui/card";
 
 function ReviewBadge({ count }: { count: number }) {
   if (!count) return <span className="text-muted-foreground">—</span>;
@@ -51,10 +41,9 @@ export function StylistSummary({
   payStatus?: Map<Id, PayStatusBadge>;
 }) {
   return (
-    <Card
-      role="region"
+    <section
       aria-labelledby="komisi-summary-title"
-      className="py-0 gap-0 flex min-w-0 flex-col shadow-xs"
+      className="flex min-w-0 flex-col rounded-xl border bg-card shadow-card"
     >
       <div className="border-b px-4 py-3.5 md:px-5">
         <h3 id="komisi-summary-title" className="text-base leading-snug font-semibold">
@@ -66,32 +55,32 @@ export function StylistSummary({
       </div>
 
       <div className="hidden md:block">
-        <Table className="w-full text-sm [&_td]:whitespace-normal [&_th]:whitespace-normal">
-          <TableHeader className="border-b text-left text-muted-foreground">
-            <TableRow>
-              <TableHead className="px-4 py-3 font-medium md:pl-5">Stylist</TableHead>
-              <TableHead className="px-4 py-3 text-right font-medium">Item</TableHead>
-              <TableHead className="px-4 py-3 text-right font-medium">Omzet dikerjakan</TableHead>
-              <TableHead className="px-4 py-3 text-right font-medium">Komisi</TableHead>
-              <TableHead className="px-4 py-3 font-medium">Status</TableHead>
-              <TableHead className="px-4 py-3 text-right font-medium md:pr-5">
+        <table className="w-full text-sm">
+          <thead className="border-b bg-muted/60 text-left text-xs text-muted-foreground">
+            <tr>
+              <th className="px-4 py-3 font-medium md:pl-5">Stylist</th>
+              <th className="px-4 py-3 text-right font-medium">Item</th>
+              <th className="px-4 py-3 text-right font-medium">Omzet dikerjakan</th>
+              <th className="px-4 py-3 text-right font-medium">Komisi</th>
+              <th className="px-4 py-3 font-medium">Status</th>
+              <th className="px-4 py-3 text-right font-medium md:pr-5">
                 <span className="sr-only">Aksi</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
             {stylists.map((stylist) => {
               const selected = stylist.id === selectedId;
               return (
-                <TableRow
+                <tr
                   key={stylist.id}
                   className={cn(
                     "group cursor-pointer transition-colors duration-150",
-                    selected ? "bg-muted/60" : "hover:bg-muted/50",
+                    selected ? "bg-primary-soft/50" : "hover:bg-muted/50",
                   )}
                   onClick={() => onSelect(stylist.id)}
                 >
-                  <TableCell className="px-4 py-2.5 md:pl-5">
+                  <td className="px-4 py-2.5 md:pl-5">
                     <button
                       type="button"
                       aria-pressed={selected}
@@ -104,18 +93,16 @@ export function StylistSummary({
                       <UserAvatar name={stylist.nama} size="sm" />
                       {stylist.nama}
                     </button>
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-right tabular">{stylist.item}</TableCell>
-                  <TableCell className="px-4 py-2.5 text-right tabular">
-                    {formatRupiah(stylist.omzet)}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-right font-semibold tabular">
+                  </td>
+                  <td className="px-4 py-2.5 text-right tabular">{stylist.item}</td>
+                  <td className="px-4 py-2.5 text-right tabular">{formatRupiah(stylist.omzet)}</td>
+                  <td className="px-4 py-2.5 text-right font-semibold tabular">
                     {formatRupiah(stylist.komisi)}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
+                  </td>
+                  <td className="px-4 py-2.5">
                     <StatusCell review={stylist.perluReview} pay={payStatus?.get(stylist.id)} />
-                  </TableCell>
-                  <TableCell className="px-4 py-1.5 text-right md:pr-3">
+                  </td>
+                  <td className="px-4 py-1.5 text-right md:pr-3">
                     <Button
                       variant="ghost"
                       size="icon"
@@ -128,27 +115,23 @@ export function StylistSummary({
                     >
                       <Printer />
                     </Button>
-                  </TableCell>
-                </TableRow>
+                  </td>
+                </tr>
               );
             })}
-          </TableBody>
-          <TableFooter className="border-t bg-muted/40 font-semibold">
-            <TableRow>
-              <TableCell className="px-4 py-3 md:pl-5">Total {stylists.length} stylist</TableCell>
-              <TableCell className="px-4 py-3 text-right tabular">{totals.item}</TableCell>
-              <TableCell className="px-4 py-3 text-right tabular">
-                {formatRupiah(totals.omzet)}
-              </TableCell>
-              <TableCell className="px-4 py-3 text-right tabular">
-                {formatRupiah(totals.komisi)}
-              </TableCell>
-              <TableCell className="px-4 py-3" colSpan={2}>
+          </tbody>
+          <tfoot className="border-t bg-muted/40 font-semibold">
+            <tr>
+              <td className="px-4 py-3 md:pl-5">Total {stylists.length} stylist</td>
+              <td className="px-4 py-3 text-right tabular">{totals.item}</td>
+              <td className="px-4 py-3 text-right tabular">{formatRupiah(totals.omzet)}</td>
+              <td className="px-4 py-3 text-right tabular">{formatRupiah(totals.komisi)}</td>
+              <td className="px-4 py-3" colSpan={2}>
                 <ReviewBadge count={totals.perluReview} />
-              </TableCell>
-            </TableRow>
-          </TableFooter>
-        </Table>
+              </td>
+            </tr>
+          </tfoot>
+        </table>
       </div>
 
       <ul className="divide-y md:hidden">
@@ -162,7 +145,7 @@ export function StylistSummary({
                 onClick={() => onSelect(stylist.id)}
                 className={cn(
                   "flex w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-muted",
-                  selected && "bg-muted/60",
+                  selected && "bg-primary-soft/50",
                 )}
               >
                 <UserAvatar name={stylist.nama} />
@@ -193,6 +176,6 @@ export function StylistSummary({
           <span className="tabular">{formatRupiah(totals.komisi)}</span>
         </li>
       </ul>
-    </Card>
+    </section>
   );
 }

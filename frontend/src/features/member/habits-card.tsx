@@ -4,7 +4,6 @@ import { IconBadge, type Tone } from "@/components/stat-card";
 import { useRequest } from "@/hooks/use-request";
 import { listCategories } from "./api";
 import { memberHabits, type Visit } from "./history";
-import { Card } from "@/components/ui/card";
 
 const percent = new Intl.NumberFormat("id-ID", { style: "percent", maximumFractionDigits: 0 });
 const days = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 });
@@ -50,7 +49,7 @@ export function HabitsCard({ visits }: { visits: Visit[] }) {
   const habits = useMemo(() => memberHabits(visits, categories), [visits, categories]);
 
   return (
-    <Card className="py-0 gap-0 shadow-xs">
+    <section className="rounded-xl border bg-card shadow-card">
       <h3 className="border-b px-5 py-3.5 text-base font-semibold">Kebiasaan Kunjungan</h3>
       <div className="space-y-4 p-5">
         {habits.visitDays === 0 ? (
@@ -104,6 +103,6 @@ export function HabitsCard({ visits }: { visits: Visit[] }) {
           </p>
         )}
       </div>
-    </Card>
+    </section>
   );
 }

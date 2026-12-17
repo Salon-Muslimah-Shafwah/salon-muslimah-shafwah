@@ -5,7 +5,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cn } from "@/lib/utils";
 import type { AppointmentClosure, AppointmentDay } from "@/types/api";
 import { timeLabel } from "./appointment";
-import { Card } from "@/components/ui/card";
 
 type Hour = AppointmentDay["hours"][number];
 
@@ -27,7 +26,10 @@ export function HourStrip({
   onReopen: (closure: AppointmentClosure) => void;
 }) {
   return (
-    <Card role="region" aria-labelledby="hour-strip-title" className="gap-0 p-4 shadow-xs">
+    <section
+      aria-labelledby="hour-strip-title"
+      className="rounded-xl border bg-card p-4 shadow-card"
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <h3 id="hour-strip-title" className="font-semibold">
           Isi per jam
@@ -75,7 +77,7 @@ export function HourStrip({
           </li>
         ))}
       </ul>
-    </Card>
+    </section>
   );
 }
 

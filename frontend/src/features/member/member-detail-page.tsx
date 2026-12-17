@@ -44,7 +44,6 @@ import { SegmentBadge } from "./segment-badge";
 import { BirthdayBadge, lastVisitLabel } from "./member-list-page";
 import { SegmentNote } from "./segment-note";
 import { useMemberSegment } from "./use-segments";
-import { Card } from "@/components/ui/card";
 
 export function MemberDetailPage() {
   const { id = "" } = useParams();
@@ -117,12 +116,12 @@ function MemberDetail({
           <span className="truncate text-foreground">{customer.name}</span>
         </nav>
 
-        <Card className="py-0 gap-0 shadow-xs">
+        <section className="rounded-2xl border bg-card shadow-card">
           <div className="flex flex-col gap-4 p-4 md:flex-row md:items-center md:p-6">
             <UserAvatar name={customer.name} size="lg" className="hidden sm:inline-flex" />
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <h2 className="text-2xl font-semibold tracking-tight">{customer.name}</h2>
+                <h2 className="text-2xl font-bold tracking-tight">{customer.name}</h2>
                 {isMember(customer) ? (
                   <MembershipBadge customer={customer} today={today} />
                 ) : (
@@ -196,7 +195,7 @@ function MemberDetail({
               },
             ]}
           />
-        </Card>
+        </section>
 
         {!history.complete && (
           <p className="text-xs text-muted-foreground">
@@ -209,7 +208,10 @@ function MemberDetail({
         )}
 
         <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
-          <Card role="region" aria-labelledby="history-title" className="py-0 gap-0 shadow-xs">
+          <section
+            aria-labelledby="history-title"
+            className="rounded-xl border bg-card shadow-card"
+          >
             <h3
               id="history-title"
               className="border-b px-5 py-4 text-lg leading-tight font-semibold"
@@ -265,7 +267,7 @@ function MemberDetail({
                 Belum ada riwayat kunjungan.
               </p>
             )}
-          </Card>
+          </section>
 
           <div className="space-y-5 self-start">
             <MembershipCard customer={customer} onChanged={onChanged} />
@@ -311,10 +313,10 @@ function MemberDetail({
 /** Satu bagian di panel samping (Menu Favorit, Stylist Langganan, Voucher). */
 function SideCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Card className="py-0 gap-0 shadow-xs">
+    <section className="rounded-xl border bg-card shadow-card">
       <h3 className="border-b px-5 py-3.5 text-base font-semibold">{title}</h3>
       <div className="p-5">{children}</div>
-    </Card>
+    </section>
   );
 }
 
@@ -364,7 +366,10 @@ function VoucherRow({ voucher }: { voucher: MemberVoucher }) {
   return (
     <li className={cn("flex items-start gap-3 text-sm", !active && "opacity-70")}>
       <Ticket
-        className={cn("mt-0.5 size-4 shrink-0", active ? "text-birthday" : "text-muted-foreground")}
+        className={cn(
+          "mt-0.5 size-4 shrink-0",
+          active ? "text-brand-pink" : "text-muted-foreground",
+        )}
         aria-hidden
       />
       <span className="min-w-0 flex-1">
@@ -394,7 +399,7 @@ function DetailSkeleton() {
       className="mx-auto max-w-6xl space-y-5 px-4 py-5 md:px-6"
     >
       <Skeleton className="h-4 w-40" />
-      <Skeleton className="h-56 w-full rounded-xl" />
+      <Skeleton className="h-56 w-full rounded-2xl" />
       <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
         <Skeleton className="h-80 rounded-xl" />
         <Skeleton className="h-80 rounded-xl" />

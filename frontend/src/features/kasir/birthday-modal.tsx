@@ -26,7 +26,6 @@ import {
   voucherValueLabel,
   type AppliedVoucher,
 } from "./voucher";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 
 /** Selisih hari dari ulang tahun yang baru lewat (0..-29), atau null di luar masa voucher. */
 function recentBirthday(customer: Customer, status: BirthdayVoucherStatus, today: string) {
@@ -131,8 +130,8 @@ function BirthdayContent({
 
   const header = (
     <header className="flex flex-col items-center gap-2 pt-2 text-center">
-      <Cake className="size-7 text-birthday" aria-hidden />
-      <h2 className="text-2xl font-semibold">
+      <Cake className="size-7 text-brand-pink" aria-hidden />
+      <h2 className="font-heading text-2xl font-semibold">
         {offset !== null
           ? `Selamat ulang tahun, ${customer.name}`
           : `Voucher untuk ${customer.name}`}
@@ -171,7 +170,7 @@ function BirthdayContent({
           <p className="text-center text-sm">
             Total sebelum diskon {formatRupiah(subtotal)} →{" "}
             <strong className="tabular">{formatRupiah(subtotal - estimate.discount)}</strong>{" "}
-            <span className="text-birthday">(hemat {formatRupiah(estimate.discount)})</span>
+            <span className="text-brand-pink">(hemat {formatRupiah(estimate.discount)})</span>
             {excluded.length > 0 && (
               <span className="mt-1 block text-muted-foreground">
                 {excluded.join(", ")} tidak ikut diskon.
@@ -179,14 +178,12 @@ function BirthdayContent({
             )}
           </p>
         ) : (
-          <Alert>
-            <CircleAlert aria-hidden />
-            <AlertDescription>
-              {lines.length
-                ? `${!estimate.ok ? estimate.reason : ""} Voucher tetap bisa dipasang dan berlaku setelah syarat terpenuhi.`
-                : "Diskon dihitung setelah menu ditambahkan ke pesanan."}
-            </AlertDescription>
-          </Alert>
+          <p className="flex items-start gap-2 rounded-md bg-warning/10 px-3 py-2 text-sm">
+            <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+            {lines.length
+              ? `${!estimate.ok ? estimate.reason : ""} Voucher tetap bisa dipasang dan berlaku setelah syarat terpenuhi.`
+              : "Diskon dihitung setelah menu ditambahkan ke pesanan."}
+          </p>
         )}
         <p className="text-center text-xs text-muted-foreground">
           Komisi stylist tetap dihitung dari harga normal.
@@ -302,7 +299,9 @@ function VoucherCard({
     <div
       className={cn(
         "rounded-lg border border-dashed px-6 py-4 text-center",
-        muted ? "border-input bg-muted text-muted-foreground" : "border-birthday/40 border bg-card",
+        muted
+          ? "border-input bg-muted text-muted-foreground"
+          : "border-brand-pink/50 bg-brand-pink-soft",
       )}
     >
       <p className="flex items-center justify-center gap-1.5 text-sm font-medium">
@@ -311,8 +310,8 @@ function VoucherCard({
       </p>
       <p
         className={cn(
-          "my-1 text-4xl font-semibold tracking-tight tabular",
-          !muted && "text-birthday",
+          "my-1 font-heading text-4xl font-bold tracking-tight tabular",
+          !muted && "text-brand-pink",
         )}
       >
         {value}

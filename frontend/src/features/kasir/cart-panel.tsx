@@ -20,7 +20,6 @@ import { PriceOptions } from "./price-options";
 import { priceError, priceLabel, priceTag } from "./pricing";
 import { SourceChips } from "./source-chips";
 import { StaffSelect } from "./staff-select";
-import { Card } from "@/components/ui/card";
 
 interface CartPanelProps {
   cart: CartState;
@@ -42,7 +41,7 @@ export function CartPanel({ cart, dispatch, staff, showErrors, onPay, variant }:
       aria-label="Pesanan"
       className={cn(
         "flex h-full min-h-0 w-full flex-col overflow-hidden bg-card",
-        variant === "panel" && "rounded-xl border shadow-xs",
+        variant === "panel" && "rounded-2xl border shadow-card",
       )}
     >
       <header
@@ -51,7 +50,7 @@ export function CartPanel({ cart, dispatch, staff, showErrors, onPay, variant }:
           variant === "sheet" && "pr-14",
         )}
       >
-        <h2 className="text-xl leading-none font-semibold">Pesanan</h2>
+        <h2 className="text-xl leading-none font-bold">Pesanan</h2>
         <Badge variant={count ? "default" : "secondary"} className="tabular">
           {count} item
         </Badge>
@@ -106,7 +105,7 @@ export function CartPanel({ cart, dispatch, staff, showErrors, onPay, variant }:
               <span>Subtotal</span>
               <span className="tabular">{formatRupiah(subtotal)}</span>
             </p>
-            <Card className="flex flex-row items-center gap-2 rounded-lg px-3 py-2 text-birthday shadow-none">
+            <div className="flex items-center gap-2 rounded-lg bg-brand-pink-soft px-3 py-2 text-brand-pink-hover">
               <Ticket className="size-4 shrink-0" aria-hidden />
               <span className="min-w-0 flex-1 truncate font-medium">{cart.voucher.name}</span>
               <span className="font-semibold tabular">
@@ -115,13 +114,13 @@ export function CartPanel({ cart, dispatch, staff, showErrors, onPay, variant }:
               <Button
                 variant="ghost"
                 size="icon-xs"
-                className="text-birthday hover:bg-card"
+                className="text-brand-pink-hover hover:bg-card"
                 onClick={() => dispatch({ type: "removeVoucher" })}
                 aria-label="Lepas voucher"
               >
                 <X />
               </Button>
-            </Card>
+            </div>
             {voucherEstimate && !voucherEstimate.ok && (
               <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
                 <CircleAlert className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
@@ -139,12 +138,12 @@ export function CartPanel({ cart, dispatch, staff, showErrors, onPay, variant }:
           <div className="flex items-end justify-between gap-3">
             <div>
               <p className="text-sm font-medium">Total</p>
-              <p className={cn("text-xs tabular", count > 0 && "text-primary-foreground/70")}>
+              <p className={cn("text-xs tabular", count > 0 && "text-on-primary")}>
                 {cart.voucher ? "Estimasi, dihitung ulang server" : `${count} item`}
               </p>
             </div>
             <p
-              className="text-[2rem] leading-none font-semibold whitespace-nowrap tabular"
+              className="font-heading text-[2rem] leading-none font-bold whitespace-nowrap tabular"
               aria-live="polite"
             >
               {formatRupiah(total)}
@@ -152,7 +151,7 @@ export function CartPanel({ cart, dispatch, staff, showErrors, onPay, variant }:
           </div>
           <Button
             size="pos"
-            className="w-full bg-background text-foreground hover:bg-accent disabled:bg-card/60"
+            className="w-full bg-card text-primary hover:bg-primary-soft disabled:bg-card/60"
             disabled={!count}
             onClick={onPay}
           >
@@ -211,7 +210,7 @@ function CartLineRow({
           <p className="text-[15px] leading-snug font-semibold">{item.title}</p>
           {tag && <p className="text-xs text-muted-foreground">{tag}</p>}
         </div>
-        <p className="text-base leading-snug font-semibold tabular">
+        <p className="font-heading text-base leading-snug font-bold tabular">
           {line.price === null ? "—" : formatRupiah(line.price)}
         </p>
         <Button

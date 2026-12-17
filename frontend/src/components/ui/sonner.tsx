@@ -1,13 +1,12 @@
+import { Toaster as Sonner, type ToasterProps } from "sonner";
 import {
   CircleCheckIcon,
   InfoIcon,
-  Loader2Icon,
-  OctagonXIcon,
   TriangleAlertIcon,
+  OctagonXIcon,
+  Loader2Icon,
 } from "lucide-react";
-import { Toaster as Sonner, type ToasterProps } from "sonner";
 
-/** Aplikasi hanya punya mode terang, jadi tema sonner dikunci "light" (tanpa next-themes). */
 const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
@@ -26,8 +25,16 @@ const Toaster = ({ ...props }: ToasterProps) => {
           "--normal-text": "var(--popover-foreground)",
           "--normal-border": "var(--border)",
           "--border-radius": "var(--radius)",
+          fontFamily: "inherit",
         } as React.CSSProperties
       }
+      toastOptions={{
+        classNames: {
+          toast: "cn-toast",
+          success: "border-primary! bg-primary! text-primary-foreground!",
+          error: "border-danger! bg-danger! text-primary-foreground!",
+        },
+      }}
       {...props}
     />
   );

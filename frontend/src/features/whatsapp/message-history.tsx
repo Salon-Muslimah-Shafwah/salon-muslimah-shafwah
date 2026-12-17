@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { IconBadge } from "@/components/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRequest } from "@/hooks/use-request";
 import { errorMessage } from "@/lib/errors";
@@ -11,8 +12,6 @@ import { maskPhone } from "@/lib/format";
 import type { Id, WhatsappHistoryItem } from "@/types/api";
 import { HISTORY_LIMIT, loadHistory, retryMessage, type HistoryFilter } from "./api";
 import { KIND_LABEL, MESSAGE_BADGE, MESSAGE_LABEL, messageTime } from "./whatsapp";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card } from "@/components/ui/card";
 
 const FILTERS: { value: HistoryFilter; label: string }[] = [
   { value: "ALL", label: "Semua" },
@@ -54,34 +53,30 @@ export function MessageHistory({ version, onChanged }: { version: string; onChan
   }
 
   return (
-    <Card
-      role="region"
+    <section
       aria-labelledby="wa-history"
-      className="py-0 gap-0 min-w-0 overflow-hidden shadow-xs"
+      className="min-w-0 overflow-hidden rounded-xl border bg-card shadow-card"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 md:px-5">
         <h2 id="wa-history" className="font-semibold">
           Riwayat pesan
         </h2>
-        <Tabs
-          value={filter}
-          onValueChange={(value) => {
-            setFilter(value as HistoryFilter);
-            setPage(1);
-          }}
-          className="min-w-0"
-        >
-          <TabsList
-            aria-label="Saring riwayat"
-            className="max-w-full justify-start overflow-x-auto scrollbar-none"
-          >
-            {FILTERS.map(({ value, label }) => (
-              <TabsTrigger key={value} value={value} className="flex-none">
-                {label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+        <div className={segmentedGroup} role="group" aria-label="Saring riwayat">
+          {FILTERS.map(({ value, label }) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={filter === value}
+              className={segmentedItem(filter === value)}
+              onClick={() => {
+                setFilter(value);
+                setPage(1);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {history.state.status === "loading" && (
@@ -181,6 +176,6 @@ export function MessageHistory({ version, onChanged }: { version: string; onChan
           </div>
         </div>
       )}
-    </Card>
+    </section>
   );
 }

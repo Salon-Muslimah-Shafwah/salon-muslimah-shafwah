@@ -8,8 +8,6 @@ import { saleCommissions } from "./commission";
 import { paymentLabel } from "./payment";
 import { buildReceiptLines, receiptNumber, saleDateParts } from "./receipt";
 import { PrintReceipt, printReceipt, ReceiptPaper } from "./receipt-preview";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
 
 export function PaymentSuccess({
   sale,
@@ -49,16 +47,16 @@ export function PaymentSuccess({
             <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-y py-4 sm:flex sm:flex-wrap sm:divide-x">
               <div className="sm:pr-6">
                 <dt className="text-xs text-muted-foreground">Total dibayar</dt>
-                <dd className="text-2xl font-semibold tracking-tight tabular">
+                <dd className="font-heading text-2xl font-bold tracking-tight tabular">
                   {formatRupiah(sale.actualPrice)}
                 </dd>
               </div>
               {sale.voucherDiscountAmount > 0 && (
                 <div className="sm:px-6">
-                  <dt className="text-xs text-birthday">
+                  <dt className="text-xs text-brand-pink">
                     {sale.usedVouchers[0]?.snapshotName ?? "Voucher"}
                   </dt>
-                  <dd className="text-2xl font-semibold tracking-tight text-birthday tabular">
+                  <dd className="font-heading text-2xl font-bold tracking-tight text-brand-pink tabular">
                     − {formatRupiah(sale.voucherDiscountAmount)}
                   </dd>
                 </div>
@@ -66,14 +64,17 @@ export function PaymentSuccess({
               {change !== null && (
                 <div className="sm:px-6">
                   <dt className="text-xs text-muted-foreground">Kembalian</dt>
-                  <dd className="text-2xl font-semibold tracking-tight tabular">
+                  <dd className="font-heading text-2xl font-bold tracking-tight tabular">
                     {formatRupiah(change)}
                   </dd>
                 </div>
               )}
             </dl>
 
-            <Card role="region" aria-labelledby="commission-title" className="py-0 gap-0 shadow-xs">
+            <section
+              aria-labelledby="commission-title"
+              className="rounded-xl border bg-card shadow-card"
+            >
               <header className="border-b px-4 py-3">
                 <h3 id="commission-title" className="text-sm font-semibold">
                   Komisi stylist
@@ -91,7 +92,9 @@ export function PaymentSuccess({
                       {line.title}
                     </span>
                     {line.needsReview ? (
-                      <Badge variant="warning">Perlu review</Badge>
+                      <span className="rounded-md bg-tone-amber-soft px-1.5 py-0.5 text-xs font-medium text-warning">
+                        Perlu review
+                      </span>
                     ) : (
                       <span className="text-xs text-muted-foreground tabular">
                         {line.percent.toLocaleString("id-ID", { maximumFractionDigits: 2 })}%
@@ -103,7 +106,7 @@ export function PaymentSuccess({
                   </li>
                 ))}
               </ul>
-            </Card>
+            </section>
 
             {member && (
               <p className="text-sm text-muted-foreground">

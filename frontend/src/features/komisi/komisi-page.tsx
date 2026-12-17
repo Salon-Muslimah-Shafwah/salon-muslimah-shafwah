@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { FactCard, MetricPanel } from "@/components/metric-panel";
 import { Button } from "@/components/ui/button";
+import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PeriodPicker } from "@/features/dashboard/period-picker";
 import {
@@ -28,14 +29,6 @@ import { commissionTotals, firstReviewStylist, shareOf, stylistCategories } from
 import { StylistBreakdown } from "./stylist-breakdown";
 import { StylistItems } from "./stylist-items";
 import { StylistSummary } from "./stylist-summary";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-} from "@/components/ui/empty";
 
 /** Selama demo memakai dataset SCRUM-18, label data sintetis wajib tampil (aturan SCRUM-21). */
 const SYNTHETIC_NOTICE = "Data contoh (sintetis) untuk prototipe";
@@ -44,8 +37,8 @@ function LoadingState() {
   return (
     <div className="space-y-4" aria-label="Memuat rekap komisi">
       <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <Skeleton className="h-40 rounded-xl" />
-        <Skeleton className="h-40 rounded-xl" />
+        <Skeleton className="h-40 rounded-2xl" />
+        <Skeleton className="h-40 rounded-2xl" />
       </div>
       <Skeleton className="h-80 rounded-xl" />
     </div>
@@ -115,7 +108,7 @@ export function KomisiPage() {
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <div className="min-w-0 flex-1 basis-72">
             <p className="text-sm text-muted-foreground">Rekap komisi stylist</p>
-            <h2 className="mt-1 text-2xl font-semibold tracking-tight tabular md:text-[1.75rem]">
+            <h2 className="mt-1 text-2xl font-bold tracking-tight tabular md:text-[1.75rem]">
               {rangeLabel(range)}
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -151,23 +144,17 @@ export function KomisiPage() {
         {recap.state.status === "loading" && <LoadingState />}
 
         {recap.state.status === "error" && (
-          <Empty className="border border-solid bg-card shadow-xs">
-            <EmptyHeader>
-              <EmptyMedia variant="icon" className="text-destructive">
-                <CircleAlert />
-              </EmptyMedia>
-              <EmptyDescription>Rekap komisi gagal dimuat. {recap.state.message}</EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>
-              <Button variant="outline" onClick={recap.retry}>
-                Coba lagi
-              </Button>
-            </EmptyContent>
-          </Empty>
+          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-card">
+            <CircleAlert className="size-6 text-danger" aria-hidden />
+            <p className="text-sm">Rekap komisi gagal dimuat. {recap.state.message}</p>
+            <Button variant="outline" onClick={recap.retry}>
+              Coba lagi
+            </Button>
+          </div>
         )}
 
         {data && empty && (
-          <Empty className="gap-3 border border-solid bg-card p-8 shadow-xs md:p-8">
+          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-card">
             <p className="font-medium">Belum ada pekerjaan stylist pada {rangeLabel(range)}.</p>
             {data.lastTransactionDate ? (
               <Button
@@ -181,7 +168,7 @@ export function KomisiPage() {
                 Komisi muncul setelah ada transaksi di halaman Kasir.
               </p>
             )}
-          </Empty>
+          </div>
         )}
 
         {data && !empty && (
@@ -281,26 +268,19 @@ function Recap({
         />
       </section>
 
-      <Tabs
-        value={selected?.id ?? "semua"}
-        onValueChange={(value) => onSelect(value === "semua" ? null : value)}
-        className="min-w-0"
-      >
-        <TabsList
-          aria-label="Pilih stylist"
-          className="max-w-full justify-start overflow-x-auto scrollbar-none"
-        >
-          {[{ id: null, nama: "Semua" }, ...data.stylists].map((stylist) => (
-            <TabsTrigger
-              key={stylist.id ?? "semua"}
-              value={stylist.id ?? "semua"}
-              className="min-w-11 flex-none"
-            >
-              {stylist.nama}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+      <div className={segmentedGroup} role="group" aria-label="Pilih stylist">
+        {[{ id: null, nama: "Semua" }, ...data.stylists].map((stylist) => (
+          <button
+            key={stylist.id ?? "semua"}
+            type="button"
+            aria-pressed={stylist.id === (selected?.id ?? null)}
+            className={segmentedItem(stylist.id === (selected?.id ?? null), "min-w-11")}
+            onClick={() => onSelect(stylist.id)}
+          >
+            {stylist.nama}
+          </button>
+        ))}
+      </div>
 
       <StylistSummary
         stylists={data.stylists}

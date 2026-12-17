@@ -3,6 +3,7 @@ import { CircleAlert, LoaderCircle, Pencil, Settings2 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Sheet,
@@ -20,10 +21,6 @@ import { cn } from "@/lib/utils";
 import type { Id, PayrollPreviewRow, PayrollSetting } from "@/types/api";
 import { savePayrollSetting } from "./api";
 import { monthLabel, shiftMonth } from "./salary";
-import { MonthPicker } from "@/components/month-picker";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Card } from "@/components/ui/card";
 
 function settingSummary(setting: PayrollSetting) {
   const parts = [
@@ -49,10 +46,9 @@ export function SalarySettings({
   onEdit: (id: Id) => void;
 }) {
   return (
-    <Card
-      role="region"
+    <section
       aria-labelledby="gaji-setting-title"
-      className="py-0 gap-0 flex min-w-0 flex-col shadow-xs"
+      className="flex min-w-0 flex-col rounded-xl border bg-card shadow-card"
     >
       <div className="border-b px-4 py-3.5 md:px-5">
         <h3 id="gaji-setting-title" className="text-base leading-snug font-semibold">
@@ -94,7 +90,7 @@ export function SalarySettings({
           </li>
         ))}
       </ul>
-    </Card>
+    </section>
   );
 }
 
@@ -245,11 +241,12 @@ function SettingForm({
         <fieldset className="space-y-4 border-t pt-5">
           <legend className="sr-only">Bonus</legend>
           <p className="text-sm font-semibold">Bonus</p>
-          <label className="flex cursor-pointer items-start gap-3 rounded-md border bg-card px-4 py-3 transition-colors has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent">
-            <Checkbox
-              className="mt-0.5"
+          <label className="flex cursor-pointer items-start gap-3 rounded-md border bg-card px-4 py-3">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-5 shrink-0 accent-primary"
               checked={friday}
-              onCheckedChange={(checked) => setFriday(checked === true)}
+              onChange={(event) => setFriday(event.target.checked)}
             />
             <span className="text-sm">
               <span className="block font-medium">Bonus Jumat</span>
@@ -294,11 +291,11 @@ function SettingForm({
           {(quarterly ?? 0) > 0 && (
             <div className="space-y-1.5">
               <Label htmlFor="set-quarter-start">Bulan pertama kuartal</Label>
-              <MonthPicker
+              <Input
                 id="set-quarter-start"
-                className="w-full"
+                type="month"
                 value={quarterStart}
-                onChange={setQuarterStart}
+                onChange={(event) => setQuarterStart(event.target.value)}
                 aria-invalid={!!errors.quarterlyRewardStartMonth || undefined}
                 aria-describedby="set-quarter-start-help"
               />
@@ -319,10 +316,13 @@ function SettingForm({
         </fieldset>
 
         {failure && (
-          <Alert variant="destructive" role="alert">
-            <CircleAlert aria-hidden />
-            <AlertDescription>{failure}</AlertDescription>
-          </Alert>
+          <p
+            role="alert"
+            className="flex items-start gap-2 rounded-md bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+          >
+            <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+            {failure}
+          </p>
         )}
       </div>
 

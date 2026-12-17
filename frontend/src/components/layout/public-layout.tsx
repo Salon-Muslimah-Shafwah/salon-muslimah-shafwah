@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { MessageCircle } from "lucide-react";
-import { Wordmark } from "@/components/brand";
+import { LeafShape, Wordmark } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 
 /** Lebar isi semua halaman pelanggan. */
@@ -16,8 +16,8 @@ const SECTIONS = [
 /** Bar atas halaman pelanggan. `action` mengganti tombol Reservasi (mis. di halaman formulir). */
 export function PublicHeader({ onAsk, action }: { onAsk?: () => void; action?: ReactNode }) {
   return (
-    <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-      <div className={`${publicWidth} flex h-16 items-center justify-between gap-4`}>
+    <header className="sticky top-0 z-30 bg-background">
+      <div className={`${publicWidth} flex h-[4.5rem] items-center justify-between gap-4`}>
         <Link to="/" aria-label="Beranda Salon Muslimah Shafwah" className="rounded-lg">
           <Wordmark />
         </Link>
@@ -26,7 +26,7 @@ export function PublicHeader({ onAsk, action }: { onAsk?: () => void; action?: R
             <Link
               key={section.to}
               to={section.to}
-              className="rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+              className="rounded-full px-4 py-2 text-[15px] font-medium transition-colors hover:bg-muted"
             >
               {section.label}
             </Link>
@@ -34,13 +34,13 @@ export function PublicHeader({ onAsk, action }: { onAsk?: () => void; action?: R
         </nav>
         <div className="flex items-center gap-2">
           {onAsk && (
-            <Button variant="ghost" className="px-3" onClick={onAsk}>
+            <Button variant="ghost" className="px-3 text-base" onClick={onAsk}>
               <MessageCircle className="size-5 sm:size-4" />
               <span className="max-sm:sr-only">Tanya</span>
             </Button>
           )}
           {action ?? (
-            <Button asChild>
+            <Button className="h-11 px-5 text-base md:h-11" asChild>
               <Link to="/janji-temu">Reservasi</Link>
             </Button>
           )}
@@ -52,21 +52,22 @@ export function PublicHeader({ onAsk, action }: { onAsk?: () => void; action?: R
 
 export function PublicFooter() {
   return (
-    <footer className="border-t">
-      <div className={`${publicWidth} py-10 md:py-12`}>
-        <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
+    <footer className="relative overflow-hidden bg-primary-deep text-primary-foreground">
+      <LeafShape className="-right-16 -bottom-28 size-80 rotate-12 text-primary/70" />
+      <div className={`${publicWidth} relative py-12 md:py-16`}>
+        <div className="flex flex-col gap-10 md:flex-row md:items-start md:justify-between">
           <div className="max-w-sm">
-            <Wordmark />
-            <p className="mt-4 text-sm text-muted-foreground">
+            <Wordmark inverse size="lg" />
+            <p className="mt-5 text-on-primary">
               Salon khusus wanita di Bojonggede, Bogor. Melayani sejak 2009.
             </p>
           </div>
-          <ul className="grid gap-1 text-sm md:pr-24">
+          <ul className="grid gap-1 text-base md:pr-40">
             {[...SECTIONS, { to: "/janji-temu", label: "Buat janji temu" }].map((item) => (
               <li key={item.to}>
                 <Link
                   to={item.to}
-                  className="inline-flex min-h-11 items-center text-muted-foreground transition-colors hover:text-foreground md:min-h-8"
+                  className="inline-flex min-h-11 items-center underline-offset-4 hover:underline md:min-h-9"
                 >
                   {item.label}
                 </Link>
@@ -74,7 +75,7 @@ export function PublicFooter() {
             ))}
           </ul>
         </div>
-        <p className="mt-10 text-sm text-muted-foreground">
+        <p className="mt-10 text-sm text-on-primary">
           © 2026 Salon Muslimah Shafwah · Prototipe Capstone Asah
         </p>
       </div>

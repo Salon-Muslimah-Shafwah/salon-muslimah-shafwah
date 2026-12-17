@@ -4,8 +4,10 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { MoneyInput } from "@/features/kasir/money-input";
 import { errorMessage } from "@/lib/errors";
+import { cn } from "@/lib/utils";
 import type { Category, Id, Treatment } from "@/types/api";
 import { saveService } from "./api";
 import {
@@ -20,8 +22,6 @@ import {
 } from "./catalog";
 import { CategorySelect } from "./category-select";
 import { CheckboxCard, FieldError, FormFailure, FormFooter, FormSheet } from "./form-parts";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 
 const MAX_OPTIONS = 50;
 
@@ -144,24 +144,21 @@ function ServiceForm({
 
         <fieldset className="space-y-2">
           <legend className="mb-2 text-sm font-medium">Jenis harga</legend>
-          <ToggleGroup
-            type="single"
-            variant="outline"
-            aria-label="Jenis harga"
-            className="w-full"
-            value={draft.priceType}
-            onValueChange={(value) => {
-              const type = PRICE_TYPES.find((item) => item.value === value);
-              if (type)
-                update({ priceType: type.value, prices: resizePrices(draft.prices, type.value) });
-            }}
-          >
+          <div className={segmentedGroup} role="group" aria-label="Jenis harga">
             {PRICE_TYPES.map((type) => (
-              <ToggleGroupItem key={type.value} value={type.value} className="flex-1">
+              <button
+                key={type.value}
+                type="button"
+                aria-pressed={draft.priceType === type.value}
+                className={segmentedItem(draft.priceType === type.value, "flex-1")}
+                onClick={() =>
+                  update({ priceType: type.value, prices: resizePrices(draft.prices, type.value) })
+                }
+              >
                 {type.label}
-              </ToggleGroupItem>
+              </button>
             ))}
-          </ToggleGroup>
+          </div>
           <p className="text-sm text-muted-foreground">{priceHint}</p>
         </fieldset>
 
@@ -253,37 +250,38 @@ function ServiceForm({
                 %
               </span>
             </div>
-            <ToggleGroup
-              type="single"
-              variant="outline"
-              spacing={1.5}
-              aria-label="Tarif cepat"
-              value={commission === null ? "" : String(commission)}
-              onValueChange={(next) => next && update({ commission: next })}
-            >
-              {COMMISSION_PRESETS.map((value) => (
-                <ToggleGroupItem
-                  key={value}
-                  value={String(value)}
-                  className="min-w-12 tabular data-[state=on]:border-primary"
-                >
-                  {value}%
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
+            <div className="flex gap-1.5" role="group" aria-label="Tarif cepat">
+              {COMMISSION_PRESETS.map((value) => {
+                const selected = commission === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => update({ commission: String(value) })}
+                    className={cn(
+                      "h-11 min-w-12 rounded-md border px-3 text-sm font-medium tabular transition-colors duration-150 md:h-10",
+                      selected
+                        ? "border-primary bg-primary-soft text-primary"
+                        : "bg-card hover:border-foreground/30",
+                    )}
+                  >
+                    {value}%
+                  </button>
+                );
+              })}
+            </div>
           </div>
           <FieldError id="menu-commission-error" message={errors.commission} />
           <p id="menu-commission-help" className="text-sm text-muted-foreground">
             Dihitung dari harga normal sebelum diskon.
           </p>
           {commissionChanged && (
-            <Alert className="[&>svg]:text-info">
-              <Info aria-hidden />
-              <AlertDescription>
-                Tarif baru berlaku untuk transaksi berikutnya. Rekap komisi transaksi lama tetap
-                memakai tarif saat transaksi.
-              </AlertDescription>
-            </Alert>
+            <p className="flex items-start gap-2 rounded-md bg-tone-blue-soft px-3 py-2.5 text-sm text-info">
+              <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+              Tarif baru berlaku untuk transaksi berikutnya. Rekap komisi transaksi lama tetap
+              memakai tarif saat transaksi.
+            </p>
           )}
         </div>
 
