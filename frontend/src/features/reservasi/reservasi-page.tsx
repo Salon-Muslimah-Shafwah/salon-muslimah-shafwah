@@ -307,7 +307,7 @@ export function ReservasiPage() {
         {overview && !canSend(overview) && (
           <p
             role="status"
-            className="flex items-start gap-2 rounded-xl border border-warning/30 bg-tone-amber-soft px-4 py-3 text-sm text-warning"
+            className="flex items-start gap-2 rounded-xl border bg-card px-4 py-3 text-sm text-warning"
           >
             <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span>
@@ -467,7 +467,7 @@ function PendingBanner({
   return (
     <div
       role="status"
-      className="flex flex-wrap items-center gap-3 rounded-xl border border-warning/30 bg-tone-amber-soft px-4 py-3"
+      className="flex flex-wrap items-center gap-3 rounded-xl border bg-card px-4 py-3"
     >
       <IconBadge icon={BellRing} tone="amber" className="size-9" />
       <p className="min-w-0 flex-1 text-sm">
@@ -585,10 +585,7 @@ function StaffLoad({ data }: { data: AppointmentDay }) {
   // Satu ruas = satu reservasi; minimal empat ruas supaya satu janji tidak tampak penuh.
   const cells = Math.max(4, ...data.perStaff.map((row) => row.count));
   return (
-    <section
-      aria-labelledby="staff-load-title"
-      className="rounded-xl border bg-card p-4 shadow-card"
-    >
+    <section aria-labelledby="staff-load-title" className="rounded-xl border bg-card p-4 shadow-xs">
       <h3 id="staff-load-title" className="font-semibold">
         Per stylist
       </h3>
@@ -626,7 +623,7 @@ function StaffLoad({ data }: { data: AppointmentDay }) {
 
 function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-card">
+    <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-xs">
       <CircleAlert className="size-8 text-destructive" aria-hidden />
       <p className="text-muted-foreground">{message}</p>
       <Button onClick={onRetry}>Coba lagi</Button>

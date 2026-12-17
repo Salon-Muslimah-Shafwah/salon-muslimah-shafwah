@@ -120,7 +120,7 @@ function PriceHint({
   return (
     <div className="max-w-[85%] space-y-2">
       {items.length > 0 && (
-        <section className="rounded-xl border bg-card p-3 shadow-card" aria-label="Harga di kasir">
+        <section className="rounded-xl border bg-card p-3 shadow-xs" aria-label="Harga di kasir">
           <p className="flex items-center gap-1.5 text-xs font-semibold text-primary">
             <Tags className="size-3.5" aria-hidden />
             Harga di kasir
@@ -150,7 +150,7 @@ function PriceHint({
         </section>
       )}
       {inactive.length > 0 && (
-        <p className="flex items-start gap-2 rounded-xl bg-tone-amber-soft p-3 text-sm text-warning">
+        <p className="flex items-start gap-2 rounded-xl border bg-card p-3 text-sm text-warning">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span className="min-w-0">
             Sudah nonaktif di kasir, jangan ditawarkan: {inactive.join(", ")}.

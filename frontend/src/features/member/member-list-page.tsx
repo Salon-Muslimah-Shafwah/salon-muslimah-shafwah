@@ -269,7 +269,7 @@ export function MemberListPage() {
 
         <section
           aria-labelledby="member-list-title"
-          className="overflow-hidden rounded-2xl border bg-card shadow-card"
+          className="overflow-hidden rounded-xl border bg-card shadow-xs"
         >
           <div className="flex flex-col gap-3 border-b px-4 py-3.5 md:px-5 lg:flex-row lg:flex-wrap lg:items-center">
             <div className="flex items-center justify-between gap-3 lg:mr-auto lg:min-w-0 lg:flex-1">
@@ -481,7 +481,7 @@ export function MemberListPage() {
             <>
               <div className="hidden md:block">
                 <table className="w-full text-sm">
-                  <thead className="border-b bg-muted/60 text-left text-xs text-muted-foreground">
+                  <thead className="border-b text-left text-muted-foreground">
                     <tr>
                       <th className="px-3 py-3 xl:px-4 font-medium">Nama</th>
                       <th className={cn("px-3 py-3 xl:px-4 font-medium", largeOnly)}>No. HP</th>

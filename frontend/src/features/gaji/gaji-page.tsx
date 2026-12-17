@@ -26,8 +26,8 @@ function LoadingState() {
   return (
     <div className="space-y-4" aria-label="Memuat penggajian">
       <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <Skeleton className="h-40 rounded-2xl" />
-        <Skeleton className="h-40 rounded-2xl" />
+        <Skeleton className="h-40 rounded-xl" />
+        <Skeleton className="h-40 rounded-xl" />
       </div>
       <Skeleton className="h-80 rounded-xl" />
     </div>
@@ -68,7 +68,9 @@ export function GajiPage() {
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <div className="min-w-0">
             <p className="text-sm text-muted-foreground">Penggajian stylist</p>
-            <h2 className="mt-1 text-2xl font-bold tracking-tight md:text-[1.75rem]">{label}</h2>
+            <h2 className="mt-1 text-2xl font-semibold tracking-tight md:text-[1.75rem]">
+              {label}
+            </h2>
             <p className="mt-1 text-xs text-muted-foreground">
               Komisi + gaji pokok + uang harian + bonus − kasbon · {SYNTHETIC_NOTICE}
             </p>
@@ -127,7 +129,7 @@ export function GajiPage() {
         {preview.state.status === "loading" && <LoadingState />}
 
         {preview.state.status === "error" && (
-          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-card">
+          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-xs">
             <CircleAlert className="size-6 text-danger" aria-hidden />
             <p className="text-sm">Data penggajian gagal dimuat. {preview.state.message}</p>
             <Button variant="outline" onClick={preview.retry}>
@@ -137,7 +139,7 @@ export function GajiPage() {
         )}
 
         {data && rows.length === 0 && (
-          <div className="rounded-xl border bg-card p-8 text-center shadow-card">
+          <div className="rounded-xl border bg-card p-8 text-center shadow-xs">
             <p className="font-medium">Belum ada stylist aktif.</p>
             <p className="mt-1 text-sm text-muted-foreground">
               Tambahkan stylist di data staf, lalu atur gajinya di sini.
@@ -227,12 +229,9 @@ function Recap({
       >
         <MetricPanel label="Total gaji" value={formatRupiah(totals.total)}>
           {totals.total > 0 && (
-            <span
-              className="mb-3 block h-2 overflow-hidden rounded-full bg-primary-deep"
-              aria-hidden
-            >
+            <span className="mb-3 block h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
               <span
-                className="block h-full rounded-full bg-primary-foreground"
+                className="block h-full rounded-full bg-primary"
                 style={{ width: `${Math.min((totals.paid / totals.total) * 100, 100)}%` }}
               />
             </span>
@@ -272,7 +271,7 @@ function Recap({
       </section>
 
       {!data.finished && (
-        <div className="flex items-start gap-3 rounded-xl border border-tone-amber/30 bg-tone-amber-soft p-4 md:items-center">
+        <div className="flex items-start gap-3 rounded-xl border bg-card p-4 md:items-center">
           <IconBadge icon={CircleAlert} tone="amber" className="size-9 bg-card" />
           <p className="text-sm">
             <span className="font-medium">{label} belum selesai.</span> Komisi masih bisa bertambah,

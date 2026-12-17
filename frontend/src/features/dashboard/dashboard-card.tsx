@@ -22,13 +22,13 @@ export function DashboardCard({
       id={id}
       aria-label={title}
       className={cn(
-        "flex min-w-0 flex-col rounded-2xl border bg-card shadow-card print:break-inside-avoid",
+        "flex min-w-0 flex-col rounded-xl border bg-card shadow-xs print:break-inside-avoid",
         className,
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pt-4 md:px-5 print:pt-3">
         <div className="min-w-0">
-          <h3 className="text-lg leading-snug font-bold">{title}</h3>
+          <h3 className="text-lg leading-snug font-semibold">{title}</h3>
           {description && <p className="text-xs text-muted-foreground">{description}</p>}
         </div>
         {action}

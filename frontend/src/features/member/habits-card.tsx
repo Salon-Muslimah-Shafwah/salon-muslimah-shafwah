@@ -49,7 +49,7 @@ export function HabitsCard({ visits }: { visits: Visit[] }) {
   const habits = useMemo(() => memberHabits(visits, categories), [visits, categories]);
 
   return (
-    <section className="rounded-xl border bg-card shadow-card">
+    <section className="rounded-xl border bg-card shadow-xs">
       <h3 className="border-b px-5 py-3.5 text-base font-semibold">Kebiasaan Kunjungan</h3>
       <div className="space-y-4 p-5">
         {habits.visitDays === 0 ? (

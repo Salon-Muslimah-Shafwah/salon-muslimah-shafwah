@@ -58,7 +58,7 @@ function LoadingState() {
   return (
     <div className="space-y-4" aria-label="Memuat dashboard">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-[1.35fr_1fr_1fr]">
-        <Skeleton className="col-span-2 h-48 rounded-2xl lg:col-span-1 lg:row-span-2 lg:h-auto" />
+        <Skeleton className="col-span-2 h-48 rounded-xl lg:col-span-1 lg:row-span-2 lg:h-auto" />
         <Skeleton className="h-36 rounded-xl" />
         <Skeleton className="h-36 rounded-xl" />
         <Skeleton className="col-span-2 h-36 rounded-xl" />
@@ -106,7 +106,7 @@ export function DashboardPage() {
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <div className="min-w-0">
             <p className="text-sm text-muted-foreground">Assalamu'alaikum, {admin.name}</p>
-            <h2 className="mt-0.5 text-2xl font-bold tabular">{rangeLabel(range)}</h2>
+            <h2 className="mt-0.5 text-2xl font-semibold tabular">{rangeLabel(range)}</h2>
             <p className="mt-1 text-xs text-muted-foreground">
               Ringkasan bisnis Salon Shafwah · {SYNTHETIC_NOTICE}
             </p>
@@ -132,7 +132,7 @@ export function DashboardPage() {
         {report.state.status === "loading" && <LoadingState />}
 
         {report.state.status === "error" && (
-          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 shadow-card text-center">
+          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 shadow-xs text-center">
             <CircleAlert className="size-6 text-danger" aria-hidden />
             <p className="text-sm">Laporan gagal dimuat. {report.state.message}</p>
             <Button variant="outline" onClick={report.retry}>
@@ -170,7 +170,7 @@ export function DashboardPage() {
                 </p>
 
                 {empty ? (
-                  <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 shadow-card text-center">
+                  <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 shadow-xs text-center">
                     <p className="font-medium">Belum ada transaksi pada {rangeLabel(range)}.</p>
                     {latest ? (
                       <Button onClick={() => choose("custom", latest)}>

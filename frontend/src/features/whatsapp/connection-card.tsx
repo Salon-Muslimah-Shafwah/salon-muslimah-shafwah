@@ -72,7 +72,7 @@ export function ConnectionCard({
   return (
     <section
       aria-labelledby="wa-connection"
-      className="flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4 shadow-card md:p-5"
+      className="flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4 shadow-xs md:p-5"
     >
       <div className="flex items-start gap-3">
         <IconBadge icon={Smartphone} tone={state === "CONNECTED" ? "green" : "amber"} />
@@ -189,7 +189,7 @@ export function ConnectionCard({
 
 function Risk() {
   return (
-    <p className="flex items-start gap-2 rounded-lg border border-warning/30 bg-tone-amber-soft px-3 py-2.5 text-sm text-warning">
+    <p className="flex items-start gap-2 rounded-lg border bg-card px-3 py-2.5 text-sm text-warning">
       <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
       <span>
         Ini bukan jalur resmi WhatsApp, jadi nomor yang dipakai bisa dibatasi atau diblokir

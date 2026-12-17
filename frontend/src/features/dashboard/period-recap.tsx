@@ -60,7 +60,7 @@ export function PeriodRecap({
       <div className="-mx-4 max-h-[28rem] overflow-auto md:-mx-5 print:-mx-4 print:max-h-none print:overflow-visible">
         <table className="w-full text-sm">
           {/* Garis header/total memakai inset shadow di sel: border tabel (collapse) tidak ikut sticky. */}
-          <thead className="sticky top-0 z-10 bg-muted text-left text-xs text-muted-foreground print:static [&>tr>*]:shadow-[inset_0_-1px_0_var(--border)]">
+          <thead className="sticky top-0 z-10 bg-background text-left text-muted-foreground print:static [&>tr>*]:shadow-[inset_0_-1px_0_var(--border)]">
             <tr>
               <th scope="col" className="px-4 py-2.5 font-medium md:pl-5">
                 {TITLES[granularity]}

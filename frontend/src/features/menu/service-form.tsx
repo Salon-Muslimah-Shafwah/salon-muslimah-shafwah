@@ -262,7 +262,7 @@ function ServiceForm({
                     className={cn(
                       "h-11 min-w-12 rounded-md border px-3 text-sm font-medium tabular transition-colors duration-150 md:h-10",
                       selected
-                        ? "border-primary bg-primary-soft text-primary"
+                        ? "border-primary bg-accent text-foreground"
                         : "bg-card hover:border-foreground/30",
                     )}
                   >
@@ -277,7 +277,7 @@ function ServiceForm({
             Dihitung dari harga normal sebelum diskon.
           </p>
           {commissionChanged && (
-            <p className="flex items-start gap-2 rounded-md bg-tone-blue-soft px-3 py-2.5 text-sm text-info">
+            <p className="flex items-start gap-2 rounded-md border bg-card px-3 py-2.5 text-sm text-info">
               <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
               Tarif baru berlaku untuk transaksi berikutnya. Rekap komisi transaksi lama tetap
               memakai tarif saat transaksi.

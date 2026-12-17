@@ -95,7 +95,7 @@ export function SegmentList({
     <>
       <div className="hidden md:block">
         <table className="w-full text-sm">
-          <thead className="border-b bg-muted/60 text-left text-xs text-muted-foreground">
+          <thead className="border-b text-left text-muted-foreground">
             <tr>
               <th className="px-4 py-3 font-medium">Nama</th>
               <th className="px-4 py-3 font-medium">Segmen</th>

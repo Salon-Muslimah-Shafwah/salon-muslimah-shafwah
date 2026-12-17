@@ -101,7 +101,7 @@ export function ServicePicker({
                 <button
                   type="button"
                   onClick={() => toggle(key, false)}
-                  className="inline-flex h-11 max-w-full items-center gap-1.5 rounded-full bg-primary-soft pr-2.5 pl-3.5 text-sm font-medium text-primary transition-colors hover:bg-primary/15 md:h-9"
+                  className="inline-flex h-11 max-w-full items-center gap-1.5 rounded-full bg-accent pr-2.5 pl-3.5 text-sm font-medium text-primary transition-colors hover:bg-primary/15 md:h-9"
                   aria-label={`Lepas ${title}`}
                 >
                   <span className="truncate">{title}</span>
@@ -159,7 +159,7 @@ export function ServicePicker({
               <label
                 className={cn(
                   "flex h-full min-h-14 cursor-pointer items-center gap-3 px-3.5 py-2.5 transition-colors",
-                  checked ? "bg-primary-soft" : "hover:bg-muted/50",
+                  checked ? "bg-accent" : "hover:bg-muted/50",
                   !checked && full && "cursor-not-allowed opacity-60",
                 )}
               >

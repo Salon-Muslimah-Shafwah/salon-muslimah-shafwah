@@ -37,14 +37,14 @@ export function WhatsappPage() {
           </div>
         )}
         {request.state.status === "error" && (
-          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-card">
+          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-xs">
             <CircleAlert className="size-8 text-destructive" aria-hidden />
             <p className="text-muted-foreground">{request.state.message}</p>
             <Button onClick={request.retry}>Coba lagi</Button>
           </div>
         )}
         {data && !data.enabled && (
-          <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground shadow-card">
+          <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground shadow-xs">
             WhatsApp otomatis belum diaktifkan di server. Kabari pelanggan lewat tombol WhatsApp di
             halaman Reservasi.
           </p>
@@ -52,7 +52,7 @@ export function WhatsappPage() {
         {overview && (
           <>
             {overview.mode === "test" && (
-              <div className="flex items-start gap-3 rounded-xl border border-info/30 bg-tone-blue-soft px-4 py-3 text-sm">
+              <div className="flex items-start gap-3 rounded-xl border bg-card px-4 py-3 text-sm">
                 <FlaskConical className="mt-0.5 size-4 shrink-0 text-info" aria-hidden />
                 <p>
                   <span className="font-semibold text-info">Mode uji.</span>{" "}

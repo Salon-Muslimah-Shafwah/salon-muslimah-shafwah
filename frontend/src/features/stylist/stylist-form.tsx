@@ -160,7 +160,7 @@ export function DeactivateStylistDialog({
     >
       <div className="space-y-4">
         {last && (
-          <p className="flex items-start gap-2 rounded-md bg-tone-amber-soft px-3 py-2.5 text-sm">
+          <p className="flex items-start gap-2 rounded-md border bg-card px-3 py-2.5 text-sm">
             <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
             Ini stylist aktif terakhir. Kasir tidak bisa mencatat transaksi sampai ada stylist aktif
             lagi.

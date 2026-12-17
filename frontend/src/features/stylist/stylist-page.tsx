@@ -20,7 +20,7 @@ function LoadingState() {
       <Skeleton className="h-12 w-60 rounded-xl" />
       <div className={grid}>
         {Array.from({ length: 3 }, (_, index) => (
-          <Skeleton key={index} className="h-40 rounded-2xl" />
+          <Skeleton key={index} className="h-40 rounded-xl" />
         ))}
       </div>
     </div>
@@ -64,7 +64,7 @@ export function StylistPage() {
         {request.state.status === "loading" && <LoadingState />}
 
         {request.state.status === "error" && (
-          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-card">
+          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-xs">
             <CircleAlert className="size-8 text-destructive" aria-hidden />
             <p className="text-muted-foreground">{request.state.message}</p>
             <Button onClick={request.retry}>Coba lagi</Button>
@@ -75,7 +75,7 @@ export function StylistPage() {
           <>
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="min-w-0 flex-1 basis-64">
-                <h2 className="text-xl leading-tight font-bold">{active} stylist aktif</h2>
+                <h2 className="text-xl leading-tight font-semibold">{active} stylist aktif</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Yang aktif bisa dipilih di Kasir dan reservasi.
                 </p>
@@ -87,7 +87,7 @@ export function StylistPage() {
             </div>
 
             {!staff.length && (
-              <div className="flex flex-col items-center gap-3 rounded-2xl border bg-card px-6 py-12 text-center">
+              <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-12 text-center">
                 <IconBadge icon={Scissors} tone="green" />
                 <div>
                   <p className="font-medium">Belum ada stylist</p>
@@ -178,8 +178,8 @@ function StylistCard({
   return (
     <li
       className={cn(
-        "flex flex-col gap-4 rounded-2xl border p-5",
-        on ? "bg-card shadow-card" : "border-dashed",
+        "flex flex-col gap-4 rounded-xl border p-5",
+        on ? "bg-card shadow-xs" : "border-dashed",
       )}
     >
       <div className="flex items-center gap-4">
@@ -187,7 +187,7 @@ function StylistCard({
         <div className="min-w-0 flex-1">
           <p
             className={cn(
-              "truncate font-heading text-xl leading-tight font-bold",
+              "truncate text-xl leading-tight font-semibold",
               !on && "text-muted-foreground",
             )}
             title={stylist.name}

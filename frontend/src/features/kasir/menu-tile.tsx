@@ -29,8 +29,8 @@ export function MenuTile({
       aria-haspopup={asksPrice ? "dialog" : undefined}
       aria-label={`${item.title}, ${price}${count ? `, ${count} di pesanan` : ""}`}
       className={cn(
-        "relative flex flex-col rounded-xl border bg-card px-2.5 pt-3 pb-3 text-left shadow-card @min-[12.75rem]:px-3.5 transition-[border-color,box-shadow,background-color,transform] duration-150 ease-out hover:border-primary/50 hover:shadow-card-hover active:scale-[0.98] active:duration-75",
-        count > 0 && "border-primary bg-primary-soft/60 hover:border-primary",
+        "relative flex flex-col rounded-xl border bg-card px-2.5 pt-3 pb-3 text-left shadow-xs @min-[12.75rem]:px-3.5 transition-[border-color,box-shadow,background-color,transform] duration-150 ease-out hover:border-primary/50 hover:shadow-sm active:scale-[0.98] active:duration-75",
+        count > 0 && "border-primary bg-accent/60 hover:border-primary",
       )}
     >
       <span className="text-[15px] leading-snug font-semibold">{splitTitle(item.title).name}</span>
@@ -40,10 +40,10 @@ export function MenuTile({
         <span
           className={cn(
             "flex items-center justify-between gap-1.5 border-t border-border/60 pt-2.5",
-            count > 0 && "border-primary/20",
+            count > 0 && "border-border",
           )}
         >
-          <span className="min-w-0 font-heading text-[0.78rem] leading-tight font-bold text-primary tabular @min-[10.75rem]:text-sm @min-[10.75rem]:leading-tight @min-[12.75rem]:text-base @min-[12.75rem]:leading-tight">
+          <span className="min-w-0 text-[0.78rem] leading-tight font-semibold text-primary tabular @min-[10.75rem]:text-sm @min-[10.75rem]:leading-tight @min-[12.75rem]:text-base @min-[12.75rem]:leading-tight">
             {price}
           </span>
           <Icon className="size-3.5 shrink-0 text-primary @min-[12.75rem]:size-4" aria-hidden />

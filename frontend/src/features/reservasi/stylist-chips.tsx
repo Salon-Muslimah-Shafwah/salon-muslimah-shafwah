@@ -24,7 +24,7 @@ export function StylistChips({
             className={cn(
               "inline-flex h-11 items-center rounded-md border px-3.5 text-sm font-medium transition-colors md:h-10",
               value === item.id
-                ? "border-primary bg-primary-soft text-primary"
+                ? "border-primary bg-accent text-foreground"
                 : "bg-card hover:bg-muted",
             )}
           >

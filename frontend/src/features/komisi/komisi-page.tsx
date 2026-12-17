@@ -37,8 +37,8 @@ function LoadingState() {
   return (
     <div className="space-y-4" aria-label="Memuat rekap komisi">
       <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <Skeleton className="h-40 rounded-2xl" />
-        <Skeleton className="h-40 rounded-2xl" />
+        <Skeleton className="h-40 rounded-xl" />
+        <Skeleton className="h-40 rounded-xl" />
       </div>
       <Skeleton className="h-80 rounded-xl" />
     </div>
@@ -108,7 +108,7 @@ export function KomisiPage() {
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <div className="min-w-0 flex-1 basis-72">
             <p className="text-sm text-muted-foreground">Rekap komisi stylist</p>
-            <h2 className="mt-1 text-2xl font-bold tracking-tight tabular md:text-[1.75rem]">
+            <h2 className="mt-1 text-2xl font-semibold tracking-tight tabular md:text-[1.75rem]">
               {rangeLabel(range)}
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -144,7 +144,7 @@ export function KomisiPage() {
         {recap.state.status === "loading" && <LoadingState />}
 
         {recap.state.status === "error" && (
-          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-card">
+          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-xs">
             <CircleAlert className="size-6 text-danger" aria-hidden />
             <p className="text-sm">Rekap komisi gagal dimuat. {recap.state.message}</p>
             <Button variant="outline" onClick={recap.retry}>
@@ -154,7 +154,7 @@ export function KomisiPage() {
         )}
 
         {data && empty && (
-          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-card">
+          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-xs">
             <p className="font-medium">Belum ada pekerjaan stylist pada {rangeLabel(range)}.</p>
             {data.lastTransactionDate ? (
               <Button

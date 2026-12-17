@@ -47,16 +47,16 @@ export function PaymentSuccess({
             <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-y py-4 sm:flex sm:flex-wrap sm:divide-x">
               <div className="sm:pr-6">
                 <dt className="text-xs text-muted-foreground">Total dibayar</dt>
-                <dd className="font-heading text-2xl font-bold tracking-tight tabular">
+                <dd className="text-2xl font-semibold tracking-tight tabular">
                   {formatRupiah(sale.actualPrice)}
                 </dd>
               </div>
               {sale.voucherDiscountAmount > 0 && (
                 <div className="sm:px-6">
-                  <dt className="text-xs text-brand-pink">
+                  <dt className="text-xs text-birthday">
                     {sale.usedVouchers[0]?.snapshotName ?? "Voucher"}
                   </dt>
-                  <dd className="font-heading text-2xl font-bold tracking-tight text-brand-pink tabular">
+                  <dd className="text-2xl font-semibold tracking-tight text-birthday tabular">
                     − {formatRupiah(sale.voucherDiscountAmount)}
                   </dd>
                 </div>
@@ -64,7 +64,7 @@ export function PaymentSuccess({
               {change !== null && (
                 <div className="sm:px-6">
                   <dt className="text-xs text-muted-foreground">Kembalian</dt>
-                  <dd className="font-heading text-2xl font-bold tracking-tight tabular">
+                  <dd className="text-2xl font-semibold tracking-tight tabular">
                     {formatRupiah(change)}
                   </dd>
                 </div>
@@ -73,7 +73,7 @@ export function PaymentSuccess({
 
             <section
               aria-labelledby="commission-title"
-              className="rounded-xl border bg-card shadow-card"
+              className="rounded-xl border bg-card shadow-xs"
             >
               <header className="border-b px-4 py-3">
                 <h3 id="commission-title" className="text-sm font-semibold">
@@ -92,7 +92,7 @@ export function PaymentSuccess({
                       {line.title}
                     </span>
                     {line.needsReview ? (
-                      <span className="rounded-md bg-tone-amber-soft px-1.5 py-0.5 text-xs font-medium text-warning">
+                      <span className="rounded-md border bg-card px-1.5 py-0.5 text-xs font-medium text-warning">
                         Perlu review
                       </span>
                     ) : (

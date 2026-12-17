@@ -113,7 +113,7 @@ export function MonthCalendar({
   onDate: (date: string) => void;
 }) {
   return (
-    <section aria-label="Kalender reservasi" className="rounded-xl border bg-card p-4 shadow-card">
+    <section aria-label="Kalender reservasi" className="rounded-xl border bg-card p-4 shadow-xs">
       <MonthHeader month={month} onMonth={onMonth} />
       <table className="w-full table-fixed border-collapse text-center text-sm">
         <WeekdayRow />

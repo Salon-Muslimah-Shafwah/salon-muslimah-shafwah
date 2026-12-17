@@ -31,7 +31,7 @@ export function PriceOptions({
               "rounded-md border font-medium tabular transition-colors duration-150",
               size === "lg" ? "h-12 min-w-28 px-4" : "h-9 px-3 text-sm",
               selected
-                ? "border-primary bg-primary-soft text-primary"
+                ? "border-primary bg-accent text-foreground"
                 : "bg-card hover:border-foreground/30",
             )}
           >

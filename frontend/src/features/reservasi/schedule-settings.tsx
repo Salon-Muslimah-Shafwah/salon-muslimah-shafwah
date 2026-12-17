@@ -270,7 +270,7 @@ function ClosureForm({
                 className={cn(
                   option,
                   time === value
-                    ? "border-primary bg-primary-soft text-primary"
+                    ? "border-primary bg-accent text-foreground"
                     : "bg-card hover:bg-muted",
                 )}
               >
@@ -302,7 +302,7 @@ function ClosureForm({
           {affected > 0 && (
             <p
               role="status"
-              className="flex items-start gap-2 rounded-lg border border-warning/30 bg-tone-amber-soft px-3 py-2.5 text-sm text-warning"
+              className="flex items-start gap-2 rounded-lg border bg-card px-3 py-2.5 text-sm text-warning"
             >
               <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
               Ada {affected} reservasi di waktu ini. Reservasinya tidak ikut dibatalkan, jadi kabari

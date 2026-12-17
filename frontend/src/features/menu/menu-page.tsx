@@ -103,7 +103,7 @@ export function MenuPage() {
         {catalog.state.status === "loading" && <LoadingState />}
 
         {catalog.state.status === "error" && (
-          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-card">
+          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-xs">
             <CircleAlert className="size-8 text-destructive" aria-hidden />
             <p className="text-muted-foreground">{catalog.state.message}</p>
             <Button onClick={catalog.retry}>Coba lagi</Button>
@@ -150,7 +150,7 @@ export function MenuPage() {
             {unrated > 0 && (
               <p
                 role="status"
-                className="flex items-start gap-2 rounded-xl bg-tone-amber-soft px-4 py-3 text-sm text-warning"
+                className="flex items-start gap-2 rounded-xl border bg-card px-4 py-3 text-sm text-warning"
               >
                 <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
                 {unrated} menu aktif belum punya tarif komisi, jadi komisinya tercatat Rp 0.

@@ -80,11 +80,11 @@ export function PaymentForm({
         <p className="text-sm text-muted-foreground">{summary}</p>
         <div className="border-y py-4">
           <p className="text-sm text-muted-foreground">Total tagihan</p>
-          <p className="mt-1 font-heading text-4xl font-bold tracking-tight tabular">
+          <p className="mt-1 text-4xl font-semibold tracking-tight tabular">
             {formatRupiah(total)}
           </p>
           {cart.voucher && voucherEstimate?.ok && (
-            <p className="mt-1 text-sm font-medium text-brand-pink">
+            <p className="mt-1 text-sm font-medium text-birthday">
               {cart.voucher.name} − {formatRupiah(discount)}
             </p>
           )}
@@ -116,7 +116,7 @@ export function PaymentForm({
                 className={cn(
                   "flex h-12 items-center justify-center gap-2 rounded-md border text-sm font-semibold transition-colors duration-150",
                   selected
-                    ? "border-primary bg-primary-soft text-primary"
+                    ? "border-primary bg-accent text-foreground"
                     : "bg-card hover:border-foreground/30",
                 )}
               >
@@ -166,7 +166,7 @@ export function PaymentForm({
               <span className="text-sm font-medium">
                 {change !== null && change < 0 ? "Kurang" : "Kembalian"}
               </span>
-              <span className="font-heading text-2xl font-bold tracking-tight tabular">
+              <span className="text-2xl font-semibold tracking-tight tabular">
                 {change === null ? "—" : formatRupiah(Math.abs(change))}
               </span>
             </div>

@@ -34,7 +34,7 @@ export function PayrollTable({
   return (
     <section
       aria-labelledby="gaji-recap-title"
-      className="flex min-w-0 flex-col rounded-xl border bg-card shadow-card"
+      className="flex min-w-0 flex-col rounded-xl border bg-card shadow-xs"
     >
       <div className="border-b px-4 py-3.5 md:px-5">
         <h3 id="gaji-recap-title" className="text-base leading-snug font-semibold">
@@ -47,7 +47,7 @@ export function PayrollTable({
 
       <div className="hidden lg:block">
         <table className="w-full text-sm">
-          <thead className="border-b bg-muted/60 text-left text-xs text-muted-foreground">
+          <thead className="border-b text-left text-muted-foreground">
             <tr>
               <th className="px-4 py-3 font-medium md:pl-5">Stylist</th>
               <th className="px-3 py-3 text-right font-medium">Hari kerja</th>

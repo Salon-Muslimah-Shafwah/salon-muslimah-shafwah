@@ -55,7 +55,7 @@ export function MessageHistory({ version, onChanged }: { version: string; onChan
   return (
     <section
       aria-labelledby="wa-history"
-      className="min-w-0 overflow-hidden rounded-xl border bg-card shadow-card"
+      className="min-w-0 overflow-hidden rounded-xl border bg-card shadow-xs"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 md:px-5">
         <h2 id="wa-history" className="font-semibold">

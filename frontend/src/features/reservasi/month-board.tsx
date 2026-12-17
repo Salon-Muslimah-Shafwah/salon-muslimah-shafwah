@@ -25,7 +25,7 @@ export function MonthBoard({
   return (
     <section
       aria-label="Booking sebulan"
-      className="rounded-xl border bg-card p-2 shadow-card sm:p-4"
+      className="rounded-xl border bg-card p-2 shadow-xs sm:p-4"
     >
       <table className="w-full table-fixed border-collapse text-sm">
         <WeekdayRow />

@@ -11,7 +11,7 @@ export function ChatInvite({ onOpen, className }: { onOpen: () => void; classNam
       type="button"
       onClick={onOpen}
       className={cn(
-        "flex w-full items-center gap-3 rounded-2xl border bg-card px-4 py-3.5 text-left transition-colors hover:border-primary/60",
+        "flex w-full items-center gap-3 rounded-xl border bg-card px-4 py-3.5 text-left transition-colors hover:border-primary/60",
         className,
       )}
     >

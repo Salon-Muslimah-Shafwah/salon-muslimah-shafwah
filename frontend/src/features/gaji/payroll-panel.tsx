@@ -44,9 +44,9 @@ function Note({ tone, children }: { tone: "info" | "warning" | "success"; childr
     <p
       className={cn(
         "flex items-start gap-2 rounded-lg px-3 py-2.5 text-sm",
-        tone === "warning" && "bg-tone-amber-soft text-foreground",
-        tone === "info" && "bg-tone-blue-soft text-foreground",
-        tone === "success" && "bg-success/10 text-foreground",
+        tone === "warning" && "border bg-card text-foreground",
+        tone === "info" && "border bg-card text-foreground",
+        tone === "success" && "border bg-card text-foreground",
       )}
     >
       <Icon
@@ -454,7 +454,7 @@ export function PayrollPanel({
         {status === "recorded" && breakdown && row.payroll && (
           <div className="space-y-2">
             {confirming ? (
-              <div className="space-y-3 rounded-lg border border-primary/30 bg-primary-soft/40 p-3">
+              <div className="space-y-3 rounded-lg border border-border bg-muted/60 p-3">
                 <p className="text-sm">
                   Bayar <span className="font-semibold">{formatRupiah(breakdown.total)}</span> ke{" "}
                   {row.nama} secara {PAYMENT_LABEL[method].toLowerCase()}? Pembayaran dicatat

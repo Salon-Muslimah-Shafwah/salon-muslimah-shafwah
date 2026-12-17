@@ -30,8 +30,8 @@ import {
 } from "./membership";
 
 const TONE: Record<VoucherTone, string> = {
-  active: "bg-brand-pink-soft",
-  ready: "bg-tone-amber-soft",
+  active: "border bg-card",
+  ready: "border bg-card",
   waiting: "bg-muted",
   off: "bg-muted text-muted-foreground",
 };
@@ -76,7 +76,7 @@ export function MembershipCard({
   }
 
   return (
-    <section aria-labelledby="membership-title" className="rounded-xl border bg-card shadow-card">
+    <section aria-labelledby="membership-title" className="rounded-xl border bg-card shadow-xs">
       <h3 id="membership-title" className="border-b px-5 py-3.5 text-base font-semibold">
         Keanggotaan
       </h3>
@@ -116,7 +116,7 @@ export function MembershipCard({
             className={cn(
               "flex items-start gap-2 rounded-lg px-3 py-2.5 text-sm",
               status.state === "expiring"
-                ? "bg-tone-amber-soft text-warning"
+                ? "border bg-card text-warning"
                 : status.state === "expired"
                   ? "bg-muted"
                   : "border",
@@ -155,7 +155,7 @@ export function MembershipCard({
                 <Ticket
                   className={cn(
                     "mt-0.5 size-4 shrink-0",
-                    summary.tone === "active" ? "text-brand-pink" : "text-muted-foreground",
+                    summary.tone === "active" ? "text-birthday" : "text-muted-foreground",
                   )}
                   aria-hidden
                 />

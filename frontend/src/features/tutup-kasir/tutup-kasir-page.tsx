@@ -73,7 +73,7 @@ export function TutupKasirPage() {
 
         {day.state.status === "loading" && <PageSkeleton />}
         {day.state.status === "error" && (
-          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-card">
+          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-xs">
             <CircleAlert className="size-8 text-destructive" aria-hidden />
             <p className="text-muted-foreground">{day.state.message}</p>
             <Button onClick={day.retry}>Coba lagi</Button>
@@ -101,7 +101,7 @@ function DayContent({ data, onSaved }: { data: ClosingDay; onSaved: () => void }
     );
   if (!data.closing && data.date < data.firstDate)
     return (
-      <p className="rounded-xl border bg-card p-6 text-center text-muted-foreground shadow-card">
+      <p className="rounded-xl border bg-card p-6 text-center text-muted-foreground shadow-xs">
         Tanggal ini lebih dari 30 hari lalu dan tidak ditutup. Tutup kasir hanya bisa dicatat sampai
         30 hari ke belakang.
       </p>
@@ -129,8 +129,8 @@ function PageSkeleton() {
   return (
     <div className="space-y-4" role="status" aria-label="Memuat tutup kasir">
       <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <Skeleton className="h-40 rounded-2xl" />
-        <Skeleton className="h-40 rounded-2xl" />
+        <Skeleton className="h-40 rounded-xl" />
+        <Skeleton className="h-40 rounded-xl" />
       </div>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,11fr)_minmax(0,9fr)]">
         <Skeleton className="h-72" />

@@ -157,7 +157,7 @@ function PackageForm({
           </div>
         </div>
 
-        <p className="flex items-start gap-2 rounded-md bg-tone-blue-soft px-3 py-2.5 text-sm text-info">
+        <p className="flex items-start gap-2 rounded-md border bg-card px-3 py-2.5 text-sm text-info">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
           Komisi paket dibagi pro-rata berdasarkan harga minimum tiap treatment dan dibulatkan per
           treatment.

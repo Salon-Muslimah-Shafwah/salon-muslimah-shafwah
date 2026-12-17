@@ -130,8 +130,8 @@ function BirthdayContent({
 
   const header = (
     <header className="flex flex-col items-center gap-2 pt-2 text-center">
-      <Cake className="size-7 text-brand-pink" aria-hidden />
-      <h2 className="font-heading text-2xl font-semibold">
+      <Cake className="size-7 text-birthday" aria-hidden />
+      <h2 className="text-2xl font-semibold">
         {offset !== null
           ? `Selamat ulang tahun, ${customer.name}`
           : `Voucher untuk ${customer.name}`}
@@ -170,7 +170,7 @@ function BirthdayContent({
           <p className="text-center text-sm">
             Total sebelum diskon {formatRupiah(subtotal)} →{" "}
             <strong className="tabular">{formatRupiah(subtotal - estimate.discount)}</strong>{" "}
-            <span className="text-brand-pink">(hemat {formatRupiah(estimate.discount)})</span>
+            <span className="text-birthday">(hemat {formatRupiah(estimate.discount)})</span>
             {excluded.length > 0 && (
               <span className="mt-1 block text-muted-foreground">
                 {excluded.join(", ")} tidak ikut diskon.
@@ -299,9 +299,7 @@ function VoucherCard({
     <div
       className={cn(
         "rounded-lg border border-dashed px-6 py-4 text-center",
-        muted
-          ? "border-input bg-muted text-muted-foreground"
-          : "border-brand-pink/50 bg-brand-pink-soft",
+        muted ? "border-input bg-muted text-muted-foreground" : "border-birthday/40 border bg-card",
       )}
     >
       <p className="flex items-center justify-center gap-1.5 text-sm font-medium">
@@ -310,8 +308,8 @@ function VoucherCard({
       </p>
       <p
         className={cn(
-          "my-1 font-heading text-4xl font-bold tracking-tight tabular",
-          !muted && "text-brand-pink",
+          "my-1 text-4xl font-semibold tracking-tight tabular",
+          !muted && "text-birthday",
         )}
       >
         {value}

@@ -31,7 +31,7 @@ export function PackageList({
   return (
     <section
       aria-labelledby="package-list-title"
-      className="overflow-hidden rounded-xl border bg-card shadow-card"
+      className="overflow-hidden rounded-xl border bg-card shadow-xs"
     >
       <div className="flex flex-col gap-3 border-b px-4 py-3.5 md:px-5 lg:flex-row lg:items-center">
         <div className="lg:mr-auto">
@@ -81,7 +81,7 @@ export function PackageList({
                   {!pack.active && <Badge variant="secondary">Nonaktif</Badge>}
                 </div>
                 <div>
-                  <p className="font-heading text-2xl leading-tight font-bold text-primary tabular">
+                  <p className="text-2xl leading-tight font-semibold text-primary tabular">
                     {formatRupiah(pack.price)}
                   </p>
                   <p className="mt-0.5 text-xs text-muted-foreground tabular">

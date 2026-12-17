@@ -16,7 +16,7 @@ export function SegmentNote({
   return (
     <section
       aria-label="Saran untuk member ini"
-      className="flex flex-col gap-3 rounded-xl border border-warning/30 bg-tone-amber-soft p-4 sm:flex-row sm:items-center md:px-5"
+      className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center md:px-5"
     >
       <Lightbulb className="hidden size-5 shrink-0 text-warning sm:block" aria-hidden />
       <div className="min-w-0 flex-1 text-sm">

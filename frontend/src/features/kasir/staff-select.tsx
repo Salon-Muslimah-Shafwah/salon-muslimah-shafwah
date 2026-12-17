@@ -68,7 +68,7 @@ export function StaffChips({
             className={cn(
               "h-11 rounded-md border px-4 text-sm font-medium transition-colors duration-150",
               selected
-                ? "border-primary bg-primary-soft text-primary"
+                ? "border-primary bg-accent text-foreground"
                 : "bg-card hover:border-foreground/30",
             )}
           >

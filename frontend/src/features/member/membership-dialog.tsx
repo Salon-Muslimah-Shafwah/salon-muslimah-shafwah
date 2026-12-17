@@ -74,7 +74,7 @@ export function MembershipDialog({
       className="sm:max-w-[440px]"
     >
       <div className="space-y-4">
-        <div className="flex items-center gap-3 rounded-lg bg-primary-soft px-3.5 py-3">
+        <div className="flex items-center gap-3 rounded-lg bg-accent px-3.5 py-3">
           <CalendarRange className="size-5 shrink-0 text-primary" aria-hidden />
           {settings.state.status === "loading" ? (
             <Skeleton className="h-10 flex-1" />

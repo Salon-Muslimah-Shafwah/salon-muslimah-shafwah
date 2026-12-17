@@ -28,7 +28,7 @@ export function ClosingHistory({
   const openable = (day: Day) =>
     !day.closing && day.date >= data.firstDate && day.date !== data.date;
   return (
-    <section aria-labelledby="tk-history" className="rounded-xl border bg-card shadow-card">
+    <section aria-labelledby="tk-history" className="rounded-xl border bg-card shadow-xs">
       <div className="border-b px-4 py-3 md:px-5">
         <h2 id="tk-history" className="font-semibold">
           Riwayat 7 Hari
@@ -69,10 +69,7 @@ export function ClosingHistory({
             {data.history.map((day) => (
               <tr
                 key={day.date}
-                className={cn(
-                  "border-b last:border-0",
-                  day.date === data.date && "bg-primary-soft/50",
-                )}
+                className={cn("border-b last:border-0", day.date === data.date && "bg-muted/60")}
               >
                 <th scope="row" className="px-5 py-3 text-left font-medium whitespace-nowrap">
                   {shortDayLabel(day.date)}
@@ -117,7 +114,7 @@ export function ClosingHistory({
         {data.history.map((day) => (
           <li
             key={day.date}
-            className={cn("space-y-1.5 px-4 py-3", day.date === data.date && "bg-primary-soft/50")}
+            className={cn("space-y-1.5 px-4 py-3", day.date === data.date && "bg-muted/60")}
           >
             <div className="flex items-center justify-between gap-3">
               <span className="font-medium">{shortDayLabel(day.date)}</span>

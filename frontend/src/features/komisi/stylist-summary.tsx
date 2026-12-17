@@ -43,7 +43,7 @@ export function StylistSummary({
   return (
     <section
       aria-labelledby="komisi-summary-title"
-      className="flex min-w-0 flex-col rounded-xl border bg-card shadow-card"
+      className="flex min-w-0 flex-col rounded-xl border bg-card shadow-xs"
     >
       <div className="border-b px-4 py-3.5 md:px-5">
         <h3 id="komisi-summary-title" className="text-base leading-snug font-semibold">
@@ -56,7 +56,7 @@ export function StylistSummary({
 
       <div className="hidden md:block">
         <table className="w-full text-sm">
-          <thead className="border-b bg-muted/60 text-left text-xs text-muted-foreground">
+          <thead className="border-b text-left text-muted-foreground">
             <tr>
               <th className="px-4 py-3 font-medium md:pl-5">Stylist</th>
               <th className="px-4 py-3 text-right font-medium">Item</th>
@@ -76,7 +76,7 @@ export function StylistSummary({
                   key={stylist.id}
                   className={cn(
                     "group cursor-pointer transition-colors duration-150",
-                    selected ? "bg-primary-soft/50" : "hover:bg-muted/50",
+                    selected ? "bg-muted/60" : "hover:bg-muted/50",
                   )}
                   onClick={() => onSelect(stylist.id)}
                 >
@@ -145,7 +145,7 @@ export function StylistSummary({
                 onClick={() => onSelect(stylist.id)}
                 className={cn(
                   "flex w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-muted",
-                  selected && "bg-primary-soft/50",
+                  selected && "bg-muted/60",
                 )}
               >
                 <UserAvatar name={stylist.nama} />

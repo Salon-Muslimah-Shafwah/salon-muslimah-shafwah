@@ -72,22 +72,22 @@ export function AppointmentCard({
     <article
       aria-label={`${appointment.code} ${appointment.customerName} pukul ${timeLabel(appointment.time)}`}
       className={cn(
-        "flex flex-col overflow-hidden rounded-xl border bg-card shadow-card sm:flex-row",
+        "flex flex-col overflow-hidden rounded-xl border bg-card shadow-xs sm:flex-row",
         muted && "border-dashed bg-transparent shadow-none",
       )}
     >
       <div
         className={cn(
           "flex items-center gap-3 px-4 py-3 sm:w-36 sm:shrink-0 sm:flex-col sm:items-start sm:gap-1.5 sm:px-5 sm:py-5",
-          status === "NEW" && "bg-tone-amber-soft",
-          status === "CONFIRMED" && "bg-primary-soft",
+          status === "NEW" && "bg-warning/10",
+          status === "CONFIRMED" && "bg-accent",
           status === "DONE" && "bg-muted",
-          muted && "border-b border-dashed sm:border-r sm:border-b-0",
+          muted && "border-b sm:border-r sm:border-b-0",
         )}
       >
         <p
           className={cn(
-            "font-heading text-2xl leading-none font-bold tabular sm:text-[1.75rem]",
+            " text-2xl leading-none font-semibold tabular sm:text-[1.75rem]",
             muted && "text-muted-foreground line-through decoration-1",
           )}
         >

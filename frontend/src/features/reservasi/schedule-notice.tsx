@@ -5,7 +5,7 @@ export function ScheduleNotice({ notices }: { notices: string[] }) {
   return (
     <div role="status">
       {notices.length > 0 && (
-        <div className="flex items-start gap-2 rounded-lg border border-warning/30 bg-tone-amber-soft px-3 py-2.5 text-sm text-warning">
+        <div className="flex items-start gap-2 rounded-lg border bg-card px-3 py-2.5 text-sm text-warning">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           <div className="space-y-0.5">
             {notices.map((notice) => (

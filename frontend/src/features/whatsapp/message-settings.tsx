@@ -77,7 +77,7 @@ export function MessageSettings({
     <form
       onSubmit={(event) => void submit(event)}
       aria-labelledby="wa-settings"
-      className="flex min-w-0 flex-col rounded-xl border bg-card shadow-card"
+      className="flex min-w-0 flex-col rounded-xl border bg-card shadow-xs"
     >
       <div className="border-b px-4 py-3.5 md:px-5">
         <h2 id="wa-settings" className="font-semibold">

@@ -190,7 +190,10 @@ export function CatalogPanel({
             {sections.map((section) => (
               <section key={section.id} aria-labelledby={`${headingId}-${section.id}`}>
                 <div className="mb-4 flex items-baseline justify-between gap-3 border-b pb-2">
-                  <h2 id={`${headingId}-${section.id}`} className="text-xl leading-snug font-bold">
+                  <h2
+                    id={`${headingId}-${section.id}`}
+                    className="text-xl leading-snug font-semibold"
+                  >
                     {section.label}
                   </h2>
                   <span className="shrink-0 text-sm text-primary tabular">
@@ -222,7 +225,7 @@ export function CatalogPanel({
             ))}
           </div>
         ) : (
-          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-12 shadow-card text-center">
+          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-12 shadow-xs text-center">
             {term ? (
               <>
                 <p className="text-muted-foreground">Menu “{query.trim()}” tidak ditemukan.</p>

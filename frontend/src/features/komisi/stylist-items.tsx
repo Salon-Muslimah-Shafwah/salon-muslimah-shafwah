@@ -79,7 +79,7 @@ export function StylistItems({
       className={className}
     >
       {state.status === "success" && reviewOnly && review.length > 0 && (
-        <p className="mb-4 flex items-start gap-2 rounded-lg bg-tone-amber-soft px-3 py-2 text-xs text-foreground md:mb-5">
+        <p className="mb-4 flex items-start gap-2 rounded-lg border bg-card px-3 py-2 text-xs text-foreground md:mb-5">
           <Tags className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
           <span>
             Isi tarif menunya di{" "}
@@ -124,7 +124,7 @@ export function StylistItems({
         <>
           <div className="-mx-4 -mt-4 hidden md:-mx-5 md:-mt-5 md:block">
             <table className="w-full text-sm">
-              <thead className="border-b bg-muted/60 text-left text-xs text-muted-foreground">
+              <thead className="border-b text-left text-muted-foreground">
                 <tr>
                   <th className="px-4 py-2.5 font-medium md:pl-5">Tanggal</th>
                   <th className="px-3 py-2.5 font-medium">Menu</th>

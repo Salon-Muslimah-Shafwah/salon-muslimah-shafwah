@@ -126,7 +126,7 @@ export function ServiceList({
     <div className="grid gap-4 xl:grid-cols-[16rem_minmax(0,1fr)] xl:items-start xl:gap-5">
       <nav
         aria-label="Kategori menu"
-        className="hidden flex-col rounded-xl border bg-card shadow-card xl:flex"
+        className="hidden flex-col rounded-xl border bg-card shadow-xs xl:flex"
       >
         <div className="flex items-center justify-between gap-2 border-b py-2.5 pr-2 pl-4">
           <h3 className="text-sm font-semibold">Kategori</h3>
@@ -152,7 +152,7 @@ export function ServiceList({
                   className={cn(
                     "flex min-h-10 w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors duration-150",
                     selected
-                      ? "bg-primary-soft font-semibold text-primary"
+                      ? "bg-accent font-semibold text-primary"
                       : "text-foreground hover:bg-muted",
                   )}
                 >
@@ -205,7 +205,7 @@ export function ServiceList({
 
       <section
         aria-labelledby="menu-list-title"
-        className="min-w-0 overflow-hidden rounded-xl border bg-card shadow-card"
+        className="min-w-0 overflow-hidden rounded-xl border bg-card shadow-xs"
       >
         <div className="flex flex-col gap-3 border-b px-4 py-3.5 md:px-5 lg:flex-row lg:items-center">
           <div className="flex min-w-0 items-center gap-2 lg:mr-auto">
@@ -243,7 +243,7 @@ export function ServiceList({
         ) : (
           <>
             <table className="hidden w-full text-sm md:table">
-              <thead className="border-b bg-muted/60 text-left text-xs text-muted-foreground">
+              <thead className="border-b text-left text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3 font-medium md:pl-5">Nama menu</th>
                   <th className="hidden px-4 py-3 font-medium lg:table-cell">Jenis harga</th>

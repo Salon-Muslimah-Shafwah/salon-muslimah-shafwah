@@ -89,9 +89,7 @@ function ReasonForm({
               key={item}
               className={cn(
                 "flex min-h-11 cursor-pointer items-center gap-3 rounded-md border px-3 text-sm transition-colors",
-                reason === item
-                  ? "border-primary bg-primary-soft font-medium"
-                  : "hover:bg-muted/50",
+                reason === item ? "border-primary bg-accent font-medium" : "hover:bg-muted/50",
               )}
             >
               <input
