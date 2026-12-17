@@ -14,6 +14,7 @@ import { formatPhone, isPhoneLike } from "@/lib/phone";
 import type { Customer } from "@/types/api";
 import { membersWithPhone } from "./api";
 import { isValidPhone, type AppointmentDraft, type DraftErrors } from "./appointment";
+import { Card } from "@/components/ui/card";
 
 type SearchState =
   | { status: "idle" | "loading" }
@@ -314,9 +315,9 @@ function NewCustomer({
         />
         <FieldError id="catat-phone-error" message={errors.phone} />
         {matches.length > 0 && (
-          <div
+          <Card
             role="status"
-            className="space-y-2 rounded-lg border bg-card px-3 py-2.5 text-sm text-info"
+            className="space-y-2 rounded-lg px-3 py-2.5 text-sm text-info shadow-none"
           >
             <p className="flex gap-2">
               <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -345,7 +346,7 @@ function NewCustomer({
                 </Button>
               ))}
             </div>
-          </div>
+          </Card>
         )}
       </div>
     </div>

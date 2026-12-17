@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import type { AppointmentCalendar, AppointmentStatus } from "@/types/api";
 import { dayLabel, monthGrid, STATUS_LABEL, timeLabel } from "./appointment";
 import { WeekdayRow } from "./day-calendar";
+import { Card } from "@/components/ui/card";
 
 /** Nama yang tampil di satu tanggal (layar lebar); sisanya "+n lagi". */
 const NAMES_PER_DAY = 3;
@@ -23,10 +24,7 @@ export function MonthBoard({
   onDate: (date: string) => void;
 }) {
   return (
-    <section
-      aria-label="Booking sebulan"
-      className="rounded-xl border bg-card p-2 shadow-xs sm:p-4"
-    >
+    <Card role="region" aria-label="Booking sebulan" className="gap-0 p-2 shadow-xs sm:p-4">
       <table className="w-full table-fixed border-collapse text-sm">
         <WeekdayRow />
         <tbody>
@@ -57,7 +55,7 @@ export function MonthBoard({
           Tutup
         </li>
       </ul>
-    </section>
+    </Card>
   );
 }
 

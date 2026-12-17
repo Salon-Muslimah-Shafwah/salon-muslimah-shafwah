@@ -5,6 +5,16 @@ import { UserAvatar } from "@/components/user-avatar";
 import { formatRupiah } from "@/lib/format";
 import type { Id, PayrollPreviewRow } from "@/types/api";
 import { payrollSummary, STATUS_BADGE, statusLabel, type PayrollTotals } from "./salary";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Card } from "@/components/ui/card";
 
 function StatusBadge({ row }: { row: PayrollPreviewRow }) {
   const status = payrollSummary(row).status;
@@ -32,9 +42,10 @@ export function PayrollTable({
   const counted = summaries.filter(({ summary }) => summary.total !== null).length;
 
   return (
-    <section
+    <Card
+      role="region"
       aria-labelledby="gaji-recap-title"
-      className="flex min-w-0 flex-col rounded-xl border bg-card shadow-xs"
+      className="py-0 gap-0 flex min-w-0 flex-col shadow-xs"
     >
       <div className="border-b px-4 py-3.5 md:px-5">
         <h3 id="gaji-recap-title" className="text-base leading-snug font-semibold">
@@ -46,32 +57,36 @@ export function PayrollTable({
       </div>
 
       <div className="hidden lg:block">
-        <table className="w-full text-sm">
-          <thead className="border-b text-left text-muted-foreground">
-            <tr>
-              <th className="px-4 py-3 font-medium md:pl-5">Stylist</th>
-              <th className="px-3 py-3 text-right font-medium">Hari kerja</th>
-              <th className="px-3 py-3 text-right font-medium">Komisi</th>
-              <th className="hidden px-3 py-3 xl:table-cell text-right font-medium">
+        <Table className="w-full text-sm [&_td]:whitespace-normal [&_th]:whitespace-normal">
+          <TableHeader className="border-b text-left text-muted-foreground">
+            <TableRow>
+              <TableHead className="px-4 py-3 font-medium md:pl-5">Stylist</TableHead>
+              <TableHead className="px-3 py-3 text-right font-medium">Hari kerja</TableHead>
+              <TableHead className="px-3 py-3 text-right font-medium">Komisi</TableHead>
+              <TableHead className="hidden px-3 py-3 xl:table-cell text-right font-medium">
                 Pokok + harian
-              </th>
-              <th className="hidden px-3 py-3 xl:table-cell text-right font-medium">Bonus</th>
-              <th className="hidden px-3 py-3 xl:table-cell text-right font-medium">Potongan</th>
-              <th className="px-3 py-3 text-right font-medium">Total gaji</th>
-              <th className="px-3 py-3 font-medium">Status</th>
-              <th className="px-4 py-3 md:pr-5">
+              </TableHead>
+              <TableHead className="hidden px-3 py-3 xl:table-cell text-right font-medium">
+                Bonus
+              </TableHead>
+              <TableHead className="hidden px-3 py-3 xl:table-cell text-right font-medium">
+                Potongan
+              </TableHead>
+              <TableHead className="px-3 py-3 text-right font-medium">Total gaji</TableHead>
+              <TableHead className="px-3 py-3 font-medium">Status</TableHead>
+              <TableHead className="px-4 py-3 md:pr-5">
                 <span className="sr-only">Aksi</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {summaries.map(({ row, summary }) => (
-              <tr
+              <TableRow
                 key={row.staffId}
                 className="group cursor-pointer transition-colors duration-150 hover:bg-muted/50"
                 onClick={() => onOpen(row.staffId)}
               >
-                <td className="px-4 py-2.5 md:pl-5">
+                <TableCell className="px-4 py-2.5 md:pl-5">
                   <button
                     type="button"
                     className="flex min-h-10 items-center gap-3 rounded-md text-left font-semibold underline-offset-4 decoration-foreground/30 outline-none group-hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -83,30 +98,32 @@ export function PayrollTable({
                     <UserAvatar name={row.nama} size="sm" />
                     {row.nama}
                   </button>
-                </td>
-                <td className="px-3 py-2.5 text-right whitespace-nowrap tabular">
+                </TableCell>
+                <TableCell className="px-3 py-2.5 text-right whitespace-nowrap tabular">
                   {summary.workDays ?? "—"}
                   {summary.status === "draft" && (
                     <span className="ml-1 text-xs text-muted-foreground">saran</span>
                   )}
-                </td>
-                <td className="px-3 py-2.5 text-right tabular">{formatRupiah(summary.komisi)}</td>
-                <td className="hidden px-3 xl:table-cell py-2.5 text-right tabular">
+                </TableCell>
+                <TableCell className="px-3 py-2.5 text-right tabular">
+                  {formatRupiah(summary.komisi)}
+                </TableCell>
+                <TableCell className="hidden px-3 xl:table-cell py-2.5 text-right tabular">
                   {money(summary.fixed)}
-                </td>
-                <td className="hidden px-3 xl:table-cell py-2.5 text-right tabular">
+                </TableCell>
+                <TableCell className="hidden px-3 xl:table-cell py-2.5 text-right tabular">
                   {money(summary.bonus)}
-                </td>
-                <td className="hidden px-3 xl:table-cell py-2.5 text-right tabular">
+                </TableCell>
+                <TableCell className="hidden px-3 xl:table-cell py-2.5 text-right tabular">
                   {summary.potongan ? `−${formatRupiah(summary.potongan)}` : "—"}
-                </td>
-                <td className="px-3 py-2.5 text-right font-semibold tabular">
+                </TableCell>
+                <TableCell className="px-3 py-2.5 text-right font-semibold tabular">
                   {money(summary.total)}
-                </td>
-                <td className="px-3 py-2.5">
+                </TableCell>
+                <TableCell className="px-3 py-2.5">
                   <StatusBadge row={row} />
-                </td>
-                <td className="px-4 py-1.5 text-right md:pr-3">
+                </TableCell>
+                <TableCell className="px-4 py-1.5 text-right md:pr-3">
                   {row.payroll ? (
                     <Button
                       variant="ghost"
@@ -123,26 +140,34 @@ export function PayrollTable({
                   ) : (
                     <ChevronRight className="ml-auto size-4 text-muted-foreground" aria-hidden />
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-          <tfoot className="border-t bg-muted/40 font-semibold">
-            <tr>
-              <td className="px-4 py-3 md:pl-5" colSpan={2}>
+          </TableBody>
+          <TableFooter className="border-t bg-muted/40 font-semibold">
+            <TableRow>
+              <TableCell className="px-4 py-3 md:pl-5" colSpan={2}>
                 Total {counted} stylist
-              </td>
-              <td className="px-3 py-3 text-right tabular">{formatRupiah(totals.komisi)}</td>
-              <td className="px-3 py-3 text-right tabular">{formatRupiah(sum((s) => s.fixed))}</td>
-              <td className="px-3 py-3 text-right tabular">{formatRupiah(sum((s) => s.bonus))}</td>
-              <td className="hidden px-3 py-3 text-right tabular xl:table-cell">
+              </TableCell>
+              <TableCell className="px-3 py-3 text-right tabular">
+                {formatRupiah(totals.komisi)}
+              </TableCell>
+              <TableCell className="px-3 py-3 text-right tabular">
+                {formatRupiah(sum((s) => s.fixed))}
+              </TableCell>
+              <TableCell className="px-3 py-3 text-right tabular">
+                {formatRupiah(sum((s) => s.bonus))}
+              </TableCell>
+              <TableCell className="hidden px-3 py-3 text-right tabular xl:table-cell">
                 {sum((s) => s.potongan) ? `−${formatRupiah(sum((s) => s.potongan))}` : "—"}
-              </td>
-              <td className="px-3 py-3 text-right tabular">{formatRupiah(totals.total)}</td>
-              <td className="px-4 py-3" colSpan={2} />
-            </tr>
-          </tfoot>
-        </table>
+              </TableCell>
+              <TableCell className="px-3 py-3 text-right tabular">
+                {formatRupiah(totals.total)}
+              </TableCell>
+              <TableCell className="px-4 py-3" colSpan={2} />
+            </TableRow>
+          </TableFooter>
+        </Table>
       </div>
 
       <ul className="divide-y lg:hidden">
@@ -177,6 +202,6 @@ export function PayrollTable({
           <span className="tabular">{formatRupiah(totals.total)}</span>
         </li>
       </ul>
-    </section>
+    </Card>
   );
 }

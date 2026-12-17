@@ -26,6 +26,7 @@ import {
   voucherValueLabel,
   type AppliedVoucher,
 } from "./voucher";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 /** Selisih hari dari ulang tahun yang baru lewat (0..-29), atau null di luar masa voucher. */
 function recentBirthday(customer: Customer, status: BirthdayVoucherStatus, today: string) {
@@ -178,12 +179,14 @@ function BirthdayContent({
             )}
           </p>
         ) : (
-          <p className="flex items-start gap-2 rounded-md bg-warning/10 px-3 py-2 text-sm">
-            <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-            {lines.length
-              ? `${!estimate.ok ? estimate.reason : ""} Voucher tetap bisa dipasang dan berlaku setelah syarat terpenuhi.`
-              : "Diskon dihitung setelah menu ditambahkan ke pesanan."}
-          </p>
+          <Alert>
+            <CircleAlert aria-hidden />
+            <AlertDescription>
+              {lines.length
+                ? `${!estimate.ok ? estimate.reason : ""} Voucher tetap bisa dipasang dan berlaku setelah syarat terpenuhi.`
+                : "Diskon dihitung setelah menu ditambahkan ke pesanan."}
+            </AlertDescription>
+          </Alert>
         )}
         <p className="text-center text-xs text-muted-foreground">
           Komisi stylist tetap dihitung dari harga normal.

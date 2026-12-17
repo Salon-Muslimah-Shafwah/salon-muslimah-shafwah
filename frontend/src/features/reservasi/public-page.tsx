@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { PhoneInput } from "@/components/phone-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { pillItem } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { chatStatus } from "@/features/chat/api";
@@ -44,6 +43,15 @@ import {
 } from "./schedule";
 import { DayStrip, ScheduleCalendar, SlotGrid } from "./schedule-picker";
 import { ServicePicker } from "./service-picker";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+} from "@/components/ui/empty";
+import { Card } from "@/components/ui/card";
 
 /** Pilihan yang dibawa tautan dari beranda. */
 interface Prefill {
@@ -61,6 +69,8 @@ const STRIP_DAYS = 14;
  * pelanggan menekan "Isi formulir reservasi" di panel Tanya Shafwah, supaya sumbernya tercatat
  * "Chatbot" di daftar reservasi kasir. Beranda menautkan ke `?tanggal=…&jam=…` atau `?layanan=…`.
  */
+const BEBAS = "__bebas";
+
 export function PublicReservationPage() {
   const [params] = useSearchParams();
   const [source, setSource] = useState<"FORM" | "CHATBOT">(
@@ -137,11 +147,17 @@ export function PublicReservationPage() {
             <div className="mt-6 md:mt-9">
               {form.state.status === "loading" && <FormSkeleton />}
               {form.state.status === "error" && (
-                <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center">
-                  <CircleAlert className="size-8 text-destructive" aria-hidden />
-                  <p className="text-muted-foreground">{form.state.message}</p>
-                  <Button onClick={form.retry}>Coba lagi</Button>
-                </div>
+                <Empty className="border border-solid bg-card ">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon" className="text-destructive">
+                      <CircleAlert />
+                    </EmptyMedia>
+                    <EmptyDescription>{form.state.message}</EmptyDescription>
+                  </EmptyHeader>
+                  <EmptyContent>
+                    <Button onClick={form.retry}>Coba lagi</Button>
+                  </EmptyContent>
+                </Empty>
               )}
               {form.state.status === "success" && (
                 <PublicForm
@@ -405,28 +421,30 @@ function PublicForm({
             }
             done={scheduled}
           >
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Stylist">
-              {[{ id: "", name: "Bebas" }, ...options.staff].map((item) => {
-                const busy = !!item.id && !!slot?.busyStaff.includes(item.id);
-                const selected = draft.staffId === item.id;
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              spacing={2}
+              aria-label="Stylist"
+              className="flex-wrap"
+              value={draft.staffId || BEBAS}
+              onValueChange={(next) => next && update({ staffId: next === BEBAS ? "" : next })}
+            >
+              {[{ id: BEBAS, name: "Bebas" }, ...options.staff].map((item) => {
+                const busy = item.id !== BEBAS && !!slot?.busyStaff.includes(item.id);
                 return (
-                  <button
-                    key={item.id || "bebas"}
-                    type="button"
+                  <ToggleGroupItem
+                    key={item.id}
+                    value={item.id}
                     disabled={busy}
-                    aria-pressed={selected}
-                    onClick={() => update({ staffId: item.id })}
-                    className={pillItem(
-                      selected,
-                      "px-5 text-base disabled:cursor-not-allowed disabled:border-dashed disabled:bg-transparent disabled:text-muted-foreground lg:h-11",
-                    )}
+                    className="h-11 px-5 text-base md:h-11 data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground disabled:border-dashed"
                   >
                     {item.name}
                     {busy && <span className="text-xs font-normal">ada janji</span>}
-                  </button>
+                  </ToggleGroupItem>
                 );
               })}
-            </div>
+            </ToggleGroup>
           </Step>
 
           <Step number={4} title="Data Anda" done={nameDone && phoneDone && draft.consent}>
@@ -505,7 +523,7 @@ function PublicForm({
       </div>
 
       <aside className="sticky top-24 hidden space-y-4 lg:block" aria-label="Ringkasan janji temu">
-        <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
+        <Card className="py-0 gap-0 overflow-hidden shadow-xs">
           <div className="border-b px-6 pt-5 pb-5" aria-live="polite">
             <p className="text-sm text-muted-foreground">Janji temu Anda</p>
             <p className="mt-2 text-4xl leading-none font-semibold tracking-tight tabular">
@@ -555,7 +573,7 @@ function PublicForm({
                 : "Sudah lengkap, tinggal dikirim."}
             </p>
           </div>
-        </div>
+        </Card>
         {invite}
       </aside>
 
@@ -585,7 +603,7 @@ function Success({ receipt, onAgain }: { receipt: AppointmentReceipt; onAgain: (
   const first = receipt.customerName.trim().split(/\s+/)[0];
   return (
     <div className="mx-auto max-w-xl" role="status">
-      <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
+      <Card className="py-0 gap-0 overflow-hidden shadow-xs">
         <div className="border-b px-6 py-8 sm:px-8">
           <div>
             <CircleCheck className="mb-4 size-8 text-success" aria-hidden />
@@ -632,7 +650,7 @@ function Success({ receipt, onAgain }: { receipt: AppointmentReceipt; onAgain: (
         <p className="border-t border-dashed px-6 py-5 text-muted-foreground sm:px-9">
           Simpan kode ini. Kalau perlu mengubah jadwal, sebutkan saat admin menghubungi Anda.
         </p>
-      </div>
+      </Card>
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         <Button variant="outline" size="pos" onClick={onAgain}>
           Buat reservasi lain

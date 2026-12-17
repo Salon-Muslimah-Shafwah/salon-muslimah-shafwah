@@ -7,6 +7,14 @@ import { formatDate, formatRupiah, maskPhone } from "@/lib/format";
 import type { CustomerSegments, MemberSegment, SegmentMember } from "@/types/api";
 import { SegmentBadge } from "./segment-badge";
 import { greetingMessage, SEGMENT_META, whatsappLink } from "./segment";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 const PAGE_SIZE = 20;
 
@@ -94,30 +102,32 @@ export function SegmentList({
   return (
     <>
       <div className="hidden md:block">
-        <table className="w-full text-sm">
-          <thead className="border-b text-left text-muted-foreground">
-            <tr>
-              <th className="px-4 py-3 font-medium">Nama</th>
-              <th className="px-4 py-3 font-medium">Segmen</th>
-              <th
+        <Table className="w-full text-sm [&_td]:whitespace-normal [&_th]:whitespace-normal">
+          <TableHeader className="border-b text-left text-muted-foreground">
+            <TableRow>
+              <TableHead className="px-4 py-3 font-medium">Nama</TableHead>
+              <TableHead className="px-4 py-3 font-medium">Segmen</TableHead>
+              <TableHead
                 className="px-4 py-3 text-right font-medium lg:whitespace-nowrap"
                 title={`Jumlah hari berbeda member datang dalam ${data.lookbackDays} hari terakhir`}
               >
                 Hari datang ({data.lookbackDays} hr)
-              </th>
-              <th className="hidden px-4 py-3 text-right font-medium whitespace-nowrap xl:table-cell">
+              </TableHead>
+              <TableHead className="hidden px-4 py-3 text-right font-medium whitespace-nowrap xl:table-cell">
                 Belanja ({data.lookbackDays} hr)
-              </th>
-              <th className="px-4 py-3 font-medium whitespace-nowrap">Terakhir datang</th>
-              <th className="px-4 py-3 text-right font-medium">
+              </TableHead>
+              <TableHead className="px-4 py-3 font-medium whitespace-nowrap">
+                Terakhir datang
+              </TableHead>
+              <TableHead className="px-4 py-3 text-right font-medium">
                 <span className="sr-only">Sapa</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((member) => (
-              <tr key={member.id} className="hover:bg-muted/50">
-                <td className="px-4 py-3">
+              <TableRow key={member.id} className="hover:bg-muted/50">
+                <TableCell className="px-4 py-3">
                   <span className="flex items-center gap-3">
                     <UserAvatar name={member.name} size="sm" />
                     <span className="min-w-0 leading-tight">
@@ -132,33 +142,33 @@ export function SegmentList({
                       </span>
                     </span>
                   </span>
-                </td>
-                <td className="px-4 py-3">
+                </TableCell>
+                <TableCell className="px-4 py-3">
                   <SegmentBadge
                     segment={member.segment}
                     member={member}
                     lookbackDays={data.lookbackDays}
                   />
-                </td>
-                <td className="px-4 py-3 text-right tabular">{member.frequency}</td>
-                <td className="hidden px-4 py-3 text-right tabular xl:table-cell">
+                </TableCell>
+                <TableCell className="px-4 py-3 text-right tabular">{member.frequency}</TableCell>
+                <TableCell className="hidden px-4 py-3 text-right tabular xl:table-cell">
                   {formatRupiah(member.monetary)}
-                </td>
-                <td className="px-4 py-3">
+                </TableCell>
+                <TableCell className="px-4 py-3">
                   <span className="block whitespace-nowrap tabular">
                     {formatDate(member.lastVisit)}
                   </span>
                   <span className="text-xs text-muted-foreground tabular">
                     {member.recencyDays} hari lalu
                   </span>
-                </td>
-                <td className="px-4 py-3 text-right">
+                </TableCell>
+                <TableCell className="px-4 py-3 text-right">
                   <WhatsAppButton member={member} labelClassName="sr-only xl:not-sr-only" />
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       <ul className="divide-y md:hidden">

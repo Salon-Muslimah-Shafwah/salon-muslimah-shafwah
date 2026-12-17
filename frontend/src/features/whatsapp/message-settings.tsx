@@ -15,6 +15,7 @@ import { errorMessage } from "@/lib/errors";
 import type { WhatsappSettings } from "@/types/api";
 import { saveWhatsappSettings } from "./api";
 import { REMINDER_TIMES } from "./whatsapp";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const SWITCHES: {
   key: Exclude<keyof WhatsappSettings, "reminderTime">;
@@ -88,11 +89,10 @@ export function MessageSettings({
         {SWITCHES.map(({ key, label, hint }) => (
           <li key={key}>
             <label className="flex cursor-pointer items-start gap-3 px-4 py-3 transition-colors hover:bg-muted/40 md:px-5">
-              <input
-                type="checkbox"
-                className="mt-0.5 size-5 shrink-0 accent-primary"
+              <Checkbox
+                className="mt-0.5"
                 checked={draft[key]}
-                onChange={(event) => setDraft({ ...draft, [key]: event.target.checked })}
+                onCheckedChange={(checked) => setDraft({ ...draft, [key]: checked === true })}
               />
               <span className="min-w-0 text-sm leading-snug">
                 <span className="block font-medium">{label}</span>

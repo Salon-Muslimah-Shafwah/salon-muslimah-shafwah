@@ -15,6 +15,7 @@ import {
   STATUS_LABEL,
 } from "./closing";
 import { DaySummary } from "./day-summary";
+import { Card } from "@/components/ui/card";
 
 /** Hari yang sudah ditutup: ringkasan tersimpan, peringatan transaksi susulan, cetak dan koreksi. */
 export function ClosedSummary({
@@ -33,9 +34,9 @@ export function ClosedSummary({
   return (
     <div className="space-y-4 md:space-y-5">
       {late && (
-        <div
+        <Card
           role="alert"
-          className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center"
+          className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center shadow-none"
         >
           <TriangleAlert className="size-5 shrink-0 text-warning" aria-hidden />
           <p className="min-w-0 flex-1 text-sm">
@@ -51,14 +52,15 @@ export function ClosedSummary({
               Koreksi
             </Button>
           )}
-        </div>
+        </Card>
       )}
       <DaySummary date={data.date} sales={data.sales} />
 
       <div className="grid gap-4 md:gap-5 xl:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] xl:items-start">
-        <section
+        <Card
+          role="region"
           aria-labelledby="tk-closed-title"
-          className="min-w-0 rounded-xl border bg-card shadow-xs"
+          className="py-0 gap-0 min-w-0 shadow-xs"
         >
           <div className="flex items-start gap-3 border-b p-4 md:p-5">
             <CircleCheck className="size-8 shrink-0 text-success" aria-hidden />
@@ -134,7 +136,7 @@ export function ClosedSummary({
               </Link>
             </Button>
           </div>
-        </section>
+        </Card>
         <section
           aria-labelledby="tk-report-title"
           className="hidden min-w-0 rounded-xl border bg-muted/40 p-5 xl:block"

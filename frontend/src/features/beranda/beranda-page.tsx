@@ -5,7 +5,6 @@ import { PublicFooter, PublicHeader, publicWidth } from "@/components/layout/pub
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { pillGroup, pillItem } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { chatStatus } from "@/features/chat/api";
 import { PublicChatPanel } from "@/features/chat/public-chat";
@@ -16,6 +15,7 @@ import { useRequest, type RequestState } from "@/hooks/use-request";
 import { cn } from "@/lib/utils";
 import type { AppointmentOptions } from "@/types/api";
 import { bookingHours, closedDays, nextFreeDay, priceGroups } from "./beranda";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 type FormState = RequestState<{ options: AppointmentOptions; schedule: Schedule }>;
 
@@ -208,42 +208,35 @@ function Prices({ state, onRetry }: { state: FormState; onRetry: () => void }) {
           />
         )}
         {state.status === "error" && (
-          <div className="mt-8 flex flex-col items-start gap-4 rounded-xl border bg-card p-6 shadow-xs">
+          <Card className="mt-8 flex flex-col items-start gap-4 p-6 shadow-xs">
             <p>Daftar harga belum bisa dimuat. {state.message}</p>
             <Button variant="outline" onClick={onRetry}>
               Coba lagi
             </Button>
-          </div>
+          </Card>
         )}
         {group && (
           <div className="mt-8 grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10">
-            <div
-              role="group"
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              spacing={2}
               aria-label="Kategori layanan"
-              className={cn(
-                pillGroup,
-                "lg:sticky lg:top-24 lg:mx-0 lg:max-w-none lg:flex-col lg:self-start lg:overflow-visible lg:p-0",
-              )}
+              className="-mx-1 w-auto max-w-[calc(100%+0.5rem)] justify-start overflow-x-auto px-1 py-1 scrollbar-none lg:sticky lg:top-24 lg:mx-0 lg:max-w-none lg:flex-col lg:items-stretch lg:self-start lg:overflow-visible lg:p-0"
+              value={group.id}
+              onValueChange={(value) => value && setSelected(value)}
             >
               {groups.map((item) => (
-                <button
+                <ToggleGroupItem
                   key={item.id}
-                  type="button"
-                  aria-pressed={item.id === group.id}
-                  onClick={() => setSelected(item.id)}
-                  className={cn(
-                    pillItem(item.id === group.id),
-                    "lg:h-auto lg:min-h-9 lg:justify-start lg:border-transparent lg:py-2 lg:text-left lg:whitespace-normal lg:shadow-none",
-                    item.id === group.id
-                      ? "lg:bg-muted lg:text-foreground"
-                      : "lg:bg-transparent lg:text-muted-foreground lg:hover:bg-muted/50 lg:hover:text-foreground",
-                  )}
+                  value={item.id}
+                  className="data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground lg:h-auto lg:min-h-9 lg:justify-start lg:border-transparent lg:py-2 lg:text-left lg:whitespace-normal lg:shadow-none lg:data-[state=on]:border-transparent lg:data-[state=on]:bg-muted lg:data-[state=on]:text-foreground"
                 >
                   {item.title}
-                </button>
+                </ToggleGroupItem>
               ))}
-            </div>
-            <div className="rounded-xl border bg-card px-5 pt-5 pb-2 shadow-xs md:px-6 md:pt-6 md:pb-3">
+            </ToggleGroup>
+            <Card className="gap-0 px-5 pt-5 pb-2 shadow-xs md:px-6 md:pt-6 md:pb-3">
               <h3 className="text-lg font-semibold">{group.title}</h3>
               <ul className="mt-2 grid md:grid-cols-2 md:gap-x-12">
                 {group.rows.map((row) => (
@@ -271,7 +264,7 @@ function Prices({ state, onRetry }: { state: FormState; onRetry: () => void }) {
                   </li>
                 ))}
               </ul>
-            </div>
+            </Card>
           </div>
         )}
       </div>

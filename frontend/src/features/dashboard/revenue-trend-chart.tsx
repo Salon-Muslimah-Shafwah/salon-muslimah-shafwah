@@ -1,8 +1,6 @@
 import { Area, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart";
-import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { formatRupiah } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import {
   formatCompactRupiah,
   type Granularity,
@@ -10,6 +8,7 @@ import {
   type TrendPoint,
 } from "./aggregate";
 import { DashboardCard } from "./dashboard-card";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 const DESCRIPTIONS: Record<Granularity, string> = {
   day: "Per hari, dibanding periode lalu",
@@ -108,30 +107,33 @@ export function RevenueTrendChart({
       description={DESCRIPTIONS[granularity]}
       action={
         choices.length > 1 && (
-          <div
-            className={cn(segmentedGroup, "print:hidden")}
-            role="group"
+          <ToggleGroup
+            type="single"
+            variant="outline"
             aria-label="Kelompokkan tren"
+            className="print:hidden"
+            value={granularity}
+            onValueChange={(value) => {
+              const option = options.find((item) => item.value === value);
+              if (option && !option.disabledReason) onGranularity(option.value);
+            }}
           >
             {options.map((option) => (
-              <button
+              <ToggleGroupItem
                 key={option.value}
-                type="button"
-                aria-pressed={option.value === granularity}
+                value={option.value}
                 aria-disabled={option.disabledReason ? true : undefined}
                 title={option.disabledReason ?? undefined}
-                className={segmentedItem(
-                  option.value === granularity,
+                className={
                   option.disabledReason
                     ? "cursor-not-allowed opacity-45 hover:bg-transparent hover:text-muted-foreground"
-                    : undefined,
-                )}
-                onClick={() => !option.disabledReason && onGranularity(option.value)}
+                    : undefined
+                }
               >
                 {option.label}
-              </button>
+              </ToggleGroupItem>
             ))}
-          </div>
+          </ToggleGroup>
         )
       }
     >

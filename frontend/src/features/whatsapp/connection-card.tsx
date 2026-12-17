@@ -14,6 +14,8 @@ import { formatPhone } from "@/lib/phone";
 import type { WhatsappOverview, WhatsappState } from "@/types/api";
 import { connectWhatsapp, disconnectWhatsapp, loadQr, sendTestMessage } from "./api";
 import { messageTime } from "./whatsapp";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Card } from "@/components/ui/card";
 
 const STATE: Record<
   WhatsappState,
@@ -70,9 +72,10 @@ export function ConnectionCard({
   }
 
   return (
-    <section
+    <Card
+      role="region"
       aria-labelledby="wa-connection"
-      className="flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4 shadow-xs md:p-5"
+      className="flex min-w-0 flex-col gap-4 p-4 shadow-xs md:p-5"
     >
       <div className="flex items-start gap-3">
         <IconBadge icon={Smartphone} tone={state === "CONNECTED" ? "green" : "amber"} />
@@ -94,15 +97,17 @@ export function ConnectionCard({
       </div>
 
       {restriction && (
-        <div className="flex items-start gap-2 rounded-lg bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
-          <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <p>
-            WhatsApp membatasi nomor ini
-            {restriction.until && ` sampai ${messageTime(restriction.until)}`}, jadi pesan otomatis
-            berhenti dulu. Jangan scan ulang. Kabari pelanggan lewat tombol WhatsApp di halaman
-            Reservasi.
-          </p>
-        </div>
+        <Alert variant="destructive">
+          <TriangleAlert aria-hidden />
+          <AlertDescription>
+            <p>
+              WhatsApp membatasi nomor ini
+              {restriction.until && ` sampai ${messageTime(restriction.until)}`}, jadi pesan
+              otomatis berhenti dulu. Jangan scan ulang. Kabari pelanggan lewat tombol WhatsApp di
+              halaman Reservasi.
+            </p>
+          </AlertDescription>
+        </Alert>
       )}
 
       {state === "CONNECTED" && (
@@ -183,19 +188,21 @@ export function ConnectionCard({
           </div>
         </div>
       </ResponsiveDialog>
-    </section>
+    </Card>
   );
 }
 
 function Risk() {
   return (
-    <p className="flex items-start gap-2 rounded-lg border bg-card px-3 py-2.5 text-sm text-warning">
-      <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <span>
-        Ini bukan jalur resmi WhatsApp, jadi nomor yang dipakai bisa dibatasi atau diblokir
-        sewaktu-waktu.
-      </span>
-    </p>
+    <Alert className="[&>svg]:text-warning">
+      <TriangleAlert aria-hidden />
+      <AlertDescription>
+        <span>
+          Ini bukan jalur resmi WhatsApp, jadi nomor yang dipakai bisa dibatasi atau diblokir
+          sewaktu-waktu.
+        </span>
+      </AlertDescription>
+    </Alert>
   );
 }
 

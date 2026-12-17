@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import type { Category, Id, TreatmentPackage } from "@/types/api";
 import { categoryTitle, filterPackages } from "./catalog";
 import { ListToolbar, type ListFilters } from "./service-list";
+import { Card } from "@/components/ui/card";
 
 const VISIBLE_ITEMS = 4;
 
@@ -29,9 +30,10 @@ export function PackageList({
 }) {
   const rows = filterPackages(packages, filters);
   return (
-    <section
+    <Card
+      role="region"
       aria-labelledby="package-list-title"
-      className="overflow-hidden rounded-xl border bg-card shadow-xs"
+      className="py-0 gap-0 overflow-hidden shadow-xs"
     >
       <div className="flex flex-col gap-3 border-b px-4 py-3.5 md:px-5 lg:flex-row lg:items-center">
         <div className="lg:mr-auto">
@@ -136,6 +138,6 @@ export function PackageList({
           })}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }

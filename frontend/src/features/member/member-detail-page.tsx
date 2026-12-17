@@ -44,6 +44,7 @@ import { SegmentBadge } from "./segment-badge";
 import { BirthdayBadge, lastVisitLabel } from "./member-list-page";
 import { SegmentNote } from "./segment-note";
 import { useMemberSegment } from "./use-segments";
+import { Card } from "@/components/ui/card";
 
 export function MemberDetailPage() {
   const { id = "" } = useParams();
@@ -116,7 +117,7 @@ function MemberDetail({
           <span className="truncate text-foreground">{customer.name}</span>
         </nav>
 
-        <section className="rounded-xl border bg-card shadow-xs">
+        <Card className="py-0 gap-0 shadow-xs">
           <div className="flex flex-col gap-4 p-4 md:flex-row md:items-center md:p-6">
             <UserAvatar name={customer.name} size="lg" className="hidden sm:inline-flex" />
             <div className="min-w-0 flex-1 space-y-1.5">
@@ -195,7 +196,7 @@ function MemberDetail({
               },
             ]}
           />
-        </section>
+        </Card>
 
         {!history.complete && (
           <p className="text-xs text-muted-foreground">
@@ -208,7 +209,7 @@ function MemberDetail({
         )}
 
         <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
-          <section aria-labelledby="history-title" className="rounded-xl border bg-card shadow-xs">
+          <Card role="region" aria-labelledby="history-title" className="py-0 gap-0 shadow-xs">
             <h3
               id="history-title"
               className="border-b px-5 py-4 text-lg leading-tight font-semibold"
@@ -264,7 +265,7 @@ function MemberDetail({
                 Belum ada riwayat kunjungan.
               </p>
             )}
-          </section>
+          </Card>
 
           <div className="space-y-5 self-start">
             <MembershipCard customer={customer} onChanged={onChanged} />
@@ -310,10 +311,10 @@ function MemberDetail({
 /** Satu bagian di panel samping (Menu Favorit, Stylist Langganan, Voucher). */
 function SideCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-xl border bg-card shadow-xs">
+    <Card className="py-0 gap-0 shadow-xs">
       <h3 className="border-b px-5 py-3.5 text-base font-semibold">{title}</h3>
       <div className="p-5">{children}</div>
-    </section>
+    </Card>
   );
 }
 

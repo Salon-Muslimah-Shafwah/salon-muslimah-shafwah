@@ -13,6 +13,13 @@ import { ClosedSummary } from "./closed-summary";
 import { closingTime } from "./closing";
 import { ClosingForm } from "./closing-form";
 import { ClosingHistory } from "./closing-history";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+} from "@/components/ui/empty";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -73,11 +80,17 @@ export function TutupKasirPage() {
 
         {day.state.status === "loading" && <PageSkeleton />}
         {day.state.status === "error" && (
-          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-xs">
-            <CircleAlert className="size-8 text-destructive" aria-hidden />
-            <p className="text-muted-foreground">{day.state.message}</p>
-            <Button onClick={day.retry}>Coba lagi</Button>
-          </div>
+          <Empty className="border border-solid bg-card shadow-xs">
+            <EmptyHeader>
+              <EmptyMedia variant="icon" className="text-destructive">
+                <CircleAlert />
+              </EmptyMedia>
+              <EmptyDescription>{day.state.message}</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button onClick={day.retry}>Coba lagi</Button>
+            </EmptyContent>
+          </Empty>
         )}
         {data && (
           <DayContent

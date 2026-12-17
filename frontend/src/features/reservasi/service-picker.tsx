@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
-import { Check, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { pillGroup, pillItem } from "@/components/ui/segmented";
 import { formatPriceRange, formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AppointmentOptions } from "@/types/api";
 import { choiceTitle, MAX_CHOICES } from "./appointment";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const PACKAGE_GROUP = "paket";
 
@@ -129,19 +130,25 @@ export function ServicePicker({
       </div>
 
       {!term && groups.length > 1 && (
-        <div className={pillGroup} role="group" aria-label="Kategori layanan">
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          spacing={2}
+          aria-label="Kategori layanan"
+          className="-mx-1 w-auto max-w-[calc(100%+0.5rem)] justify-start overflow-x-auto px-1 py-1 scrollbar-none"
+          value={group}
+          onValueChange={(value) => value && setGroup(value)}
+        >
           {groups.map((item) => (
-            <button
+            <ToggleGroupItem
               key={item.key}
-              type="button"
-              aria-pressed={group === item.key}
-              className={pillItem(group === item.key)}
-              onClick={() => setGroup(item.key)}
+              value={item.key}
+              className="data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
             >
               {item.title}
-            </button>
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
       )}
 
       <ul
@@ -163,22 +170,11 @@ export function ServicePicker({
                   !checked && full && "cursor-not-allowed opacity-60",
                 )}
               >
-                <input
-                  type="checkbox"
-                  className="peer sr-only"
+                <Checkbox
                   checked={checked}
                   disabled={!checked && full}
-                  onChange={(event) => toggle(row.key, event.target.checked)}
+                  onCheckedChange={(next) => toggle(row.key, next === true)}
                 />
-                <span
-                  aria-hidden
-                  className={cn(
-                    "flex size-5 shrink-0 items-center justify-center rounded-[5px] border-2 transition-colors peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50",
-                    checked ? "border-primary bg-primary text-primary-foreground" : "border-input",
-                  )}
-                >
-                  {checked && <Check className="size-3.5" strokeWidth={3} />}
-                </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm leading-snug font-medium">{row.title}</span>
                   {(row.hint || term) && (

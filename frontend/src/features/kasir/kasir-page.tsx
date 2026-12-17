@@ -49,6 +49,7 @@ import { PaymentDialog } from "./payment-dialog";
 import { PriceDialog } from "./price-dialog";
 import { clearDraft, readDraft, restoreDraft, writeDraft } from "./draft";
 import { defaultPrice, priceError, toMenuItems, type MenuItem } from "./pricing";
+import { Card } from "@/components/ui/card";
 
 export function KasirPage() {
   const { state, retry } = useRequest("kasir", loadKasirData);
@@ -282,7 +283,7 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
           className="shrink-0 px-4 pt-1 md:px-6"
         />
         {!staff.length && (
-          <div className="mx-4 mt-2 flex shrink-0 items-center gap-3 rounded-xl border bg-card px-4 py-2 text-sm md:mx-6">
+          <Card className="mx-4 mt-2 flex flex-row shrink-0 items-center gap-3 px-4 py-2 text-sm md:mx-6 shadow-none">
             <Scissors className="size-4 shrink-0 text-warning" aria-hidden />
             <p className="min-w-0 flex-1">
               <span className="font-medium">Belum ada stylist aktif.</span> Transaksi baru bisa
@@ -291,7 +292,7 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
             <Button variant="outline" className="h-10 md:h-9" asChild>
               <Link to="/stylist">Atur stylist</Link>
             </Button>
-          </div>
+          </Card>
         )}
         {cart.appointment && (
           <div className="mx-4 mt-2 flex shrink-0 items-center gap-3 rounded-xl bg-accent px-4 py-2 text-sm md:mx-6">
@@ -347,7 +348,7 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
           </div>
         )}
         {birthdayCustomer && birthdayStatus && (
-          <div className="mx-4 mt-2 flex shrink-0 items-center gap-3 rounded-xl border bg-card px-4 py-2 text-sm md:mx-6">
+          <Card className="mx-4 mt-2 flex flex-row shrink-0 items-center gap-3 px-4 py-2 text-sm md:mx-6 shadow-none">
             <Cake className="size-4 shrink-0 text-birthday" aria-hidden />
             <p className="min-w-0 flex-1">
               <span className="font-medium">{birthdayCustomer.name.split(/\s+/)[0]}</span>{" "}
@@ -369,7 +370,7 @@ function Kasir({ catalog, staff }: { catalog: Catalog; staff: Staff[] }) {
                   ? "Gunakan voucher"
                   : "Terbitkan voucher"}
             </Button>
-          </div>
+          </Card>
         )}
 
         <CatalogPanel
@@ -479,10 +480,10 @@ function KasirSkeleton() {
         </div>
       </div>
       <div className="hidden w-[400px] pr-4 pb-4 lg:block">
-        <div className="flex h-full flex-col items-center justify-center gap-2 rounded-xl border bg-card text-muted-foreground">
+        <Card className="py-0 flex h-full flex-col items-center justify-center gap-2 text-muted-foreground shadow-none">
           <LoaderCircle className="size-5 animate-spin" aria-hidden />
           Memuat katalog…
-        </div>
+        </Card>
       </div>
     </div>
   );

@@ -5,6 +5,15 @@ import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ClosingDay } from "@/types/api";
 import { signedRupiah, STATUS_BADGE, STATUS_LABEL } from "./closing";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Card } from "@/components/ui/card";
 
 type Day = ClosingDay["history"][number];
 
@@ -28,7 +37,7 @@ export function ClosingHistory({
   const openable = (day: Day) =>
     !day.closing && day.date >= data.firstDate && day.date !== data.date;
   return (
-    <section aria-labelledby="tk-history" className="rounded-xl border bg-card shadow-xs">
+    <Card role="region" aria-labelledby="tk-history" className="py-0 gap-0 shadow-xs">
       <div className="border-b px-4 py-3 md:px-5">
         <h2 id="tk-history" className="font-semibold">
           Riwayat 7 Hari
@@ -39,49 +48,54 @@ export function ClosingHistory({
       </div>
 
       <div className="hidden overflow-x-auto md:block">
-        <table className="w-full text-sm">
-          <thead className="text-left text-xs text-muted-foreground">
-            <tr className="border-b">
-              <th scope="col" className="px-5 py-2.5 font-medium">
+        <Table className="w-full text-sm [&_td]:whitespace-normal [&_th]:whitespace-normal">
+          <TableHeader className="text-left text-xs text-muted-foreground">
+            <TableRow className="border-b">
+              <TableHead scope="col" className="px-5 py-2.5 font-medium">
                 Tanggal
-              </th>
-              <th scope="col" className="px-3 py-2.5 text-right font-medium">
+              </TableHead>
+              <TableHead scope="col" className="px-3 py-2.5 text-right font-medium">
                 Transaksi
-              </th>
-              <th scope="col" className="px-3 py-2.5 text-right font-medium">
+              </TableHead>
+              <TableHead scope="col" className="px-3 py-2.5 text-right font-medium">
                 Kas seharusnya
-              </th>
-              <th scope="col" className="px-3 py-2.5 text-right font-medium">
+              </TableHead>
+              <TableHead scope="col" className="px-3 py-2.5 text-right font-medium">
                 Uang fisik
-              </th>
-              <th scope="col" className="px-3 py-2.5 text-right font-medium">
+              </TableHead>
+              <TableHead scope="col" className="px-3 py-2.5 text-right font-medium">
                 Selisih
-              </th>
-              <th scope="col" className="px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead scope="col" className="px-3 py-2.5 font-medium">
                 Status
-              </th>
-              <th scope="col" className="px-5 py-2.5 font-medium">
+              </TableHead>
+              <TableHead scope="col" className="px-5 py-2.5 font-medium">
                 Catatan
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {data.history.map((day) => (
-              <tr
+              <TableRow
                 key={day.date}
                 className={cn("border-b last:border-0", day.date === data.date && "bg-muted/60")}
               >
-                <th scope="row" className="px-5 py-3 text-left font-medium whitespace-nowrap">
+                <TableHead
+                  scope="row"
+                  className="px-5 py-3 text-left font-medium whitespace-nowrap"
+                >
                   {shortDayLabel(day.date)}
-                </th>
-                <td className="px-3 py-3 text-right tabular">{day.transactionCount}</td>
-                <td className="px-3 py-3 text-right tabular">
+                </TableHead>
+                <TableCell className="px-3 py-3 text-right tabular">
+                  {day.transactionCount}
+                </TableCell>
+                <TableCell className="px-3 py-3 text-right tabular">
                   {day.closing ? formatRupiah(day.closing.expectedCash) : "–"}
-                </td>
-                <td className="px-3 py-3 text-right tabular">
+                </TableCell>
+                <TableCell className="px-3 py-3 text-right tabular">
                   {day.closing ? formatRupiah(day.closing.actualCash) : "–"}
-                </td>
-                <td
+                </TableCell>
+                <TableCell
                   className={cn(
                     "px-3 py-3 text-right font-medium whitespace-nowrap tabular",
                     day.closing?.status === "DEFICIT" && "text-danger",
@@ -89,11 +103,11 @@ export function ClosingHistory({
                   )}
                 >
                   {day.closing ? signedRupiah(day.closing.difference) : "–"}
-                </td>
-                <td className="px-3 py-3">
+                </TableCell>
+                <TableCell className="px-3 py-3">
                   <StatusBadge day={day} />
-                </td>
-                <td className="max-w-64 px-5 py-3">
+                </TableCell>
+                <TableCell className="max-w-64 px-5 py-3">
                   {openable(day) && day.transactionCount ? (
                     <Button variant="link" className="h-auto px-0" onClick={() => onOpen(day.date)}>
                       Tutup kasir tanggal ini
@@ -103,11 +117,11 @@ export function ClosingHistory({
                       {day.closing?.notes ?? ""}
                     </span>
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       <ul className="divide-y md:hidden">
@@ -154,6 +168,6 @@ export function ClosingHistory({
           </li>
         ))}
       </ul>
-    </section>
+    </Card>
   );
 }

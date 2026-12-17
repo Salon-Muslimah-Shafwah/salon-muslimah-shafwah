@@ -93,7 +93,7 @@ export function KpiTiles({
           />
         }
       />
-      <div className="col-span-2 flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-5 shadow-xs print:gap-2 print:p-3.5">
+      <Card className="col-span-2 flex min-w-0 flex-col gap-3 p-5 shadow-xs print:gap-2 print:p-3.5">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
           <div className="min-w-0">
             <p className="text-sm text-muted-foreground">Pendapatan setelah komisi</p>
@@ -125,7 +125,7 @@ export function KpiTiles({
           <span className="font-semibold text-foreground">{formatRupiah(summary.komisi)}</span>
           {ratio !== null && <> ({formatPercent(ratio)} dari omzet kotor)</>}
         </p>
-      </div>
+      </Card>
     </section>
   );
 }

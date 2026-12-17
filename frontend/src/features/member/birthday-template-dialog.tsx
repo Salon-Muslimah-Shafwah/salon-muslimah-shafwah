@@ -17,12 +17,13 @@ import { MoneyInput } from "@/features/kasir/money-input";
 import { BIRTHDAY_TEMPLATE_NAME } from "@/features/kasir/voucher";
 import { useRequest } from "@/hooks/use-request";
 import { errorMessage } from "@/lib/errors";
-import { cn } from "@/lib/utils";
 import { loadCatalog } from "@/features/menu/api";
 import type { Catalog, DiscountType, VoucherTemplate } from "@/types/api";
 import { birthdayTemplate, saveBirthdayTemplate } from "./api";
 import { ExcludedMenu } from "./excluded-menu";
 import { excludedIds, excludedKeys, excludableMenu } from "./excluded";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 /**
  * Atur nilai voucher ulang tahun (template "Voucher Ulang Tahun"). Keputusan Owner
@@ -133,30 +134,30 @@ function TemplateForm({
     <form onSubmit={submit} noValidate className="space-y-4">
       <div className="space-y-2">
         <p className="text-sm font-medium">Jenis diskon</p>
-        <div role="radiogroup" aria-label="Jenis diskon" className="grid grid-cols-2 gap-2">
+        <RadioGroup
+          aria-label="Jenis diskon"
+          className="grid grid-cols-2 gap-2"
+          value={type}
+          onValueChange={(next) => {
+            if (next === "PERCENTAGE" || next === "FIXED_AMOUNT") setType(next);
+          }}
+        >
           {(
             [
               ["PERCENTAGE", "Persen (%)"],
               ["FIXED_AMOUNT", "Nominal (Rp)"],
             ] as const
           ).map(([option, label]) => (
-            <button
+            <Label
               key={option}
-              type="button"
-              role="radio"
-              aria-checked={type === option}
-              onClick={() => setType(option)}
-              className={cn(
-                "h-11 rounded-md border text-sm font-medium transition-colors duration-150",
-                type === option
-                  ? "border-primary bg-accent text-foreground"
-                  : "bg-card hover:border-primary/40",
-              )}
+              htmlFor={`diskon-${option}`}
+              className="h-11 px-3 cursor-pointer rounded-md border bg-card transition-colors hover:bg-accent/50 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent"
             >
+              <RadioGroupItem id={`diskon-${option}`} value={option} />
               {label}
-            </button>
+            </Label>
           ))}
-        </div>
+        </RadioGroup>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
@@ -197,13 +198,8 @@ function TemplateForm({
         />
       </div>
       <ExcludedMenu menu={menu} value={excluded} onChange={setExcluded} />
-      <label className="flex cursor-pointer items-center gap-3 rounded-md border bg-card px-4 py-3">
-        <input
-          type="checkbox"
-          className="size-5 accent-primary"
-          checked={active}
-          onChange={(event) => setActive(event.target.checked)}
-        />
+      <label className="flex cursor-pointer items-center gap-3 rounded-md border bg-card px-4 py-3 transition-colors has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent">
+        <Checkbox checked={active} onCheckedChange={(checked) => setActive(checked === true)} />
         <span className="text-sm font-medium">Aktif, tawarkan di Kasir</span>
       </label>
       {error && (

@@ -8,6 +8,8 @@ import { saleCommissions } from "./commission";
 import { paymentLabel } from "./payment";
 import { buildReceiptLines, receiptNumber, saleDateParts } from "./receipt";
 import { PrintReceipt, printReceipt, ReceiptPaper } from "./receipt-preview";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 
 export function PaymentSuccess({
   sale,
@@ -71,10 +73,7 @@ export function PaymentSuccess({
               )}
             </dl>
 
-            <section
-              aria-labelledby="commission-title"
-              className="rounded-xl border bg-card shadow-xs"
-            >
+            <Card role="region" aria-labelledby="commission-title" className="py-0 gap-0 shadow-xs">
               <header className="border-b px-4 py-3">
                 <h3 id="commission-title" className="text-sm font-semibold">
                   Komisi stylist
@@ -92,9 +91,7 @@ export function PaymentSuccess({
                       {line.title}
                     </span>
                     {line.needsReview ? (
-                      <span className="rounded-md border bg-card px-1.5 py-0.5 text-xs font-medium text-warning">
-                        Perlu review
-                      </span>
+                      <Badge variant="warning">Perlu review</Badge>
                     ) : (
                       <span className="text-xs text-muted-foreground tabular">
                         {line.percent.toLocaleString("id-ID", { maximumFractionDigits: 2 })}%
@@ -106,7 +103,7 @@ export function PaymentSuccess({
                   </li>
                 ))}
               </ul>
-            </section>
+            </Card>
 
             {member && (
               <p className="text-sm text-muted-foreground">

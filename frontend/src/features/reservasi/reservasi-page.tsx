@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import {
   BellRing,
@@ -14,7 +14,6 @@ import { toast } from "sonner";
 import { BrandMark } from "@/components/brand";
 import { IconBadge } from "@/components/stat-card";
 import { Button } from "@/components/ui/button";
-import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { todayJakarta } from "@/features/member/birthday";
 import { loadWhatsapp } from "@/features/whatsapp/api";
@@ -55,6 +54,17 @@ import { HourStrip } from "./hour-strip";
 import { MonthBoard } from "./month-board";
 import { RescheduleSheet } from "./reschedule-sheet";
 import { ScheduleSettingsSheet, type ClosurePreset } from "./schedule-settings";
+import { DatePicker } from "@/components/date-picker";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+} from "@/components/ui/empty";
+import { Card } from "@/components/ui/card";
 
 type Filter = AppointmentStatus | "ALL";
 
@@ -90,7 +100,6 @@ export function ReservasiPage() {
   const [reopening, setReopening] = useState(false);
   const [cancelling, setCancelling] = useState<Appointment | null>(null);
   const [busyId, setBusyId] = useState<Id | null>(null);
-  const picker = useRef<HTMLInputElement>(null);
 
   const day = useRequest(`reservasi-${date}`, (signal) => loadDay(date, signal));
   const calendar = useRequest(`reservasi-kalender-${month}`, (signal) =>
@@ -247,41 +256,23 @@ export function ReservasiPage() {
               <ChevronRight />
             </Button>
             {!monthView && (
-              <span className="relative">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Pilih tanggal"
-                  onClick={() => picker.current?.showPicker?.()}
-                >
+              <DatePicker value={date} onChange={goTo}>
+                <Button variant="ghost" size="icon" aria-label="Pilih tanggal">
                   <CalendarDays />
                 </Button>
-                <input
-                  ref={picker}
-                  type="date"
-                  tabIndex={-1}
-                  aria-hidden
-                  className="pointer-events-none absolute inset-0 opacity-0"
-                  value={date}
-                  onChange={(event) => goTo(event.target.value)}
-                />
-              </span>
+              </DatePicker>
             )}
           </div>
           <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
-            <div className={segmentedGroup} role="group" aria-label="Tampilan">
-              {(["hari", "bulan"] as const).map((view) => (
-                <button
-                  key={view}
-                  type="button"
-                  aria-pressed={monthView === (view === "bulan")}
-                  className={segmentedItem(monthView === (view === "bulan"))}
-                  onClick={() => showView(view)}
-                >
-                  {view === "hari" ? "Hari" : "Bulan"}
-                </button>
-              ))}
-            </div>
+            <Tabs
+              value={monthView ? "bulan" : "hari"}
+              onValueChange={(value) => showView(value as "hari" | "bulan")}
+            >
+              <TabsList aria-label="Tampilan">
+                <TabsTrigger value="hari">Hari</TabsTrigger>
+                <TabsTrigger value="bulan">Bulan</TabsTrigger>
+              </TabsList>
+            </Tabs>
             {(monthView ? month !== today.slice(0, 7) : date !== today) && (
               <Button
                 variant="outline"
@@ -305,20 +296,19 @@ export function ReservasiPage() {
         </div>
 
         {overview && !canSend(overview) && (
-          <p
-            role="status"
-            className="flex items-start gap-2 rounded-xl border bg-card px-4 py-3 text-sm text-warning"
-          >
-            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-            <span>
-              {overview.restriction
-                ? "WhatsApp membatasi nomor salon, jadi pesan otomatis berhenti."
-                : "WhatsApp otomatis belum terhubung, jadi pesan menunggu di antrean."}{" "}
-              <Link to="/whatsapp" className="font-medium underline underline-offset-4">
-                Buka WhatsApp
-              </Link>
-            </span>
-          </p>
+          <Alert className="[&>svg]:text-warning" role="status">
+            <TriangleAlert aria-hidden />
+            <AlertDescription>
+              <span>
+                {overview.restriction
+                  ? "WhatsApp membatasi nomor salon, jadi pesan otomatis berhenti."
+                  : "WhatsApp otomatis belum terhubung, jadi pesan menunggu di antrean."}{" "}
+                <Link to="/whatsapp" className="font-medium underline underline-offset-4">
+                  Buka WhatsApp
+                </Link>
+              </span>
+            </AlertDescription>
+          </Alert>
         )}
 
         {data && data.pendingNew.total > 0 && (
@@ -465,9 +455,9 @@ function PendingBanner({
 }) {
   const elsewhere = pending.nextDate && pending.nextDate !== date;
   return (
-    <div
+    <Card
       role="status"
-      className="flex flex-wrap items-center gap-3 rounded-xl border bg-card px-4 py-3"
+      className="flex flex-row flex-wrap items-center gap-3 px-4 py-3 shadow-none"
     >
       <IconBadge icon={BellRing} tone="amber" className="size-9" />
       <p className="min-w-0 flex-1 text-sm">
@@ -485,7 +475,7 @@ function PendingBanner({
           Lihat {shortDayLabel(pending.nextDate!)}
         </Button>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -524,23 +514,22 @@ function DayList({
 
   return (
     <section aria-label="Daftar reservasi" className="space-y-3">
-      <div className={segmentedGroup} role="group" aria-label="Status reservasi">
-        {tabs.map(([value, label, count]) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={filter === value}
-            className={segmentedItem(filter === value)}
-            onClick={() => onFilter(value)}
-          >
-            {value === "NEW" && count > 0 && (
-              <span className="size-2 rounded-full bg-warning" aria-hidden />
-            )}
-            {label}
-            <span className="text-xs tabular opacity-70">{count}</span>
-          </button>
-        ))}
-      </div>
+      <Tabs value={filter} onValueChange={(value) => onFilter(value as Filter)} className="min-w-0">
+        <TabsList
+          aria-label="Status reservasi"
+          className="max-w-full justify-start overflow-x-auto scrollbar-none"
+        >
+          {tabs.map(([value, label, count]) => (
+            <TabsTrigger key={value} value={value} className="flex-none">
+              {value === "NEW" && count > 0 && (
+                <span className="size-2 rounded-full bg-warning" aria-hidden />
+              )}
+              {label}
+              <span className="text-xs tabular text-muted-foreground">{count}</span>
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       {!total ? (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card px-6 py-14 text-center">
@@ -585,7 +574,7 @@ function StaffLoad({ data }: { data: AppointmentDay }) {
   // Satu ruas = satu reservasi; minimal empat ruas supaya satu janji tidak tampak penuh.
   const cells = Math.max(4, ...data.perStaff.map((row) => row.count));
   return (
-    <section aria-labelledby="staff-load-title" className="rounded-xl border bg-card p-4 shadow-xs">
+    <Card role="region" aria-labelledby="staff-load-title" className="gap-0 p-4 shadow-xs">
       <h3 id="staff-load-title" className="font-semibold">
         Per stylist
       </h3>
@@ -617,17 +606,23 @@ function StaffLoad({ data }: { data: AppointmentDay }) {
       ) : (
         <p className="mt-3 text-sm text-muted-foreground">Belum ada stylist yang dipesan.</p>
       )}
-    </section>
+    </Card>
   );
 }
 
 function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-xs">
-      <CircleAlert className="size-8 text-destructive" aria-hidden />
-      <p className="text-muted-foreground">{message}</p>
-      <Button onClick={onRetry}>Coba lagi</Button>
-    </div>
+    <Empty className="border border-solid bg-card shadow-xs">
+      <EmptyHeader>
+        <EmptyMedia variant="icon" className="text-destructive">
+          <CircleAlert />
+        </EmptyMedia>
+        <EmptyDescription>{message}</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button onClick={onRetry}>Coba lagi</Button>
+      </EmptyContent>
+    </Empty>
   );
 }
 

@@ -4,7 +4,6 @@ import { ChevronLeft, ChevronRight, CircleAlert, Clock3, HandCoins, Wallet } fro
 import { IconBadge } from "@/components/stat-card";
 import { FactCard, MetricPanel } from "@/components/metric-panel";
 import { Button } from "@/components/ui/button";
-import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { todayJakarta } from "@/features/member/birthday";
 import { useRequest } from "@/hooks/use-request";
@@ -16,6 +15,16 @@ import { PayrollTable } from "./payroll-table";
 import { monthLabel, payrollTotals, readMonth, salaryBreakdown, shiftMonth } from "./salary";
 import { SalarySettings, SalarySettingSheet } from "./salary-settings";
 import { SalarySlip } from "./salary-slip";
+import { MonthPicker } from "@/components/month-picker";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+} from "@/components/ui/empty";
+import { Card } from "@/components/ui/card";
 
 /** Selama demo memakai dataset SCRUM-18, label data sintetis wajib tampil (aturan SCRUM-21). */
 const SYNTHETIC_NOTICE = "Komisi dari data contoh (sintetis)";
@@ -84,16 +93,12 @@ export function GajiPage() {
             >
               <ChevronLeft />
             </Button>
-            <label className="sr-only" htmlFor="gaji-bulan">
-              Pilih bulan
-            </label>
-            <input
+            <MonthPicker
               id="gaji-bulan"
-              type="month"
+              aria-label="Pilih bulan"
               max={current}
               value={month}
-              onChange={(event) => event.target.value && go({ bulan: event.target.value })}
-              className="h-11 rounded-md border bg-card px-3 text-sm tabular shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:h-10"
+              onChange={(next) => go({ bulan: next })}
             />
             <Button
               variant="outline"
@@ -107,44 +112,40 @@ export function GajiPage() {
           </div>
         </div>
 
-        <div className={segmentedGroup} role="group" aria-label="Tampilan penggajian">
-          {(
-            [
-              ["rekap", "Rekap bulanan"],
-              ["pengaturan", "Pengaturan gaji"],
-            ] as const
-          ).map(([value, text]) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={tab === value}
-              className={segmentedItem(tab === value)}
-              onClick={() => go({ tab: value })}
-            >
-              {text}
-            </button>
-          ))}
-        </div>
+        <Tabs value={tab} onValueChange={(value) => go({ tab: value as Tab })}>
+          <TabsList aria-label="Tampilan penggajian">
+            <TabsTrigger value="rekap">Rekap bulanan</TabsTrigger>
+            <TabsTrigger value="pengaturan">Pengaturan gaji</TabsTrigger>
+          </TabsList>
+        </Tabs>
 
         {preview.state.status === "loading" && <LoadingState />}
 
         {preview.state.status === "error" && (
-          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-xs">
-            <CircleAlert className="size-6 text-danger" aria-hidden />
-            <p className="text-sm">Data penggajian gagal dimuat. {preview.state.message}</p>
-            <Button variant="outline" onClick={preview.retry}>
-              Coba lagi
-            </Button>
-          </div>
+          <Empty className="border border-solid bg-card shadow-xs">
+            <EmptyHeader>
+              <EmptyMedia variant="icon" className="text-destructive">
+                <CircleAlert />
+              </EmptyMedia>
+              <EmptyDescription>
+                Data penggajian gagal dimuat. {preview.state.message}
+              </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button variant="outline" onClick={preview.retry}>
+                Coba lagi
+              </Button>
+            </EmptyContent>
+          </Empty>
         )}
 
         {data && rows.length === 0 && (
-          <div className="rounded-xl border bg-card p-8 text-center shadow-xs">
+          <Card className="gap-0 p-8 text-center shadow-xs">
             <p className="font-medium">Belum ada stylist aktif.</p>
             <p className="mt-1 text-sm text-muted-foreground">
               Tambahkan stylist di data staf, lalu atur gajinya di sini.
             </p>
-          </div>
+          </Card>
         )}
 
         {data && rows.length > 0 && tab === "rekap" && (
@@ -271,13 +272,13 @@ function Recap({
       </section>
 
       {!data.finished && (
-        <div className="flex items-start gap-3 rounded-xl border bg-card p-4 md:items-center">
+        <Card className="flex flex-row items-start gap-3 p-4 md:items-center shadow-none">
           <IconBadge icon={CircleAlert} tone="amber" className="size-9 bg-card" />
           <p className="text-sm">
             <span className="font-medium">{label} belum selesai.</span> Komisi masih bisa bertambah,
             jadi angka di bawah masih sementara. Buat rekap setelah tutup bulan.
           </p>
-        </div>
+        </Card>
       )}
 
       <PayrollTable rows={data.rows} totals={totals} onOpen={onOpen} onSlip={onSlip} />

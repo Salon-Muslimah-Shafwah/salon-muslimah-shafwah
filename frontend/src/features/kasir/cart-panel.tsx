@@ -20,6 +20,7 @@ import { PriceOptions } from "./price-options";
 import { priceError, priceLabel, priceTag } from "./pricing";
 import { SourceChips } from "./source-chips";
 import { StaffSelect } from "./staff-select";
+import { Card } from "@/components/ui/card";
 
 interface CartPanelProps {
   cart: CartState;
@@ -105,7 +106,7 @@ export function CartPanel({ cart, dispatch, staff, showErrors, onPay, variant }:
               <span>Subtotal</span>
               <span className="tabular">{formatRupiah(subtotal)}</span>
             </p>
-            <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-birthday">
+            <Card className="flex flex-row items-center gap-2 rounded-lg px-3 py-2 text-birthday shadow-none">
               <Ticket className="size-4 shrink-0" aria-hidden />
               <span className="min-w-0 flex-1 truncate font-medium">{cart.voucher.name}</span>
               <span className="font-semibold tabular">
@@ -120,7 +121,7 @@ export function CartPanel({ cart, dispatch, staff, showErrors, onPay, variant }:
               >
                 <X />
               </Button>
-            </div>
+            </Card>
             {voucherEstimate && !voucherEstimate.ok && (
               <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
                 <CircleAlert className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />

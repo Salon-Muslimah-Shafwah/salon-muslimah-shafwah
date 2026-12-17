@@ -18,7 +18,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { UserAvatar } from "@/components/user-avatar";
 import { MoneyInput } from "@/features/kasir/money-input";
 import { errorMessage } from "@/lib/errors";
@@ -37,6 +36,9 @@ import {
   statusLabel,
   type SalaryBreakdown,
 } from "./salary";
+import { DatePicker } from "@/components/date-picker";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 function Note({ tone, children }: { tone: "info" | "warning" | "success"; children: ReactNode }) {
   const Icon = tone === "success" ? CircleCheck : tone === "warning" ? CircleAlert : Info;
@@ -165,12 +167,7 @@ function AdjustmentForm({
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-date`}>Tanggal</Label>
-          <Input
-            id={`${id}-date`}
-            type="date"
-            value={date}
-            onChange={(event) => setDate(event.target.value)}
-          />
+          <DatePicker id={`${id}-date`} value={date} onChange={setDate} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-notes`}>Catatan (opsional)</Label>
@@ -399,22 +396,24 @@ export function PayrollPanel({
                 )}
                 <div className="space-y-2 border-t pt-4">
                   <p className="text-sm font-semibold">Metode bayar</p>
-                  <div className={segmentedGroup} role="group" aria-label="Metode bayar">
+                  <ToggleGroup
+                    type="single"
+                    variant="outline"
+                    aria-label="Metode bayar"
+                    className="w-full"
+                    value={method}
+                    onValueChange={(value) => {
+                      if (!value) return;
+                      setMethod(value as "CASH" | "TRANSFER");
+                      setConfirming(false);
+                    }}
+                  >
                     {(["CASH", "TRANSFER"] as const).map((value) => (
-                      <button
-                        key={value}
-                        type="button"
-                        aria-pressed={method === value}
-                        className={segmentedItem(method === value, "flex-1")}
-                        onClick={() => {
-                          setMethod(value);
-                          setConfirming(false);
-                        }}
-                      >
+                      <ToggleGroupItem key={value} value={value} className="flex-1">
                         {PAYMENT_LABEL[value]}
-                      </button>
+                      </ToggleGroupItem>
                     ))}
-                  </div>
+                  </ToggleGroup>
                 </div>
               </>
             )}
@@ -422,13 +421,10 @@ export function PayrollPanel({
         )}
 
         {failure && (
-          <p
-            role="alert"
-            className="flex items-start gap-2 rounded-md bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
-          >
-            <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-            {failure}
-          </p>
+          <Alert variant="destructive" role="alert">
+            <CircleAlert aria-hidden />
+            <AlertDescription>{failure}</AlertDescription>
+          </Alert>
         )}
 
         {status === "draft" && breakdown && (

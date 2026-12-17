@@ -33,6 +33,13 @@ import {
 } from "./period";
 import { RevenueTrendChart } from "./revenue-trend-chart";
 import { StylistLeaderboard } from "./stylist-leaderboard";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+} from "@/components/ui/empty";
 
 /** Selama demo memakai dataset SCRUM-18, label data sintetis wajib tampil (aturan SCRUM-21). */
 const SYNTHETIC_NOTICE = "Data contoh (sintetis) untuk prototipe";
@@ -132,13 +139,19 @@ export function DashboardPage() {
         {report.state.status === "loading" && <LoadingState />}
 
         {report.state.status === "error" && (
-          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 shadow-xs text-center">
-            <CircleAlert className="size-6 text-danger" aria-hidden />
-            <p className="text-sm">Laporan gagal dimuat. {report.state.message}</p>
-            <Button variant="outline" onClick={report.retry}>
-              Coba lagi
-            </Button>
-          </div>
+          <Empty className="border border-solid bg-card shadow-xs">
+            <EmptyHeader>
+              <EmptyMedia variant="icon" className="text-destructive">
+                <CircleAlert />
+              </EmptyMedia>
+              <EmptyDescription>Laporan gagal dimuat. {report.state.message}</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button variant="outline" onClick={report.retry}>
+                Coba lagi
+              </Button>
+            </EmptyContent>
+          </Empty>
         )}
 
         {report.state.status === "success" &&
@@ -170,7 +183,7 @@ export function DashboardPage() {
                 </p>
 
                 {empty ? (
-                  <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 shadow-xs text-center">
+                  <Empty className="gap-3 border border-solid bg-card p-8 shadow-xs md:p-8">
                     <p className="font-medium">Belum ada transaksi pada {rangeLabel(range)}.</p>
                     {latest ? (
                       <Button onClick={() => choose("custom", latest)}>
@@ -182,7 +195,7 @@ export function DashboardPage() {
                         Transaksi dari halaman Kasir akan muncul di sini.
                       </p>
                     )}
-                  </div>
+                  </Empty>
                 ) : (
                   <div className="grid gap-4 lg:grid-cols-3 print:grid-cols-3">
                     <RevenueTrendChart

@@ -9,6 +9,8 @@ import { askChatAsStaff, chatStatus } from "./api";
 import { STAFF_SUGGESTIONS, withoutAdminLink } from "./chat";
 import { ChatPanel } from "./chat-panel";
 import { mentionsPrice, menuHint } from "./menu-match";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Card } from "@/components/ui/card";
 
 /**
  * Tombol dan panel "Tanya" di bar atas aplikasi. Terpasang di AppShell, jadi percakapan tetap ada
@@ -105,13 +107,14 @@ function PriceHint({
     return (
       <p className="max-w-[85%] px-1 text-xs text-muted-foreground">
         Harga di atas belum tentu terbaru. Cek dulu di{" "}
-        <button
+        <Button
           type="button"
+          variant="link"
           onClick={onOpenMenu}
-          className="font-medium text-primary underline underline-offset-2"
+          className="h-auto p-0 underline md:h-auto"
         >
           Menu & Harga
-        </button>
+        </Button>
         .
       </p>
     );
@@ -120,7 +123,7 @@ function PriceHint({
   return (
     <div className="max-w-[85%] space-y-2">
       {items.length > 0 && (
-        <section className="rounded-xl border bg-card p-3 shadow-xs" aria-label="Harga di kasir">
+        <Card role="region" aria-label="Harga di kasir" className="gap-0 p-3 shadow-xs">
           <p className="flex items-center gap-1.5 text-xs font-semibold text-primary">
             <Tags className="size-3.5" aria-hidden />
             Harga di kasir
@@ -139,23 +142,26 @@ function PriceHint({
             ))}
           </ul>
           {hint && hint.more > 0 && (
-            <button
+            <Button
               type="button"
+              variant="link"
               onClick={onOpenMenu}
-              className="mt-2 text-xs font-medium text-primary underline underline-offset-2"
+              className="mt-2 h-auto p-0 text-xs underline md:h-auto"
             >
               {hint.more} menu lain di Menu & Harga
-            </button>
+            </Button>
           )}
-        </section>
+        </Card>
       )}
       {inactive.length > 0 && (
-        <p className="flex items-start gap-2 rounded-xl border bg-card p-3 text-sm text-warning">
-          <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <span className="min-w-0">
-            Sudah nonaktif di kasir, jangan ditawarkan: {inactive.join(", ")}.
-          </span>
-        </p>
+        <Alert className="[&>svg]:text-warning">
+          <TriangleAlert aria-hidden />
+          <AlertDescription>
+            <span className="min-w-0">
+              Sudah nonaktif di kasir, jangan ditawarkan: {inactive.join(", ")}.
+            </span>
+          </AlertDescription>
+        </Alert>
       )}
     </div>
   );

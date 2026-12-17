@@ -81,13 +81,14 @@ export function MembershipDialog({
           ) : settings.state.status === "error" ? (
             <p className="text-sm text-danger">
               Aturan member gagal dimuat.{" "}
-              <button
+              <Button
                 type="button"
-                className="font-medium underline underline-offset-4"
+                variant="link"
+                className="h-auto p-0 text-current underline md:h-auto"
                 onClick={settings.retry}
               >
                 Coba lagi
-              </button>
+              </Button>
             </p>
           ) : (
             period && (
