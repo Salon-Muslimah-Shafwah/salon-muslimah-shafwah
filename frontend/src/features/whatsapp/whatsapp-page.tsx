@@ -9,6 +9,14 @@ import { ConnectionCard } from "./connection-card";
 import { MessageHistory } from "./message-history";
 import { MessageSettings } from "./message-settings";
 import { pollInterval } from "./whatsapp";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+} from "@/components/ui/empty";
+import { Card } from "@/components/ui/card";
 
 /** Pesan WhatsApp otomatis: nomor pengirim, jenis pesan, dan riwayat kirim. */
 export function WhatsappPage() {
@@ -37,14 +45,20 @@ export function WhatsappPage() {
           </div>
         )}
         {request.state.status === "error" && (
-          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-card">
-            <CircleAlert className="size-8 text-destructive" aria-hidden />
-            <p className="text-muted-foreground">{request.state.message}</p>
-            <Button onClick={request.retry}>Coba lagi</Button>
-          </div>
+          <Empty className="border border-solid bg-card shadow-xs">
+            <EmptyHeader>
+              <EmptyMedia variant="icon" className="text-destructive">
+                <CircleAlert />
+              </EmptyMedia>
+              <EmptyDescription>{request.state.message}</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button onClick={request.retry}>Coba lagi</Button>
+            </EmptyContent>
+          </Empty>
         )}
         {data && !data.enabled && (
-          <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground shadow-card">
+          <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground shadow-xs">
             WhatsApp otomatis belum diaktifkan di server. Kabari pelanggan lewat tombol WhatsApp di
             halaman Reservasi.
           </p>
@@ -52,7 +66,7 @@ export function WhatsappPage() {
         {overview && (
           <>
             {overview.mode === "test" && (
-              <div className="flex items-start gap-3 rounded-xl border border-info/30 bg-tone-blue-soft px-4 py-3 text-sm">
+              <Card className="flex flex-row items-start gap-3 px-4 py-3 text-sm shadow-none">
                 <FlaskConical className="mt-0.5 size-4 shrink-0 text-info" aria-hidden />
                 <p>
                   <span className="font-semibold text-info">Mode uji.</span>{" "}
@@ -60,7 +74,7 @@ export function WhatsappPage() {
                     ? `Pesan hanya dikirim ke ${overview.testNumberCount} nomor uji. Pelanggan lain tidak dikabari.`
                     : "Belum ada nomor uji yang didaftarkan di server, jadi tidak ada pesan yang dikirim."}
                 </p>
-              </div>
+              </Card>
             )}
             <div className="grid gap-4 md:gap-5 lg:grid-cols-2">
               <ConnectionCard overview={overview} onChanged={request.refresh} />

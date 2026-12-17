@@ -2,6 +2,14 @@ import { formatRupiah } from "@/lib/format";
 import type { Report } from "@/types/api";
 import { formatPercent, paymentSlices } from "./aggregate";
 import { DashboardCard, EmptyNote } from "./dashboard-card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 /** Warna mengikuti metode bayar (bukan peringkat), supaya tidak berpindah saat datanya berubah. */
 const COLORS: Record<string, string> = {
@@ -49,21 +57,21 @@ export function PaymentMix({
                 />
               ))}
           </div>
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs text-muted-foreground">
-              <tr className="border-b">
-                <th className="pb-2 font-medium">Metode</th>
-                <th className="pb-2 text-right font-medium">Omzet</th>
-                <th className="pb-2 text-right font-medium">Porsi</th>
-                <th className="hidden pb-2 text-right font-medium sm:table-cell print:table-cell">
+          <Table className="w-full text-sm [&_td]:px-1.5 [&_th]:px-1.5 [&_tr>*:first-child]:pl-0 [&_tr>*:last-child]:pr-0">
+            <TableHeader className="text-left text-xs text-muted-foreground">
+              <TableRow className="border-b">
+                <TableHead className="pb-2 font-medium">Metode</TableHead>
+                <TableHead className="pb-2 text-right font-medium">Omzet</TableHead>
+                <TableHead className="pb-2 text-right font-medium">Porsi</TableHead>
+                <TableHead className="hidden pb-2 text-right font-medium sm:table-cell print:table-cell">
                   Transaksi
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {slices.map((slice) => (
-                <tr key={slice.metode}>
-                  <td className="py-2.5">
+                <TableRow key={slice.metode}>
+                  <TableCell className="py-2.5">
                     <span className="flex items-center gap-2">
                       <span
                         className="size-2.5 shrink-0 rounded-full"
@@ -72,21 +80,23 @@ export function PaymentMix({
                       />
                       {slice.label}
                     </span>
-                  </td>
-                  <td className="py-2.5 text-right tabular">{formatRupiah(slice.omzet)}</td>
-                  <td className="py-2.5 text-right font-medium tabular">
+                  </TableCell>
+                  <TableCell className="py-2.5 text-right tabular">
+                    {formatRupiah(slice.omzet)}
+                  </TableCell>
+                  <TableCell className="py-2.5 text-right font-medium tabular">
                     {formatPercent(slice.percent)}
-                  </td>
-                  <td
+                  </TableCell>
+                  <TableCell
                     className="hidden py-2.5 text-right text-muted-foreground tabular sm:table-cell print:table-cell"
                     title={`${formatPercent(slice.transaksiPercent)} dari transaksi`}
                   >
                     {slice.transaksi.toLocaleString("id-ID")}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </>
       )}
     </DashboardCard>

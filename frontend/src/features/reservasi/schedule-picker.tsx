@@ -15,8 +15,8 @@ import {
 } from "./schedule";
 
 const DAY_TONE: Record<ScheduleDay["state"], string> = {
-  OPEN: "border-primary/20 bg-primary-soft text-primary",
-  ALMOST: "border-warning/25 bg-tone-amber-soft text-warning",
+  OPEN: "border-border bg-card text-foreground",
+  ALMOST: "border-warning/40 bg-card text-warning",
   FULL: "border-transparent bg-muted text-muted-foreground",
   CLOSED: "border-dashed bg-card text-muted-foreground",
   PASSED: "border-transparent text-muted-foreground/60",
@@ -168,7 +168,7 @@ export function DayStrip({
               <span className="text-xs leading-none">
                 {day.date === today ? "Hari ini" : `${weekday}${number === "1" ? ` ${month}` : ""}`}
               </span>
-              <span className="font-heading text-2xl leading-none font-bold tabular">{number}</span>
+              <span className="text-2xl leading-none font-semibold tabular">{number}</span>
               <span
                 className={cn("text-xs leading-none font-medium", !selected && DAY_TEXT[day.state])}
               >
@@ -235,7 +235,7 @@ export function SlotGrid({
               selected && "border-primary bg-primary text-primary-foreground",
             )}
           >
-            <span className="font-heading text-lg leading-none font-bold tabular">
+            <span className="text-lg leading-none font-semibold tabular">
               {timeLabel(slot.time)}
             </span>
             <span

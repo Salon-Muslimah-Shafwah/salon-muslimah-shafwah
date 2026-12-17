@@ -74,20 +74,21 @@ export function MembershipDialog({
       className="sm:max-w-[440px]"
     >
       <div className="space-y-4">
-        <div className="flex items-center gap-3 rounded-lg bg-primary-soft px-3.5 py-3">
+        <div className="flex items-center gap-3 rounded-lg bg-accent px-3.5 py-3">
           <CalendarRange className="size-5 shrink-0 text-primary" aria-hidden />
           {settings.state.status === "loading" ? (
             <Skeleton className="h-10 flex-1" />
           ) : settings.state.status === "error" ? (
             <p className="text-sm text-danger">
               Aturan member gagal dimuat.{" "}
-              <button
+              <Button
                 type="button"
-                className="font-medium underline underline-offset-4"
+                variant="link"
+                className="h-auto p-0 text-current underline md:h-auto"
                 onClick={settings.retry}
               >
                 Coba lagi
-              </button>
+              </Button>
             </p>
           ) : (
             period && (

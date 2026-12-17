@@ -1,4 +1,13 @@
 import type { ReactNode } from "react";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
 
 /** Kartu panel dashboard: judul, aksi opsional di kanan, isi bebas. */
@@ -18,23 +27,26 @@ export function DashboardCard({
   children: ReactNode;
 }) {
   return (
-    <section
+    <Card
       id={id}
+      role="region"
       aria-label={title}
       className={cn(
-        "flex min-w-0 flex-col rounded-2xl border bg-card shadow-card print:break-inside-avoid",
+        "min-w-0 gap-4 py-4 shadow-xs md:gap-5 md:py-5 print:break-inside-avoid print:gap-3 print:py-3",
         className,
       )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pt-4 md:px-5 print:pt-3">
-        <div className="min-w-0">
-          <h3 className="text-lg leading-snug font-bold">{title}</h3>
-          {description && <p className="text-xs text-muted-foreground">{description}</p>}
-        </div>
-        {action}
-      </div>
-      <div className="flex flex-1 flex-col gap-4 p-4 md:p-5 print:gap-3 print:p-4">{children}</div>
-    </section>
+      <CardHeader className="px-4 md:px-5">
+        <CardTitle role="heading" aria-level={3} className="text-lg leading-snug">
+          {title}
+        </CardTitle>
+        {description && <CardDescription className="text-xs">{description}</CardDescription>}
+        {action && <CardAction className="row-span-2 self-center">{action}</CardAction>}
+      </CardHeader>
+      <CardContent className="flex flex-1 flex-col gap-4 px-4 md:px-5 print:gap-3 print:px-4">
+        {children}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -79,8 +91,10 @@ export function BarList({
 
 export function EmptyNote({ children }: { children: ReactNode }) {
   return (
-    <p className="flex min-h-32 items-center justify-center rounded-lg bg-muted px-4 text-center text-sm text-muted-foreground">
-      {children}
-    </p>
+    <Empty className="min-h-32 gap-0 rounded-lg border border-dashed p-4 md:p-6">
+      <EmptyHeader>
+        <EmptyDescription>{children}</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
   );
 }

@@ -18,6 +18,8 @@ import {
 } from "./catalog";
 import { CategorySelect } from "./category-select";
 import { CheckboxCard, FieldError, FormFailure, FormFooter, FormSheet } from "./form-parts";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 /** Form tambah/edit paket: nama, harga, isi paket, status aktif. Komisi paket mengikuti R-02. */
 export function PackageFormSheet({
@@ -157,11 +159,13 @@ function PackageForm({
           </div>
         </div>
 
-        <p className="flex items-start gap-2 rounded-md bg-tone-blue-soft px-3 py-2.5 text-sm text-info">
-          <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-          Komisi paket dibagi pro-rata berdasarkan harga minimum tiap treatment dan dibulatkan per
-          treatment.
-        </p>
+        <Alert className="[&>svg]:text-info">
+          <Info aria-hidden />
+          <AlertDescription>
+            Komisi paket dibagi pro-rata berdasarkan harga minimum tiap treatment dan dibulatkan per
+            treatment.
+          </AlertDescription>
+        </Alert>
 
         <fieldset className="space-y-2">
           <legend className="mb-2 flex w-full items-baseline justify-between gap-2 text-sm font-medium">
@@ -194,11 +198,9 @@ function PackageForm({
             {visible.map((treatment) => (
               <li key={treatment.id}>
                 <label className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 hover:bg-muted/50">
-                  <input
-                    type="checkbox"
-                    className="size-5 shrink-0 accent-primary"
+                  <Checkbox
                     checked={selected.has(treatment.id)}
-                    onChange={(event) => toggle(treatment.id, event.target.checked)}
+                    onCheckedChange={(checked) => toggle(treatment.id, checked === true)}
                   />
                   <span className="min-w-0 flex-1 leading-tight">
                     <span className="block truncate text-sm font-medium">{treatment.title}</span>

@@ -1,16 +1,6 @@
-import {
-  Bar,
-  CartesianGrid,
-  ComposedChart,
-  Line,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
+import { Area, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts";
+import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart";
 import { formatRupiah } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import {
   formatCompactRupiah,
   type Granularity,
@@ -18,12 +8,18 @@ import {
   type TrendPoint,
 } from "./aggregate";
 import { DashboardCard } from "./dashboard-card";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 const DESCRIPTIONS: Record<Granularity, string> = {
   day: "Per hari, dibanding periode lalu",
   week: "Per minggu (Senin–Minggu)",
   month: "Per bulan",
 };
+const CHART_CONFIG = {
+  omzet: { label: "Omzet", color: "var(--chart-1)" },
+  previous: { label: "Periode lalu", color: "var(--chart-3)" },
+} satisfies ChartConfig;
+
 const UNITS: Record<Granularity, string> = { day: "hari", week: "minggu", month: "bulan" };
 
 function TrendTooltip({
@@ -38,7 +34,7 @@ function TrendTooltip({
   const point = payload?.[0]?.payload as TrendPoint | undefined;
   if (!active || !point) return null;
   return (
-    <div className="rounded-lg border bg-card px-3 py-2 text-xs shadow-md tabular">
+    <div className="rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl tabular">
       <p className="font-medium">
         {point.title}
         {point.partial && " (tidak penuh)"} · {formatRupiah(point.omzet)} · {point.transaksi}{" "}
@@ -65,7 +61,7 @@ function LegendItem({
   if (bar)
     return (
       <span className="inline-flex items-center gap-1.5">
-        <span className="size-2.5 rounded-full" style={{ background: color }} aria-hidden />
+        <span className="size-2.5 rounded-[2px]" style={{ background: color }} aria-hidden />
         {label}
       </span>
     );
@@ -111,30 +107,33 @@ export function RevenueTrendChart({
       description={DESCRIPTIONS[granularity]}
       action={
         choices.length > 1 && (
-          <div
-            className={cn(segmentedGroup, "print:hidden")}
-            role="group"
+          <ToggleGroup
+            type="single"
+            variant="outline"
             aria-label="Kelompokkan tren"
+            className="print:hidden"
+            value={granularity}
+            onValueChange={(value) => {
+              const option = options.find((item) => item.value === value);
+              if (option && !option.disabledReason) onGranularity(option.value);
+            }}
           >
             {options.map((option) => (
-              <button
+              <ToggleGroupItem
                 key={option.value}
-                type="button"
-                aria-pressed={option.value === granularity}
+                value={option.value}
                 aria-disabled={option.disabledReason ? true : undefined}
                 title={option.disabledReason ?? undefined}
-                className={segmentedItem(
-                  option.value === granularity,
+                className={
                   option.disabledReason
                     ? "cursor-not-allowed opacity-45 hover:bg-transparent hover:text-muted-foreground"
-                    : undefined,
-                )}
-                onClick={() => !option.disabledReason && onGranularity(option.value)}
+                    : undefined
+                }
               >
                 {option.label}
-              </button>
+              </ToggleGroupItem>
             ))}
-          </div>
+          </ToggleGroup>
         )
       }
     >
@@ -142,19 +141,24 @@ export function RevenueTrendChart({
         <LegendItem bar color="var(--chart-1)" label={currentLabel} />
         {showPrevious && <LegendItem dashed color="var(--chart-3)" label="Periode lalu" />}
       </div>
-      <div
-        className="h-60 md:h-64 [.printing-dashboard_&]:h-44"
-        role="img"
-        aria-label="Grafik tren omzet, rinciannya ada di tabel"
-      >
-        <ResponsiveContainer width="100%" height="100%">
+      <div role="img" aria-label="Grafik tren omzet, rinciannya ada di tabel">
+        <ChartContainer
+          config={CHART_CONFIG}
+          className="aspect-auto h-60 w-full md:h-64 [.printing-dashboard_&]:h-44"
+        >
           <ComposedChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-            <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
+            <defs>
+              <linearGradient id="fillOmzet" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="var(--color-omzet)" stopOpacity={0.6} />
+                <stop offset="95%" stopColor="var(--color-omzet)" stopOpacity={0.05} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid vertical={false} />
             <XAxis
               dataKey="label"
               tickLine={false}
               axisLine={false}
-              tick={{ fontSize: 13, fill: "var(--muted-foreground)" }}
+              tickMargin={8}
               interval="preserveStartEnd"
               minTickGap={24}
             />
@@ -162,27 +166,27 @@ export function RevenueTrendChart({
               width={84}
               tickLine={false}
               axisLine={false}
-              tick={{ fontSize: 13, fill: "var(--muted-foreground)" }}
               tickFormatter={(value: number) => formatCompactRupiah(value)}
             />
-            <Tooltip
-              cursor={{ fill: "var(--muted)", opacity: 0.8 }}
+            <ChartTooltip
+              cursor={false}
               content={({ active, payload }) => (
                 <TrendTooltip active={active} payload={payload} showPrevious={showPrevious} />
               )}
             />
-            <Bar
+            <Area
               dataKey="omzet"
-              fill="var(--chart-1)"
-              radius={[4, 4, 0, 0]}
-              maxBarSize={28}
+              type="monotone"
+              fill="url(#fillOmzet)"
+              stroke="var(--color-omzet)"
+              strokeWidth={2}
               isAnimationActive={false}
             />
             {showPrevious && (
               <Line
                 type="monotone"
                 dataKey="previous"
-                stroke="var(--chart-3)"
+                stroke="var(--color-previous)"
                 strokeWidth={2}
                 strokeDasharray="5 4"
                 dot={false}
@@ -191,7 +195,7 @@ export function RevenueTrendChart({
               />
             )}
           </ComposedChart>
-        </ResponsiveContainer>
+        </ChartContainer>
       </div>
       <table className="sr-only">
         <caption>Omzet per {UNITS[granularity]}</caption>

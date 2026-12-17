@@ -28,10 +28,11 @@ import {
   membershipStatus,
   type VoucherTone,
 } from "./membership";
+import { Card } from "@/components/ui/card";
 
 const TONE: Record<VoucherTone, string> = {
-  active: "bg-brand-pink-soft",
-  ready: "bg-tone-amber-soft",
+  active: "border bg-card",
+  ready: "border bg-card",
   waiting: "bg-muted",
   off: "bg-muted text-muted-foreground",
 };
@@ -76,7 +77,7 @@ export function MembershipCard({
   }
 
   return (
-    <section aria-labelledby="membership-title" className="rounded-xl border bg-card shadow-card">
+    <Card role="region" aria-labelledby="membership-title" className="py-0 gap-0 shadow-xs">
       <h3 id="membership-title" className="border-b px-5 py-3.5 text-base font-semibold">
         Keanggotaan
       </h3>
@@ -116,7 +117,7 @@ export function MembershipCard({
             className={cn(
               "flex items-start gap-2 rounded-lg px-3 py-2.5 text-sm",
               status.state === "expiring"
-                ? "bg-tone-amber-soft text-warning"
+                ? "border bg-card text-warning"
                 : status.state === "expired"
                   ? "bg-muted"
                   : "border",
@@ -132,13 +133,9 @@ export function MembershipCard({
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <CircleAlert className="size-4 shrink-0 text-danger" aria-hidden />
             Status voucher gagal dimuat.
-            <button
-              type="button"
-              className="font-medium text-primary underline-offset-4 hover:underline"
-              onClick={retry}
-            >
+            <Button type="button" variant="link" className="h-auto p-0 md:h-auto" onClick={retry}>
               Coba lagi
-            </button>
+            </Button>
           </p>
         )}
         {!general &&
@@ -155,7 +152,7 @@ export function MembershipCard({
                 <Ticket
                   className={cn(
                     "mt-0.5 size-4 shrink-0",
-                    summary.tone === "active" ? "text-brand-pink" : "text-muted-foreground",
+                    summary.tone === "active" ? "text-birthday" : "text-muted-foreground",
                   )}
                   aria-hidden
                 />
@@ -180,13 +177,14 @@ export function MembershipCard({
               {member ? "Perpanjang" : "Jadikan Member"}
             </Button>
             {current && (
-              <button
+              <Button
                 type="button"
-                className="text-sm font-medium text-muted-foreground underline-offset-4 hover:text-danger hover:underline"
+                variant="link"
+                className="h-auto p-0 text-muted-foreground hover:text-danger md:h-auto"
                 onClick={() => setConfirmEnd(true)}
               >
                 Akhiri keanggotaan
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -222,6 +220,6 @@ export function MembershipCard({
           </div>
         </div>
       </ResponsiveDialog>
-    </section>
+    </Card>
   );
 }

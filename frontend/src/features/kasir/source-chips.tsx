@@ -1,6 +1,6 @@
-import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { cn } from "@/lib/utils";
 import { visitSources, type VisitSource } from "./cart";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 /** Pendek supaya keempatnya terlihat sekaligus di kartu pesanan; nama lengkapnya di `title`. */
 const labels: Record<VisitSource, string> = {
@@ -21,27 +21,28 @@ export function SourceChips({
   className?: string;
 }) {
   return (
-    <div
-      role="group"
+    <ToggleGroup
+      type="single"
+      variant="outline"
       aria-label="Sumber kunjungan"
-      className={cn(segmentedGroup, "w-full", className)}
+      className={cn("w-full", className)}
+      value={value}
+      onValueChange={(next) => {
+        const source = visitSources.find((item) => item === next);
+        if (source) onChange(source);
+      }}
     >
-      {visitSources.map((source) => {
-        const selected = source === value;
-        return (
-          <button
-            key={source}
-            type="button"
-            aria-pressed={selected}
-            aria-label={source}
-            title={source}
-            onClick={() => onChange(source)}
-            className={segmentedItem(selected, "flex-1 px-2 text-xs lg:px-2")}
-          >
-            {labels[source]}
-          </button>
-        );
-      })}
-    </div>
+      {visitSources.map((source) => (
+        <ToggleGroupItem
+          key={source}
+          value={source}
+          aria-label={source}
+          title={source}
+          className="flex-1 px-2 text-xs"
+        >
+          {labels[source]}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   );
 }

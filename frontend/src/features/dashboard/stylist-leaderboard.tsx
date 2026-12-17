@@ -4,6 +4,14 @@ import { UserAvatar } from "@/components/user-avatar";
 import { formatRupiah } from "@/lib/format";
 import type { Report } from "@/types/api";
 import { DashboardCard, EmptyNote } from "./dashboard-card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 export function StylistLeaderboard({
   staff,
@@ -26,36 +34,36 @@ export function StylistLeaderboard({
         <EmptyNote>Belum ada pekerjaan stylist di periode ini.</EmptyNote>
       ) : (
         <div className="-mx-4 overflow-x-auto md:mx-0">
-          <table className="w-full min-w-[20rem] text-sm">
-            <thead>
-              <tr className="border-b text-left text-xs text-muted-foreground">
-                <th scope="col" className="w-10 py-2 pl-4 font-medium md:pl-0">
+          <Table className="w-full min-w-[20rem] text-sm">
+            <TableHeader>
+              <TableRow className="border-b text-left text-xs text-muted-foreground">
+                <TableHead scope="col" className="w-10 py-2 pl-4 font-medium md:pl-0">
                   #
-                </th>
-                <th scope="col" className="py-2 font-medium">
+                </TableHead>
+                <TableHead scope="col" className="py-2 font-medium">
                   Stylist
-                </th>
-                <th
+                </TableHead>
+                <TableHead
                   scope="col"
                   className="hidden py-2 text-right font-medium sm:table-cell print:table-cell"
                 >
                   Item
-                </th>
-                <th scope="col" className="py-2 text-right font-medium">
+                </TableHead>
+                <TableHead scope="col" className="py-2 text-right font-medium">
                   Omzet
-                </th>
-                <th scope="col" className="py-2 pr-4 text-right font-medium md:pr-0">
+                </TableHead>
+                <TableHead scope="col" className="py-2 pr-4 text-right font-medium md:pr-0">
                   Komisi
-                </th>
-              </tr>
-            </thead>
-            <tbody>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {staff.map((s, index) => (
-                <tr key={s.id} className="border-b last:border-0">
-                  <td className="py-3 print:py-1.5 pl-4 text-muted-foreground tabular md:pl-0">
+                <TableRow key={s.id} className="border-b last:border-0">
+                  <TableCell className="py-3 print:py-1.5 pl-4 text-muted-foreground tabular md:pl-0">
                     {index + 1}
-                  </td>
-                  <td className="py-3 print:py-1.5">
+                  </TableCell>
+                  <TableCell className="py-3 print:py-1.5">
                     <span className="flex min-w-0 items-center gap-3">
                       <UserAvatar name={s.nama} size="sm" />
                       <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -71,18 +79,20 @@ export function StylistLeaderboard({
                         )}
                       </span>
                     </span>
-                  </td>
-                  <td className="hidden py-3 print:py-1.5 text-right tabular sm:table-cell print:table-cell">
+                  </TableCell>
+                  <TableCell className="hidden py-3 print:py-1.5 text-right tabular sm:table-cell print:table-cell">
                     {s.item}
-                  </td>
-                  <td className="py-3 print:py-1.5 text-right tabular">{formatRupiah(s.omzet)}</td>
-                  <td className="py-3 print:py-1.5 pr-4 text-right font-medium tabular md:pr-0">
+                  </TableCell>
+                  <TableCell className="py-3 print:py-1.5 text-right tabular">
+                    {formatRupiah(s.omzet)}
+                  </TableCell>
+                  <TableCell className="py-3 print:py-1.5 pr-4 text-right font-medium tabular md:pr-0">
                     {formatRupiah(s.komisi)}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
       {review > 0 && (

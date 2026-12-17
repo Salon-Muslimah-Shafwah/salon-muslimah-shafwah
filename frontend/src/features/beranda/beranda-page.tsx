@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { ArrowRight, CalendarDays, MessageCircle } from "lucide-react";
-import { LeafShape } from "@/components/brand";
 import { PublicFooter, PublicHeader, publicWidth } from "@/components/layout/public-layout";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { pillGroup, pillItem } from "@/components/ui/segmented";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { chatStatus } from "@/features/chat/api";
 import { PublicChatPanel } from "@/features/chat/public-chat";
@@ -15,6 +15,7 @@ import { useRequest, type RequestState } from "@/hooks/use-request";
 import { cn } from "@/lib/utils";
 import type { AppointmentOptions } from "@/types/api";
 import { bookingHours, closedDays, nextFreeDay, priceGroups } from "./beranda";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 type FormState = RequestState<{ options: AppointmentOptions; schedule: Schedule }>;
 
@@ -60,24 +61,23 @@ export function BerandaPage() {
 
 function Hero({ state, onRetry }: { state: FormState; onRetry: () => void }) {
   return (
-    <section className="relative overflow-x-clip">
-      <LeafShape className="top-10 right-[-16rem] size-[34rem] text-primary/[0.07] md:right-[-12rem] lg:-top-10 lg:right-[max(-8rem,calc(50%-46rem))] lg:size-[47rem]" />
+    <section>
       <div
-        className={`${publicWidth} relative grid items-center gap-10 pt-8 pb-16 md:pt-14 md:pb-24 lg:grid-cols-[minmax(0,1fr)_27rem] lg:gap-16`}
+        className={`${publicWidth} grid items-center gap-10 pt-10 pb-16 md:pt-20 md:pb-24 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-16`}
       >
         <div>
-          <h1 className="max-w-[13ch] text-[clamp(2.75rem,7.2vw,5rem)] leading-[0.98] font-bold tracking-[-0.02em] text-balance">
+          <h1 className="max-w-[16ch] text-4xl leading-tight font-semibold tracking-tight text-balance md:text-5xl lg:text-6xl lg:leading-[1.05]">
             Salon khusus muslimah di Bojonggede
           </h1>
-          <p className="mt-6 max-w-[46ch] text-lg text-muted-foreground md:text-xl">
+          <p className="mt-5 max-w-[52ch] text-base text-balance text-muted-foreground md:text-lg">
             Gunting, creambath, facial, lulur, sampai rias wisuda. Pilih jam yang masih kosong dari
             sini, nanti admin mengabari lewat WhatsApp.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Button className="h-14 px-7 text-lg md:h-14" asChild>
+            <Button size="lg" asChild>
               <Link to="/janji-temu">Buat janji temu</Link>
             </Button>
-            <Button variant="outline" className="h-14 px-7 text-lg md:h-14" asChild>
+            <Button size="lg" variant="outline" asChild>
               <Link to="/#harga">Lihat harga</Link>
             </Button>
           </div>
@@ -88,38 +88,35 @@ function Hero({ state, onRetry }: { state: FormState; onRetry: () => void }) {
   );
 }
 
-/** Kartu mawar berisi jam kosong terdekat dari jadwal asli; tiap jam membuka formulir terisi. */
+/** Kartu berisi jam kosong terdekat dari jadwal asli; tiap jam membuka formulir terisi. */
 function FreeHours({ state, onRetry }: { state: FormState; onRetry: () => void }) {
   const free = state.status === "success" ? nextFreeDay(state.data.schedule) : null;
   return (
-    <section
-      aria-label="Jam yang masih kosong"
-      className="rounded-3xl bg-rose p-5 text-rose-ink sm:p-7"
-    >
+    <Card aria-label="Jam yang masih kosong" role="region" className="gap-0 p-5 sm:p-6">
       {state.status === "loading" && (
         <div role="status" aria-label="Memuat jadwal" className="space-y-3">
-          <Skeleton className="h-8 w-56 bg-card/60" />
-          <Skeleton className="h-5 w-40 bg-card/60" />
+          <Skeleton className="h-7 w-56" />
+          <Skeleton className="h-5 w-40" />
           <div className="grid grid-cols-3 gap-2 pt-4">
             {Array.from({ length: 9 }, (_, index) => (
-              <Skeleton key={index} className="h-16 rounded-xl bg-card/60" />
+              <Skeleton key={index} className="h-16 rounded-lg" />
             ))}
           </div>
         </div>
       )}
       {state.status === "error" && (
         <div className="space-y-4">
-          <h2 className="text-2xl leading-tight font-bold">Jadwal belum bisa dimuat</h2>
-          <p>{state.message}</p>
-          <Button variant="outline" className="border-transparent" onClick={onRetry}>
+          <h2 className="text-lg font-semibold">Jadwal belum bisa dimuat</h2>
+          <p className="text-sm text-muted-foreground">{state.message}</p>
+          <Button variant="outline" onClick={onRetry}>
             Coba lagi
           </Button>
         </div>
       )}
       {state.status === "success" && !free && (
         <>
-          <h2 className="text-2xl leading-tight font-bold">Jadwal sedang penuh</h2>
-          <p className="mt-2">
+          <h2 className="text-lg font-semibold">Jadwal sedang penuh</h2>
+          <p className="mt-1.5 text-sm text-muted-foreground">
             Belum ada jam kosong sampai {dayLabel(state.data.schedule.lastDate)}. Silakan cek lagi
             nanti.
           </p>
@@ -127,22 +124,24 @@ function FreeHours({ state, onRetry }: { state: FormState; onRetry: () => void }
       )}
       {free && (
         <>
-          <h2 className="text-[1.75rem] leading-tight font-bold">{free.title}</h2>
-          <p className="mt-1">{dayLabel(free.day.date)}</p>
+          <h2 className="text-lg leading-tight font-semibold">{free.title}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{dayLabel(free.day.date)}</p>
           <ul className="mt-5 grid grid-cols-3 gap-2">
             {free.day.slots.map((slot) => {
               const open = slotBookable(slot);
               const content = (
                 <>
-                  <span className="font-heading text-xl leading-none font-bold tabular">
+                  <span className="text-lg leading-none font-semibold tabular">
                     {timeLabel(slot.time)}
                   </span>
                   {slot.state !== "OPEN" && (
-                    <span className="text-xs leading-none">{SLOT_STATE_LABEL[slot.state]}</span>
+                    <span className="text-xs leading-none text-muted-foreground">
+                      {SLOT_STATE_LABEL[slot.state]}
+                    </span>
                   )}
                 </>
               );
-              const base = "flex h-16 flex-col items-center justify-center gap-1.5 rounded-xl";
+              const base = "flex h-16 flex-col items-center justify-center gap-1.5 rounded-lg";
               return (
                 <li key={slot.time}>
                   {open ? (
@@ -150,13 +149,15 @@ function FreeHours({ state, onRetry }: { state: FormState; onRetry: () => void }
                       to={`/janji-temu?tanggal=${free.day.date}&jam=${slot.time}`}
                       className={cn(
                         base,
-                        "bg-card text-foreground transition-colors duration-150 hover:bg-rose-ink hover:text-primary-foreground",
+                        "border bg-background shadow-xs transition-colors hover:bg-primary hover:text-primary-foreground [&:hover_span]:text-primary-foreground",
                       )}
                     >
                       {content}
                     </Link>
                   ) : (
-                    <span className={cn(base, "border border-dashed border-rose-ink/30")}>
+                    <span
+                      className={cn(base, "border border-dashed bg-muted/50 text-muted-foreground")}
+                    >
                       {content}
                     </span>
                   )}
@@ -166,14 +167,14 @@ function FreeHours({ state, onRetry }: { state: FormState; onRetry: () => void }
           </ul>
           <Link
             to="/janji-temu"
-            className="mt-3 -mb-2 inline-flex min-h-11 items-center gap-2 font-semibold underline-offset-4 hover:underline"
+            className="mt-3 -mb-2 inline-flex min-h-11 items-center gap-2 text-sm font-medium underline-offset-4 hover:underline"
           >
-            <CalendarDays className="size-5" aria-hidden />
+            <CalendarDays className="size-4" aria-hidden />
             Lihat hari lain
           </Link>
         </>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -185,18 +186,15 @@ function Prices({ state, onRetry }: { state: FormState; onRetry: () => void }) {
   return (
     <section
       id="harga"
-      className="relative scroll-mt-20 pb-16 md:pb-24"
+      className="scroll-mt-20 border-t py-16 md:py-24"
       aria-labelledby="harga-judul"
     >
       <div className={publicWidth}>
         <div className="max-w-2xl">
-          <h2
-            id="harga-judul"
-            className="text-4xl leading-[1.05] font-bold tracking-[-0.01em] md:text-5xl"
-          >
+          <h2 id="harga-judul" className="text-3xl font-semibold tracking-tight md:text-4xl">
             Layanan dan harga
           </h2>
-          <p className="mt-3 text-lg text-muted-foreground">
+          <p className="mt-3 text-muted-foreground">
             Yang tertulis sebagai rentang dipastikan di salon sebelum dikerjakan. Ketuk satu layanan
             untuk langsung memilih jamnya.
           </p>
@@ -204,48 +202,42 @@ function Prices({ state, onRetry }: { state: FormState; onRetry: () => void }) {
 
         {state.status === "loading" && (
           <Skeleton
-            className="mt-8 h-96 rounded-3xl"
+            className="mt-8 h-96 rounded-xl"
             role="status"
             aria-label="Memuat daftar harga"
           />
         )}
         {state.status === "error" && (
-          <div className="mt-8 flex flex-col items-start gap-4 rounded-3xl border bg-card p-6">
+          <Card className="mt-8 flex flex-col items-start gap-4 p-6 shadow-xs">
             <p>Daftar harga belum bisa dimuat. {state.message}</p>
             <Button variant="outline" onClick={onRetry}>
               Coba lagi
             </Button>
-          </div>
+          </Card>
         )}
         {group && (
           <div className="mt-8 grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10">
-            <div
-              role="group"
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              spacing={2}
               aria-label="Kategori layanan"
-              className={cn(
-                pillGroup,
-                "lg:sticky lg:top-24 lg:mx-0 lg:max-w-none lg:flex-col lg:self-start lg:overflow-visible lg:p-0",
-              )}
+              className="-mx-1 w-auto max-w-[calc(100%+0.5rem)] justify-start overflow-x-auto px-1 py-1 scrollbar-none lg:sticky lg:top-24 lg:mx-0 lg:max-w-none lg:flex-col lg:items-stretch lg:self-start lg:overflow-visible lg:p-0"
+              value={group.id}
+              onValueChange={(value) => value && setSelected(value)}
             >
               {groups.map((item) => (
-                <button
+                <ToggleGroupItem
                   key={item.id}
-                  type="button"
-                  aria-pressed={item.id === group.id}
-                  onClick={() => setSelected(item.id)}
-                  className={cn(
-                    pillItem(item.id === group.id),
-                    "text-[15px] lg:h-auto lg:min-h-12 lg:justify-start lg:rounded-xl lg:py-2.5 lg:text-left lg:whitespace-normal",
-                    item.id !== group.id &&
-                      "lg:border-transparent lg:bg-transparent lg:hover:bg-muted",
-                  )}
+                  value={item.id}
+                  className="data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground lg:h-auto lg:min-h-9 lg:justify-start lg:border-transparent lg:py-2 lg:text-left lg:whitespace-normal lg:shadow-none lg:data-[state=on]:border-transparent lg:data-[state=on]:bg-muted lg:data-[state=on]:text-foreground"
                 >
                   {item.title}
-                </button>
+                </ToggleGroupItem>
               ))}
-            </div>
-            <div className="rounded-3xl border bg-card px-5 pt-5 pb-2 md:px-8 md:pt-7 md:pb-4">
-              <h3 className="text-2xl font-bold">{group.title}</h3>
+            </ToggleGroup>
+            <Card className="gap-0 px-5 pt-5 pb-2 shadow-xs md:px-6 md:pt-6 md:pb-3">
+              <h3 className="text-lg font-semibold">{group.title}</h3>
               <ul className="mt-2 grid md:grid-cols-2 md:gap-x-12">
                 {group.rows.map((row) => (
                   <li key={row.key} className="border-t first:border-t-0 md:nth-2:border-t-0">
@@ -254,7 +246,7 @@ function Prices({ state, onRetry }: { state: FormState; onRetry: () => void }) {
                       className="group flex min-h-14 items-center gap-3 py-2.5"
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="block leading-snug font-medium decoration-primary/40 underline-offset-4 group-hover:underline">
+                        <span className="block text-sm leading-snug font-medium underline-offset-4 group-hover:underline">
                           {row.title}
                         </span>
                         {row.contents && (
@@ -263,18 +255,16 @@ function Prices({ state, onRetry }: { state: FormState; onRetry: () => void }) {
                           </span>
                         )}
                       </span>
-                      <span className="shrink-0 font-heading font-bold text-primary tabular">
-                        {row.price}
-                      </span>
+                      <span className="shrink-0 text-sm font-medium tabular">{row.price}</span>
                       <ArrowRight
-                        className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-primary"
+                        className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-foreground"
                         aria-hidden
                       />
                     </Link>
                   </li>
                 ))}
               </ul>
-            </div>
+            </Card>
           </div>
         )}
       </div>
@@ -299,39 +289,38 @@ const STEPS = [
 
 function Steps() {
   return (
-    <section id="cara" className="scroll-mt-20" aria-labelledby="cara-judul">
+    <section
+      id="cara"
+      className="scroll-mt-20 border-t py-16 md:py-24"
+      aria-labelledby="cara-judul"
+    >
       <div className={publicWidth}>
-        <div className="relative overflow-hidden rounded-3xl bg-primary px-6 py-10 text-primary-foreground md:px-12 md:py-14">
-          <LeafShape className="-top-24 -right-20 size-96 -rotate-12 text-primary-deep/50" />
-          <div className="relative flex flex-wrap items-end justify-between gap-6">
-            <h2
-              id="cara-judul"
-              className="text-4xl leading-[1.05] font-bold tracking-[-0.01em] md:text-5xl"
-            >
-              Cara membuat janji temu
-            </h2>
-            <Button
-              className="h-12 bg-card px-6 text-base text-primary hover:bg-primary-soft md:h-12"
-              asChild
-            >
-              <Link to="/janji-temu">Mulai pilih jam</Link>
-            </Button>
-          </div>
-          <ol className="relative mt-10 grid gap-8 md:mt-14 md:grid-cols-3 md:gap-10">
-            {STEPS.map((step, index) => (
-              <li key={step.title} className="border-t border-on-primary/40 pt-5">
-                <span
-                  className="font-heading text-5xl leading-none font-bold text-rose"
-                  aria-hidden
-                >
-                  {index + 1}
-                </span>
-                <h3 className="mt-4 text-xl font-bold">{step.title}</h3>
-                <p className="mt-1.5 max-w-[34ch] text-on-primary">{step.text}</p>
-              </li>
-            ))}
-          </ol>
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <h2 id="cara-judul" className="text-3xl font-semibold tracking-tight md:text-4xl">
+            Cara membuat janji temu
+          </h2>
+          <Button asChild>
+            <Link to="/janji-temu">Mulai pilih jam</Link>
+          </Button>
         </div>
+        <ol className="mt-8 grid gap-4 md:grid-cols-3">
+          {STEPS.map((step, index) => (
+            <li key={step.title}>
+              <Card className="h-full gap-3 shadow-xs">
+                <CardHeader>
+                  <span
+                    className="mb-2 inline-flex size-8 items-center justify-center rounded-md border bg-muted text-sm font-semibold tabular"
+                    aria-hidden
+                  >
+                    {index + 1}
+                  </span>
+                  <CardTitle>{step.title}</CardTitle>
+                  <CardDescription>{step.text}</CardDescription>
+                </CardHeader>
+              </Card>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );
@@ -341,16 +330,13 @@ function Hours({ state, onAsk }: { state: FormState; onAsk?: () => void }) {
   const schedule = state.status === "success" ? state.data.schedule : null;
   const closed = schedule ? closedDays(schedule) : [];
   return (
-    <section id="jam" className="scroll-mt-20 py-16 md:py-24" aria-labelledby="jam-judul">
-      <div className={`${publicWidth} grid gap-10 lg:grid-cols-[minmax(0,1fr)_27rem] lg:gap-16`}>
+    <section id="jam" className="scroll-mt-20 border-t py-16 md:py-24" aria-labelledby="jam-judul">
+      <div className={`${publicWidth} grid gap-10 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-16`}>
         <div>
-          <h2
-            id="jam-judul"
-            className="text-4xl leading-[1.05] font-bold tracking-[-0.01em] md:text-5xl"
-          >
+          <h2 id="jam-judul" className="text-3xl font-semibold tracking-tight md:text-4xl">
             Jam reservasi
           </h2>
-          <p className="mt-3 text-lg text-muted-foreground">
+          <p className="mt-3 text-muted-foreground">
             Janji pertama dan terakhir yang bisa dipesan setiap hari.
           </p>
           {schedule ? (
@@ -359,49 +345,50 @@ function Hours({ state, onAsk }: { state: FormState; onAsk?: () => void }) {
                 {bookingHours(schedule).map((row) => (
                   <div
                     key={row.label}
-                    className="flex items-baseline justify-between gap-4 border-b py-4"
+                    className="flex items-center justify-between gap-4 border-b py-3.5"
                   >
-                    <dt className="text-lg font-medium">
+                    <dt className="text-sm font-medium">
                       {row.label}
                       {row.today && (
-                        <span className="ml-3 rounded-full bg-primary-soft px-2.5 py-1 align-middle text-xs font-semibold text-primary">
+                        <Badge variant="success" className="ml-3 align-middle">
                           Hari ini
-                        </span>
+                        </Badge>
                       )}
                     </dt>
-                    <dd className="font-heading text-xl font-bold tabular">
+                    <dd className="text-sm font-medium tabular">
                       {timeLabel(row.first)}–{timeLabel(row.last)}
                     </dd>
                   </div>
                 ))}
               </dl>
               {closed.length > 0 && (
-                <p className="mt-4 text-muted-foreground">Tutup: {closed.join("; ")}.</p>
+                <p className="mt-4 text-sm text-muted-foreground">Tutup: {closed.join("; ")}.</p>
               )}
             </>
           ) : (
-            state.status === "loading" && <Skeleton className="mt-6 h-48 rounded-2xl" />
+            state.status === "loading" && <Skeleton className="mt-6 h-48 rounded-xl" />
           )}
         </div>
-        <div className="self-start rounded-3xl bg-rose p-6 text-rose-ink sm:p-8">
-          <h2 className="text-3xl leading-tight font-bold">
-            {onAsk ? "Masih ada yang mau ditanyakan?" : "Khusus wanita"}
-          </h2>
-          <p className="mt-3">
-            {onAsk
-              ? "Tanya Shafwah menjawab soal perawatan, harga, dan jam buka kapan saja."
-              : "Salon ini hanya menerima pelanggan wanita. Lokasinya di Bojonggede, Bogor."}
-          </p>
+        <Card className="self-start shadow-xs">
+          <CardHeader>
+            <CardTitle className="text-lg">
+              {onAsk ? "Masih ada yang mau ditanyakan?" : "Khusus wanita"}
+            </CardTitle>
+            <CardDescription>
+              {onAsk
+                ? "Tanya Shafwah menjawab soal perawatan, harga, dan jam buka kapan saja."
+                : "Salon ini hanya menerima pelanggan wanita. Lokasinya di Bojonggede, Bogor."}
+            </CardDescription>
+          </CardHeader>
           {onAsk && (
-            <Button
-              className="mt-6 h-12 bg-rose-ink px-6 text-base hover:bg-foreground md:h-12"
-              onClick={onAsk}
-            >
-              <MessageCircle />
-              Tanya Shafwah
-            </Button>
+            <CardContent>
+              <Button variant="outline" onClick={onAsk}>
+                <MessageCircle />
+                Tanya Shafwah
+              </Button>
+            </CardContent>
           )}
-        </div>
+        </Card>
       </div>
     </section>
   );

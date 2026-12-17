@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import type { Id, Staff } from "@/types/api";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 interface StaffSelectProps {
   staff: Staff[];
@@ -56,26 +57,23 @@ export function StaffChips({
   onChange: (value: Id | null) => void;
 }) {
   return (
-    <div className="flex flex-wrap gap-2">
-      {staff.map((member) => {
-        const selected = member.id === value;
-        return (
-          <button
-            key={member.id}
-            type="button"
-            aria-pressed={selected}
-            onClick={() => onChange(selected ? null : member.id)}
-            className={cn(
-              "h-11 rounded-md border px-4 text-sm font-medium transition-colors duration-150",
-              selected
-                ? "border-primary bg-primary-soft text-primary"
-                : "bg-card hover:border-foreground/30",
-            )}
-          >
-            {member.name}
-          </button>
-        );
-      })}
-    </div>
+    <ToggleGroup
+      type="single"
+      variant="outline"
+      spacing={2}
+      className="w-full flex-wrap"
+      value={value ?? ""}
+      onValueChange={(next) => onChange(next || null)}
+    >
+      {staff.map((member) => (
+        <ToggleGroupItem
+          key={member.id}
+          value={member.id}
+          className="h-11 px-4 md:h-11 data-[state=on]:border-primary"
+        >
+          {member.name}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   );
 }

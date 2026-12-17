@@ -4,6 +4,15 @@ import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { formatPercent, periodRows, type Granularity, type TrendPoint } from "./aggregate";
 import { DashboardCard } from "./dashboard-card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 const TITLES: Record<Granularity, string> = { day: "Hari", week: "Minggu", month: "Bulan" };
 const DESCRIPTIONS: Record<Granularity, string> = {
@@ -57,84 +66,85 @@ export function PeriodRecap({
       // Tabel panjang boleh berlanjut ke halaman berikutnya saat dicetak, per baris utuh.
       className={cn("print:break-inside-auto", className)}
     >
-      <div className="-mx-4 max-h-[28rem] overflow-auto md:-mx-5 print:-mx-4 print:max-h-none print:overflow-visible">
-        <table className="w-full text-sm">
-          {/* Garis header/total memakai inset shadow di sel: border tabel (collapse) tidak ikut sticky. */}
-          <thead className="sticky top-0 z-10 bg-muted text-left text-xs text-muted-foreground print:static [&>tr>*]:shadow-[inset_0_-1px_0_var(--border)]">
-            <tr>
-              <th scope="col" className="px-4 py-2.5 font-medium md:pl-5">
-                {TITLES[granularity]}
-              </th>
-              <th
-                scope="col"
-                className="hidden px-3 py-2.5 text-right font-medium sm:table-cell print:table-cell"
+      <Table containerClassName="-mx-4 w-auto max-h-[28rem] overflow-auto md:-mx-5 print:-mx-4 print:max-h-none print:overflow-visible">
+        {/* Garis header/total memakai inset shadow di sel: border tabel (collapse) tidak ikut sticky. */}
+        <TableHeader className="sticky top-0 z-10 bg-background text-left text-muted-foreground print:static [&>tr>*]:shadow-[inset_0_-1px_0_var(--border)]">
+          <TableRow>
+            <TableHead scope="col" className="px-4 py-2.5 font-medium md:pl-5">
+              {TITLES[granularity]}
+            </TableHead>
+            <TableHead
+              scope="col"
+              className="hidden px-3 py-2.5 text-right font-medium sm:table-cell print:table-cell"
+            >
+              Transaksi
+            </TableHead>
+            <TableHead scope="col" className="px-3 py-2.5 text-right font-medium">
+              Omzet
+            </TableHead>
+            <TableHead
+              scope="col"
+              className="hidden px-3 py-2.5 text-right font-medium sm:table-cell print:table-cell"
+            >
+              Rata-rata
+            </TableHead>
+            <TableHead scope="col" className="px-4 py-2.5 text-right font-medium md:pr-5">
+              Pertumbuhan
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((row) => (
+            <TableRow key={row.key} className="print:break-inside-avoid">
+              <TableHead
+                scope="row"
+                className="px-4 py-2.5 text-left font-normal md:pl-5 print:py-1.5"
               >
-                Transaksi
-              </th>
-              <th scope="col" className="px-3 py-2.5 text-right font-medium">
-                Omzet
-              </th>
-              <th
-                scope="col"
-                className="hidden px-3 py-2.5 text-right font-medium sm:table-cell print:table-cell"
-              >
-                Rata-rata
-              </th>
-              <th scope="col" className="px-4 py-2.5 text-right font-medium md:pr-5">
-                Pertumbuhan
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {rows.map((row) => (
-              <tr key={row.key} className="print:break-inside-avoid">
-                <th scope="row" className="px-4 py-2.5 text-left font-normal md:pl-5 print:py-1.5">
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="tabular">{row.title}</span>
-                    {row.partial && (
-                      <Badge
-                        variant="secondary"
-                        title="Periode terpotong rentang yang dipilih, jadi tidak dibandingkan"
-                      >
-                        tidak penuh
-                      </Badge>
-                    )}
-                  </span>
-                </th>
-                <td className="hidden px-3 py-2.5 text-right tabular sm:table-cell print:table-cell print:py-1.5">
-                  {row.transaksi.toLocaleString("id-ID")}
-                </td>
-                <td className="px-3 py-2.5 text-right font-medium tabular print:py-1.5">
-                  {formatRupiah(row.omzet)}
-                </td>
-                <td className="hidden px-3 py-2.5 text-right text-muted-foreground tabular sm:table-cell print:table-cell print:py-1.5">
-                  {formatRupiah(row.average)}
-                </td>
-                <td className="px-4 py-2.5 text-right md:pr-5 print:py-1.5">
-                  <Growth value={row.growth} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot className="sticky bottom-0 bg-card font-semibold print:static print:table-row-group [&>tr>*]:shadow-[inset_0_2px_0_var(--border)]">
-            <tr>
-              <th scope="row" className="px-4 py-2.5 text-left md:pl-5 print:py-1.5">
-                Total
-              </th>
-              <td className="hidden px-3 py-2.5 text-right tabular sm:table-cell print:table-cell print:py-1.5">
-                {total.transaksi.toLocaleString("id-ID")}
-              </td>
-              <td className="px-3 py-2.5 text-right tabular print:py-1.5">
-                {formatRupiah(total.omzet)}
-              </td>
-              <td className="hidden px-3 py-2.5 text-right tabular sm:table-cell print:table-cell print:py-1.5">
-                {formatRupiah(total.average)}
-              </td>
-              <td className="px-4 py-2.5 md:pr-5 print:py-1.5" />
-            </tr>
-          </tfoot>
-        </table>
-      </div>
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="tabular">{row.title}</span>
+                  {row.partial && (
+                    <Badge
+                      variant="secondary"
+                      title="Periode terpotong rentang yang dipilih, jadi tidak dibandingkan"
+                    >
+                      tidak penuh
+                    </Badge>
+                  )}
+                </span>
+              </TableHead>
+              <TableCell className="hidden px-3 py-2.5 text-right tabular sm:table-cell print:table-cell print:py-1.5">
+                {row.transaksi.toLocaleString("id-ID")}
+              </TableCell>
+              <TableCell className="px-3 py-2.5 text-right font-medium tabular print:py-1.5">
+                {formatRupiah(row.omzet)}
+              </TableCell>
+              <TableCell className="hidden px-3 py-2.5 text-right text-muted-foreground tabular sm:table-cell print:table-cell print:py-1.5">
+                {formatRupiah(row.average)}
+              </TableCell>
+              <TableCell className="px-4 py-2.5 text-right md:pr-5 print:py-1.5">
+                <Growth value={row.growth} />
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+        <TableFooter className="sticky bottom-0 bg-card font-semibold print:static print:table-row-group [&>tr>*]:shadow-[inset_0_2px_0_var(--border)]">
+          <TableRow>
+            <TableHead scope="row" className="px-4 py-2.5 text-left md:pl-5 print:py-1.5">
+              Total
+            </TableHead>
+            <TableCell className="hidden px-3 py-2.5 text-right tabular sm:table-cell print:table-cell print:py-1.5">
+              {total.transaksi.toLocaleString("id-ID")}
+            </TableCell>
+            <TableCell className="px-3 py-2.5 text-right tabular print:py-1.5">
+              {formatRupiah(total.omzet)}
+            </TableCell>
+            <TableCell className="hidden px-3 py-2.5 text-right tabular sm:table-cell print:table-cell print:py-1.5">
+              {formatRupiah(total.average)}
+            </TableCell>
+            <TableCell className="px-4 py-2.5 md:pr-5 print:py-1.5" />
+          </TableRow>
+        </TableFooter>
+      </Table>
       <p className="text-xs text-muted-foreground">
         Omzet setelah diskon voucher. Komisi per periode belum tersedia di laporan; lihat halaman
         Komisi.

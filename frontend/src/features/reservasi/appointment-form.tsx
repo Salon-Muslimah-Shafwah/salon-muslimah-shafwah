@@ -4,14 +4,12 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { todayJakarta } from "@/features/member/birthday";
 import { FieldError, FormFailure, FormFooter, FormSheet } from "@/features/menu/form-parts";
 import { useRequest } from "@/hooks/use-request";
 import { errorMessage } from "@/lib/errors";
-import { cn } from "@/lib/utils";
 import type { Appointment, AppointmentOptions } from "@/types/api";
 import {
   appointmentInput,
@@ -29,6 +27,8 @@ import { scheduleNotices, type Schedule } from "./schedule";
 import { ScheduleNotice } from "./schedule-notice";
 import { ServicePicker } from "./service-picker";
 import { StylistChips } from "./stylist-chips";
+import { DatePicker } from "@/components/date-picker";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 /** "Catat Reservasi": janji temu dari WhatsApp, Google Maps atau telepon, langsung Dikonfirmasi. */
 export function AppointmentFormSheet({
@@ -172,19 +172,22 @@ function StaffForm({
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5">
         <fieldset className="min-w-0 space-y-2">
           <legend className="mb-2 text-sm font-medium">Sumber</legend>
-          <div className={cn(segmentedGroup, "w-full")}>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            className="w-full"
+            value={source}
+            onValueChange={(value) => {
+              const item = STAFF_SOURCES.find((option) => option === value);
+              if (item) setSource(item);
+            }}
+          >
             {STAFF_SOURCES.map((item) => (
-              <button
-                key={item}
-                type="button"
-                aria-pressed={source === item}
-                className={segmentedItem(source === item, "flex-1")}
-                onClick={() => setSource(item)}
-              >
+              <ToggleGroupItem key={item} value={item} className="flex-1">
                 {SOURCE_LABEL[item]}
-              </button>
+              </ToggleGroupItem>
             ))}
-          </div>
+          </ToggleGroup>
         </fieldset>
 
         <CustomerSearch
@@ -198,12 +201,11 @@ function StaffForm({
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-2" id="catat-date">
             <Label htmlFor="catat-date-input">Tanggal*</Label>
-            <Input
+            <DatePicker
               id="catat-date-input"
-              type="date"
               min={options.today}
               value={draft.date}
-              onChange={(event) => update({ date: event.target.value })}
+              onChange={(date) => update({ date })}
               aria-invalid={!!errors.date || undefined}
               aria-describedby={errors.date ? "catat-date-error" : undefined}
             />

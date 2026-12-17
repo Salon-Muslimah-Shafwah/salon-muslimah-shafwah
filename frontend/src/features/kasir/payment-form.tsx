@@ -11,6 +11,9 @@ import type { PaymentMethod, Sale } from "@/types/api";
 import { cartTotals, type CartState } from "./cart";
 import { MoneyInput } from "./money-input";
 import { buildSalePayload, changeDue, paymentMethods, quickAmounts } from "./payment";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 const methodIcons = { CASH: Banknote, QRIS: QrCode, TRANSFER: Landmark } as const;
 
@@ -80,11 +83,11 @@ export function PaymentForm({
         <p className="text-sm text-muted-foreground">{summary}</p>
         <div className="border-y py-4">
           <p className="text-sm text-muted-foreground">Total tagihan</p>
-          <p className="mt-1 font-heading text-4xl font-bold tracking-tight tabular">
+          <p className="mt-1 text-4xl font-semibold tracking-tight tabular">
             {formatRupiah(total)}
           </p>
           {cart.voucher && voucherEstimate?.ok && (
-            <p className="mt-1 text-sm font-medium text-brand-pink">
+            <p className="mt-1 text-sm font-medium text-birthday">
               {cart.voucher.name} − {formatRupiah(discount)}
             </p>
           )}
@@ -98,34 +101,33 @@ export function PaymentForm({
           </p>
         </div>
 
-        <div role="radiogroup" aria-label="Metode pembayaran" className="grid grid-cols-3 gap-2">
+        <RadioGroup
+          aria-label="Metode pembayaran"
+          className="grid grid-cols-3 gap-2"
+          value={method}
+          disabled={saving}
+          onValueChange={(next) => {
+            const option = paymentMethods.find((item) => item.value === next);
+            if (!option) return;
+            setMethod(option.value);
+            setError(null);
+          }}
+        >
           {paymentMethods.map(({ value, label }) => {
             const Icon = methodIcons[value];
-            const selected = value === method;
             return (
-              <button
+              <Label
                 key={value}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                disabled={saving}
-                onClick={() => {
-                  setMethod(value);
-                  setError(null);
-                }}
-                className={cn(
-                  "flex h-12 items-center justify-center gap-2 rounded-md border text-sm font-semibold transition-colors duration-150",
-                  selected
-                    ? "border-primary bg-primary-soft text-primary"
-                    : "bg-card hover:border-foreground/30",
-                )}
+                htmlFor={`bayar-${value}`}
+                className="h-12 justify-center gap-2 px-2 font-semibold cursor-pointer rounded-md border bg-card transition-colors hover:bg-accent/50 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent"
               >
-                <Icon className="size-4.5" aria-hidden />
+                <RadioGroupItem id={`bayar-${value}`} value={value} />
+                <Icon className="hidden size-4.5 sm:block" aria-hidden />
                 {label}
-              </button>
+              </Label>
             );
           })}
-        </div>
+        </RadioGroup>
 
         {cash ? (
           <div className="space-y-3">
@@ -166,7 +168,7 @@ export function PaymentForm({
               <span className="text-sm font-medium">
                 {change !== null && change < 0 ? "Kurang" : "Kembalian"}
               </span>
-              <span className="font-heading text-2xl font-bold tracking-tight tabular">
+              <span className="text-2xl font-semibold tracking-tight tabular">
                 {change === null ? "—" : formatRupiah(Math.abs(change))}
               </span>
             </div>
@@ -178,13 +180,11 @@ export function PaymentForm({
               Pastikan dana {formatRupiah(total)} sudah masuk di notifikasi{" "}
               {method === "QRIS" ? "QRIS" : "m-banking"} sebelum menyimpan.
             </p>
-            <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-md border bg-card px-4 py-3">
-              <input
-                type="checkbox"
-                className="size-5 accent-primary"
+            <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-md border bg-card px-4 py-3 transition-colors has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent">
+              <Checkbox
                 checked={verified}
                 disabled={saving}
-                onChange={(event) => setVerified(event.target.checked)}
+                onCheckedChange={(checked) => setVerified(checked === true)}
               />
               <span className="text-sm font-medium">Saya sudah cek mutasi masuk</span>
             </label>
@@ -192,13 +192,10 @@ export function PaymentForm({
         )}
 
         {error && (
-          <p
-            role="alert"
-            className="flex items-start gap-2 rounded-md bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
-          >
-            <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-            {error}
-          </p>
+          <Alert variant="destructive" role="alert">
+            <CircleAlert aria-hidden />
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
         )}
       </div>
 

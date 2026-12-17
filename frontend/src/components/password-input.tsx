@@ -12,13 +12,13 @@ export function PasswordInput({ className, ...props }: Omit<ComponentProps<"inpu
       <Input
         {...props}
         type={visible ? "text" : "password"}
-        className={cn("h-12 pr-12 md:h-12", className)}
+        className={cn("pr-11 md:pr-9", className)}
       />
       <Button
         type="button"
         variant="ghost"
         size="icon"
-        className="absolute top-0.5 right-0.5 text-muted-foreground"
+        className="absolute top-1/2 right-0 -translate-y-1/2 text-muted-foreground hover:bg-transparent"
         onClick={() => setVisible((value) => !value)}
         aria-label={visible ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
         aria-pressed={visible}

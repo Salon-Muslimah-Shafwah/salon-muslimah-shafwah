@@ -24,7 +24,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/user-avatar";
 import { findGeneralCustomer, isGeneralCustomer } from "@/features/kasir/api";
@@ -56,6 +55,16 @@ import {
   type MemberSegment,
 } from "./segment";
 import { useSegments } from "./use-segments";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Card } from "@/components/ui/card";
 
 /** Selama demo memakai dataset SCRUM-18, label data sintetis wajib tampil (aturan SCRUM-21). */
 const SYNTHETIC_NOTICE = "Data contoh (sintetis) untuk prototipe";
@@ -267,9 +276,10 @@ export function MemberListPage() {
           </Button>
         </div>
 
-        <section
+        <Card
+          role="region"
           aria-labelledby="member-list-title"
-          className="overflow-hidden rounded-2xl border bg-card shadow-card"
+          className="py-0 gap-0 overflow-hidden shadow-xs"
         >
           <div className="flex flex-col gap-3 border-b px-4 py-3.5 md:px-5 lg:flex-row lg:flex-wrap lg:items-center">
             <div className="flex items-center justify-between gap-3 lg:mr-auto lg:min-w-0 lg:flex-1">
@@ -333,38 +343,37 @@ export function MemberListPage() {
             </div>
             {/* Baris kedua di laptop: filter + segmen, supaya kolom cari tidak terjepit. */}
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center lg:order-last lg:w-full">
-              <div
-                role="group"
-                aria-label="Filter pelanggan"
-                className={cn(segmentedGroup, "sm:shrink-0")}
+              <Tabs
+                value={filter}
+                onValueChange={(value) => chooseFilter(value as Filter)}
+                className="min-w-0 sm:shrink-0"
               >
-                {(
-                  [
-                    ["all", "Semua"],
-                    ["member", "Member"],
-                    ["greet", "Perlu disapa"],
-                    ["birthday", "Ulang tahun 7 hari"],
-                  ] as const
-                ).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={filter === value}
-                    onClick={() => chooseFilter(value)}
-                    className={segmentedItem(filter === value, "flex-1 lg:flex-none")}
-                  >
-                    {value === "birthday" && <Cake className="size-4" aria-hidden />}
-                    {value === "greet" && <MessageCircleHeart className="size-4" aria-hidden />}
-                    {value === "birthday" ? (
-                      <span>
-                        Ulang tahun<span className="hidden sm:inline"> 7 hari</span>
-                      </span>
-                    ) : (
-                      label
-                    )}
-                  </button>
-                ))}
-              </div>
+                <TabsList
+                  aria-label="Filter pelanggan"
+                  className="w-full max-w-full justify-start overflow-x-auto scrollbar-none lg:w-fit"
+                >
+                  {(
+                    [
+                      ["all", "Semua"],
+                      ["member", "Member"],
+                      ["greet", "Perlu disapa"],
+                      ["birthday", "Ulang tahun 7 hari"],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <TabsTrigger key={value} value={value} className="lg:flex-none">
+                      {value === "birthday" && <Cake aria-hidden />}
+                      {value === "greet" && <MessageCircleHeart aria-hidden />}
+                      {value === "birthday" ? (
+                        <span>
+                          Ulang tahun<span className="hidden sm:inline"> 7 hari</span>
+                        </span>
+                      ) : (
+                        label
+                      )}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
               <div className="grid grid-cols-2 gap-3 sm:flex">
                 <Select
                   value={isMemberFilter(filter) ? filter : ""}
@@ -480,47 +489,53 @@ export function MemberListPage() {
           {!segmentView && rows.length > 0 && (
             <>
               <div className="hidden md:block">
-                <table className="w-full text-sm">
-                  <thead className="border-b bg-muted/60 text-left text-xs text-muted-foreground">
-                    <tr>
-                      <th className="px-3 py-3 xl:px-4 font-medium">Nama</th>
-                      <th className={cn("px-3 py-3 xl:px-4 font-medium", largeOnly)}>No. HP</th>
-                      <th
+                <Table className="w-full text-sm [&_td]:whitespace-normal [&_th]:whitespace-normal">
+                  <TableHeader className="border-b text-left text-muted-foreground">
+                    <TableRow>
+                      <TableHead className="px-3 py-3 xl:px-4 font-medium">Nama</TableHead>
+                      <TableHead className={cn("px-3 py-3 xl:px-4 font-medium", largeOnly)}>
+                        No. HP
+                      </TableHead>
+                      <TableHead
                         className={cn("px-3 py-3 xl:px-4 font-medium", wideOnly)}
                         title="Segmen RFM dari kunjungan 180 hari terakhir"
                       >
                         Segmen
-                      </th>
+                      </TableHead>
                       {!reminderView && (
                         <>
-                          <th className="hidden px-3 py-3 xl:px-4 font-medium lg:table-cell">
+                          <TableHead className="hidden px-3 py-3 xl:px-4 font-medium lg:table-cell">
                             Alamat
-                          </th>
-                          <th className="px-3 py-3 xl:px-4 font-medium">Ulang Tahun</th>
+                          </TableHead>
+                          <TableHead className="px-3 py-3 xl:px-4 font-medium">
+                            Ulang Tahun
+                          </TableHead>
                         </>
                       )}
-                      <th
+                      <TableHead
                         className={cn("px-3 py-3 xl:px-4 text-right font-medium", wideOnly)}
                         title="Jumlah transaksi tercatat sepanjang waktu"
                       >
                         Kunjungan
-                      </th>
-                      <th className={cn("px-3 py-3 xl:px-4 font-medium", wideOnly)}>
+                      </TableHead>
+                      <TableHead className={cn("px-3 py-3 xl:px-4 font-medium", wideOnly)}>
                         Terakhir Datang
-                      </th>
+                      </TableHead>
                       {reminderView && (
-                        <th className="px-3 py-3 xl:px-4 text-right font-medium">Berakhir</th>
+                        <TableHead className="px-3 py-3 xl:px-4 text-right font-medium">
+                          Berakhir
+                        </TableHead>
                       )}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y">
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {rows.map((customer) => (
-                      <tr
+                      <TableRow
                         key={customer.id}
                         className="group cursor-pointer transition-colors duration-150 hover:bg-muted/50"
                         onClick={() => navigate(`/member/${customer.id}`)}
                       >
-                        <td className="px-3 py-3 xl:px-4">
+                        <TableCell className="px-3 py-3 xl:px-4">
                           <span className="flex items-center gap-3">
                             <UserAvatar name={customer.name} size="sm" />
                             <span className="flex flex-col items-start gap-1">
@@ -534,16 +549,16 @@ export function MemberListPage() {
                               <MembershipBadge customer={customer} today={today} />
                             </span>
                           </span>
-                        </td>
-                        <td
+                        </TableCell>
+                        <TableCell
                           className={cn(
                             "px-3 py-3 xl:px-4 tabular text-muted-foreground",
                             largeOnly,
                           )}
                         >
                           {maskPhone(customer.phoneNumber)}
-                        </td>
-                        <td className={cn("px-3 py-3 xl:px-4", wideOnly)}>
+                        </TableCell>
+                        <TableCell className={cn("px-3 py-3 xl:px-4", wideOnly)}>
                           {segmentOf.get(customer.id) ? (
                             <SegmentBadge
                               segment={segmentOf.get(customer.id)!.segment}
@@ -560,28 +575,30 @@ export function MemberListPage() {
                               —
                             </span>
                           )}
-                        </td>
+                        </TableCell>
                         {!reminderView && (
                           <>
-                            <td className="hidden max-w-56 truncate px-3 py-3 xl:px-4 text-muted-foreground lg:table-cell">
+                            <TableCell className="hidden max-w-56 truncate px-3 py-3 xl:px-4 text-muted-foreground lg:table-cell">
                               {customer.address || "—"}
-                            </td>
-                            <td className="px-3 py-3 xl:px-4">
+                            </TableCell>
+                            <TableCell className="px-3 py-3 xl:px-4">
                               <span className="flex flex-wrap items-center gap-2">
                                 {customer.birthDate ? formatBirthday(customer.birthDate) : "—"}
                                 <BirthdayBadge customer={customer} today={today} />
                               </span>
-                            </td>
+                            </TableCell>
                           </>
                         )}
-                        <td className={cn("px-3 py-3 xl:px-4 text-right tabular", wideOnly)}>
+                        <TableCell className={cn("px-3 py-3 xl:px-4 text-right tabular", wideOnly)}>
                           {customer.totalVisitCount}
-                        </td>
-                        <td className={cn("px-3 py-3 xl:px-4 text-muted-foreground", wideOnly)}>
+                        </TableCell>
+                        <TableCell
+                          className={cn("px-3 py-3 xl:px-4 text-muted-foreground", wideOnly)}
+                        >
                           {lastVisitLabel(customer)}
-                        </td>
+                        </TableCell>
                         {reminderView && (
-                          <td className="px-4 py-2">
+                          <TableCell className="px-4 py-2">
                             <span className="flex items-center justify-end gap-3">
                               <span className="tabular whitespace-nowrap">
                                 {customer.memberUntil ? formatDate(customer.memberUntil) : "—"}
@@ -592,12 +609,12 @@ export function MemberListPage() {
                                 labelClassName="sr-only xl:not-sr-only"
                               />
                             </span>
-                          </td>
+                          </TableCell>
                         )}
-                      </tr>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
 
               <ul className="divide-y md:hidden">
@@ -680,7 +697,7 @@ export function MemberListPage() {
               )}
             </>
           )}
-        </section>
+        </Card>
       </div>
 
       <MemberFormSheet

@@ -6,7 +6,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { Textarea } from "@/components/ui/textarea";
 import { MoneyInput } from "@/features/kasir/money-input";
 import { CheckboxCard, FieldError, FormFailure } from "@/features/menu/form-parts";
@@ -39,8 +38,10 @@ import {
 } from "./closing";
 import { DaySummary } from "./day-summary";
 import { DenominationCounter } from "./denomination-counter";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
-const card = "rounded-xl border bg-card p-4 shadow-card md:p-5";
+const card = "rounded-xl border bg-card p-4 shadow-xs md:p-5";
 
 function loadDraft(date: string): ClosingDraft | null {
   try {
@@ -189,11 +190,13 @@ export function ClosingForm({
       className="grid gap-4 md:gap-5 xl:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] xl:items-start"
     >
       {editing && (
-        <p className="flex items-start gap-2 rounded-lg border border-info/30 bg-tone-blue-soft px-4 py-3 text-sm text-info xl:col-span-2">
-          <Pencil className="mt-0.5 size-4 shrink-0" aria-hidden />
-          Mengoreksi tutup kasir pukul {closingTime(editing.createdAt)}. Penjualan dihitung ulang,
-          termasuk transaksi setelah kasir ditutup.
-        </p>
+        <Alert className="xl:col-span-2 [&>svg]:text-info">
+          <Pencil aria-hidden />
+          <AlertDescription>
+            Mengoreksi tutup kasir pukul {closingTime(editing.createdAt)}. Penjualan dihitung ulang,
+            termasuk transaksi setelah kasir ditutup.
+          </AlertDescription>
+        </Alert>
       )}
       {/* Ringkasan selebar halaman supaya nominal kartu tidak terpotong di layout dua kolom. */}
       <div className="min-w-0 xl:col-span-2">
@@ -209,30 +212,22 @@ export function ClosingForm({
             <div id="tk-openingCash" className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-sm font-medium">Modal awal</span>
-                <div
-                  role="group"
+                <ToggleGroup
+                  type="single"
+                  variant="outline"
                   aria-label="Cara mengisi modal awal"
-                  className={cn(segmentedGroup, "shadow-none")}
+                  value={draft.openingMode}
+                  onValueChange={(value) => {
+                    if (value !== "AUTO" && value !== "MANUAL") return;
+                    update({ openingMode: value });
+                    setAutoPreferred(value === "AUTO");
+                  }}
                 >
-                  {(["AUTO", "MANUAL"] as const).map((mode) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      aria-pressed={draft.openingMode === mode}
-                      disabled={mode === "AUTO" && !canAuto}
-                      className={cn(
-                        segmentedItem(draft.openingMode === mode),
-                        "disabled:cursor-not-allowed disabled:opacity-50",
-                      )}
-                      onClick={() => {
-                        update({ openingMode: mode });
-                        setAutoPreferred(mode === "AUTO");
-                      }}
-                    >
-                      {mode === "AUTO" ? "Otomatis" : "Manual"}
-                    </button>
-                  ))}
-                </div>
+                  <ToggleGroupItem value="AUTO" disabled={!canAuto}>
+                    Otomatis
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="MANUAL">Manual</ToggleGroupItem>
+                </ToggleGroup>
               </div>
               {draft.openingMode === "AUTO" && data.lastOpening ? (
                 <p className="flex items-center justify-between gap-3 rounded-lg bg-muted/60 px-3 py-2.5">
@@ -308,9 +303,9 @@ export function ClosingForm({
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-primary-soft px-4 py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-accent px-4 py-3.5">
               <span className="text-sm">Modal awal + tunai − kas keluar</span>
-              <span className="font-heading text-2xl leading-tight font-bold text-primary tabular md:text-[1.75rem]">
+              <span className="text-2xl leading-tight font-semibold text-primary tabular md:text-[1.75rem]">
                 {expected === null ? "–" : formatRupiah(expected)}
               </span>
             </div>
@@ -488,7 +483,7 @@ function Line({ label, hint, value }: { label: string; hint: string; value: Reac
 
 const RESULT_TONE = {
   MATCH: "border-success/30 bg-success/10 text-success",
-  SURPLUS: "border-info/30 bg-tone-blue-soft text-info",
+  SURPLUS: "border-info/30 bg-info/10 text-info",
   DEFICIT: "border-danger/30 bg-danger/10 text-danger",
 } as const;
 
@@ -512,7 +507,7 @@ function ResultBox({ difference }: { difference: number | null }) {
     >
       <span>
         <span className="block text-sm font-medium">Selisih</span>
-        <span className="block text-2xl font-bold tracking-tight tabular">
+        <span className="block text-2xl font-semibold tracking-tight tabular">
           {signedRupiah(difference)}
         </span>
       </span>

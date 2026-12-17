@@ -191,7 +191,7 @@ function Bubble({ role, children }: { role: ChatMessage["role"]; children: React
     <div className={cn("flex", role === "user" && "justify-end")}>
       <p
         className={cn(
-          "max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap",
+          "max-w-[85%] rounded-xl px-3.5 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap",
           role === "user" && "rounded-br-md bg-primary text-primary-foreground",
           role === "bot" && "rounded-bl-md bg-muted",
           role === "error" && "rounded-bl-md bg-destructive/10 text-destructive",

@@ -1,11 +1,12 @@
 import { avatarTone, initials, type AvatarTone } from "@/lib/avatar";
 import { cn } from "@/lib/utils";
 
+/* Gaya AvatarFallback shadcn: satu warna netral untuk semua nama. */
 const TONE_CLASS: Record<AvatarTone, string> = {
-  green: "bg-tone-green-soft text-tone-green",
-  blue: "bg-tone-blue-soft text-tone-blue",
-  amber: "bg-tone-amber-soft text-tone-amber",
-  violet: "bg-tone-violet-soft text-tone-violet",
+  green: "bg-muted text-foreground",
+  blue: "bg-muted text-foreground",
+  amber: "bg-muted text-foreground",
+  violet: "bg-muted text-foreground",
 };
 
 const SIZE_CLASS = {
@@ -28,7 +29,7 @@ export function UserAvatar({
     <span
       aria-hidden
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-full font-semibold select-none",
+        "inline-flex shrink-0 items-center justify-center rounded-full font-medium select-none",
         TONE_CLASS[avatarTone(name)],
         SIZE_CLASS[size],
         className,

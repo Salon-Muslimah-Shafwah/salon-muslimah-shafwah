@@ -4,7 +4,6 @@ import { CircleAlert, Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { segmentedGroup, segmentedItem } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRequest } from "@/hooks/use-request";
 import { errorMessage } from "@/lib/errors";
@@ -16,6 +15,15 @@ import { PackageFormSheet } from "./package-form";
 import { PackageList } from "./package-list";
 import { ServiceFormSheet } from "./service-form";
 import { ServiceList, type ListFilters } from "./service-list";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+} from "@/components/ui/empty";
 
 type Tab = "menu" | "paket";
 
@@ -103,35 +111,37 @@ export function MenuPage() {
         {catalog.state.status === "loading" && <LoadingState />}
 
         {catalog.state.status === "error" && (
-          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-card">
-            <CircleAlert className="size-8 text-destructive" aria-hidden />
-            <p className="text-muted-foreground">{catalog.state.message}</p>
-            <Button onClick={catalog.retry}>Coba lagi</Button>
-          </div>
+          <Empty className="border border-solid bg-card shadow-xs">
+            <EmptyHeader>
+              <EmptyMedia variant="icon" className="text-destructive">
+                <CircleAlert />
+              </EmptyMedia>
+              <EmptyDescription>{catalog.state.message}</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button onClick={catalog.retry}>Coba lagi</Button>
+            </EmptyContent>
+          </Empty>
         )}
 
         {data && (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className={segmentedGroup} role="group" aria-label="Jenis katalog">
-                {(
-                  [
-                    ["menu", "Menu satuan", activeMenus.length],
-                    ["paket", "Paket", activePackages],
-                  ] as const
-                ).map(([value, text, count]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={tab === value}
-                    className={segmentedItem(tab === value)}
-                    onClick={() => go({ tab: value })}
-                  >
-                    {text}
-                    <span className="text-xs tabular opacity-70">{count}</span>
-                  </button>
-                ))}
-              </div>
+              <Tabs value={tab} onValueChange={(value) => go({ tab: value as Tab })}>
+                <TabsList aria-label="Jenis katalog">
+                  {(
+                    [
+                      ["menu", "Menu satuan", activeMenus.length],
+                      ["paket", "Paket", activePackages],
+                    ] as const
+                  ).map(([value, text, count]) => (
+                    <TabsTrigger key={value} value={value}>
+                      {text}
+                      <span className="text-xs tabular text-muted-foreground">{count}</span>
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
               <Button
                 onClick={() =>
                   tab === "menu"
@@ -148,13 +158,12 @@ export function MenuPage() {
             </div>
 
             {unrated > 0 && (
-              <p
-                role="status"
-                className="flex items-start gap-2 rounded-xl bg-tone-amber-soft px-4 py-3 text-sm text-warning"
-              >
-                <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-                {unrated} menu aktif belum punya tarif komisi, jadi komisinya tercatat Rp 0.
-              </p>
+              <Alert className="[&>svg]:text-warning" role="status">
+                <CircleAlert aria-hidden />
+                <AlertDescription>
+                  {unrated} menu aktif belum punya tarif komisi, jadi komisinya tercatat Rp 0.
+                </AlertDescription>
+              </Alert>
             )}
 
             {tab === "menu" ? (
