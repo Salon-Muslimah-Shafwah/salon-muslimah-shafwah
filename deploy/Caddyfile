@@ -70,7 +70,7 @@ handle {
 		rewrite * /index.html
 		file_server
 	}
-	@public_files path /assets/* /favicon.svg
+	@public_files path /assets/* /images/* /favicon.svg /favicon.png
 	handle @public_files {
 		file_server
 	}
