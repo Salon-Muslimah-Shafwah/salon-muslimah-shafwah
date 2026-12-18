@@ -14,6 +14,7 @@ import { formatPhone, isPhoneLike } from "@/lib/phone";
 import type { Customer } from "@/types/api";
 import { membersWithPhone } from "./api";
 import { isValidPhone, type AppointmentDraft, type DraftErrors } from "./appointment";
+import { Card } from "@/components/ui/card";
 
 type SearchState =
   | { status: "idle" | "loading" }
@@ -113,7 +114,7 @@ export function CustomerSearch({
           <span className="block text-sm font-medium">Pelanggan*</span>
           <div
             id="catat-phone"
-            className="flex min-h-14 items-center gap-3 rounded-lg border border-primary/30 bg-primary-soft/50 px-3.5 py-2.5"
+            className="flex min-h-14 items-center gap-3 rounded-lg border border-border bg-muted/60 px-3.5 py-2.5"
           >
             <UserAvatar name={selected.name} />
             <span className="min-w-0 flex-1 leading-tight">
@@ -218,12 +219,12 @@ export function CustomerSearch({
             <li>
               <button
                 type="button"
-                className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2.5 text-left text-primary transition-colors hover:bg-primary-soft/50"
+                className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2.5 text-left text-primary transition-colors hover:bg-accent/50"
                 onClick={addNew}
               >
                 <span
                   aria-hidden
-                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft"
+                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-accent"
                 >
                   <UserPlus className="size-4" />
                 </span>
@@ -314,9 +315,9 @@ function NewCustomer({
         />
         <FieldError id="catat-phone-error" message={errors.phone} />
         {matches.length > 0 && (
-          <div
+          <Card
             role="status"
-            className="space-y-2 rounded-lg border border-info/30 bg-tone-blue-soft px-3 py-2.5 text-sm text-info"
+            className="space-y-2 rounded-lg px-3 py-2.5 text-sm text-info shadow-none"
           >
             <p className="flex gap-2">
               <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -345,7 +346,7 @@ function NewCustomer({
                 </Button>
               ))}
             </div>
-          </div>
+          </Card>
         )}
       </div>
     </div>

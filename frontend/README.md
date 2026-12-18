@@ -226,8 +226,8 @@ Aturan bersama (label status/sumber, nomor WhatsApp, tanggal, isi keranjang) ada
   - Setelah terkirim: kode `RSV-…` dengan badge "Menunggu konfirmasi" dan tombol "Buat reservasi lain".
   - **Chatbot** menaut ke `/janji-temu?sumber=chatbot`, sehingga sumbernya tercatat "Chatbot".
   - **Tanya Shafwah** (`features/chat/public-chat.tsx`). Muncul hanya bila `GET /public/chat` mengembalikan `enabled: true`: kartu "Ada pertanyaan dulu?" di atas formulir dan tombol "Tanya" di header.
-    - Panel kanan 420px di tablet/laptop, layar penuh di HP. Pesan dikirim ke `POST /public/chat`; teks tebal, butir, dan tautan http(s) di jawaban ditampilkan rapi tanpa merender HTML (`answerParts` di `features/chat/chat.ts`).
-    - Bila chatbot menawarkan reservasi, tombol **Isi formulir reservasi** menutup panel, mengubah sumber jadi Chatbot, lalu memfokuskan kolom nama.
+    - Panel kanan 420px di tablet/laptop, layar penuh di HP. Pesan dikirim ke `POST /public/chat` dengan UUID sesi yang sama selama panel terpasang; teks tebal, butir, dan tautan http(s) di jawaban ditampilkan rapi tanpa merender HTML (`answerParts` di `features/chat/chat.ts`).
+    - Bila chatbot menawarkan reservasi atau pengguna memintanya, tombol **Isi formulir reservasi** menutup panel, mengubah sumber jadi Chatbot, lalu memfokuskan kolom nama.
     - Galat (chatbot mati, 429) tampil sebagai gelembung merah; formulir tetap bisa dipakai.
 - **Daftar kasir `/reservasi`** (mockup 07). Tanggal disimpan di `?tanggal=`, tampilan di `?tampilan=bulan`.
   - Tampilan **Hari | Bulan**. Bulan (`month-board.tsx`): jumlah booking tiap tanggal, jam dan nama di layar lebar, tanda Tutup; ketuk tanggal untuk membuka harinya.
@@ -275,8 +275,8 @@ Tombol **Tanya** di bar atas semua halaman (ikon di HP) membuka panel chat yang 
   - menu dicocokkan dari kata di pertanyaan, atau dari nama menu di jawaban bila pertanyaannya tidak menyebut menu. Maksimal 6 menu;
   - menu atau paket nonaktif yang disebut chatbot diberi peringatan "jangan ditawarkan";
   - bila jawaban menyebut harga tetapi menunya tidak dikenali, kasir diingatkan mengecek Menu & Harga.
-- **Percakapan** hanya ada di memori: tetap ada saat pindah halaman, hilang saat keluar atau halaman dimuat ulang. Chatbot menjawab tiap pertanyaan terpisah, tanpa mengingat pertanyaan sebelumnya.
-- **Reservasi.** Bila chatbot menawarkan reservasi, tombolnya membuka `/reservasi`.
+- **Percakapan** hanya ada di memori: tetap ada saat pindah halaman, hilang saat keluar atau halaman dimuat ulang. UUID sesi diteruskan pada setiap pesan agar chatbot dapat mengingat pertanyaan sebelumnya.
+- **Reservasi.** Bila chatbot menawarkan reservasi atau pengguna memintanya, tombolnya membuka `/reservasi`.
 - **Privasi.** Pertanyaan diproses layanan AI di luar salon, jadi panel mengingatkan kasir untuk tidak menulis nama atau nomor HP pelanggan.
 
 ## Tutup Kasir (`/tutup-kasir`, SCRUM-52)

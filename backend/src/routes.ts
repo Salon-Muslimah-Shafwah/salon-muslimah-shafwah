@@ -256,7 +256,8 @@ api.post(
   "/public/chat",
   route(async (r) => {
     await rateLimit(`chat:${r.ip ?? "unknown"}`, 30);
-    return askChatbot(input(r, v.publicChatSchema).message);
+    const { message, sessionId } = input(r, v.publicChatSchema);
+    return askChatbot(message, "public", sessionId);
   }),
 );
 // Chatbot yang sama untuk kasir. Kuotanya per akun, jadi tidak berebut dengan pelanggan di WiFi salon.
@@ -265,7 +266,8 @@ api.post(
   route(async (r) => {
     const actor = await requireActor(r);
     await rateLimit(`chat-admin:${actor.id}`, 60);
-    return askChatbot(input(r, v.publicChatSchema).message, "staff");
+    const { message, sessionId } = input(r, v.publicChatSchema);
+    return askChatbot(message, "staff", sessionId);
   }),
 );
 api.get(

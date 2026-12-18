@@ -4,6 +4,9 @@ import { Search } from "lucide-react";
 import { BrandMark } from "@/components/brand";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { useStoredBoolean } from "@/hooks/use-stored-state";
 import { StaffChat } from "@/features/chat/staff-chat";
 import { loadWhatsapp } from "@/features/whatsapp/api";
 import { useRequest } from "@/hooks/use-request";
@@ -11,7 +14,7 @@ import { formatToday } from "@/lib/format";
 import { BottomNav } from "./bottom-nav";
 import { CommandPalette } from "./command-palette";
 import { navItems, visibleNav } from "./nav";
-import { Sidebar } from "./sidebar";
+import { AppSidebar } from "./sidebar";
 import { UserMenu } from "./user-menu";
 
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
@@ -20,6 +23,11 @@ export function AppShell() {
   const { pathname } = useLocation();
   const title = navItems.find((item) => pathname.startsWith(item.to))?.label ?? "Shafwah POS";
   const [searchOpen, setSearchOpen] = useState(false);
+  // Terbuka secara default di laptop (≥1024px); di tablet mulai sebagai rail ikon. Disimpan per perangkat.
+  const [sidebarOpen, setSidebarOpen] = useStoredBoolean(
+    "shafwah.sidebar-v5-open",
+    typeof window === "undefined" || window.innerWidth >= 1024,
+  );
   const whatsapp = useRequest("whatsapp-menu", loadWhatsapp);
   const items = visibleNav(whatsapp.state.status === "success" && whatsapp.state.data.enabled);
 
@@ -43,26 +51,34 @@ export function AppShell() {
   }, []);
 
   return (
-    <div className="flex h-dvh overflow-hidden print:block print:h-auto print:overflow-visible">
-      <Sidebar items={items} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 shrink-0 items-center gap-3 px-4 md:px-6 print:hidden">
-          <BrandMark className="size-6 md:hidden" />
-          <h1 className="truncate text-2xl leading-tight font-bold md:text-[1.75rem]">{title}</h1>
-          <button
-            type="button"
-            onClick={() => setSearchOpen(true)}
-            className="ml-4 hidden h-10 w-56 items-center gap-2 rounded-full border border-transparent bg-muted px-4 text-sm text-muted-foreground transition-colors duration-150 hover:border-input md:flex lg:w-80"
-          >
-            <Search className="size-4" aria-hidden />
-            <span className="flex-1 truncate text-left">Cari pelanggan atau halaman…</span>
-            <kbd className="rounded-md bg-card px-1.5 font-sans text-xs font-medium">
-              {isMac ? "⌘K" : "Ctrl K"}
-            </kbd>
-          </button>
-          <div className="ml-auto flex items-center gap-1 md:gap-3">
-            <p className="hidden text-sm text-muted-foreground xl:block">{formatToday()}</p>
-            <span className="hidden h-6 w-px bg-border xl:block" aria-hidden />
+    <SidebarProvider
+      open={sidebarOpen}
+      onOpenChange={setSidebarOpen}
+      className="h-dvh overflow-hidden print:block print:h-auto print:overflow-visible print:bg-white"
+    >
+      <AppSidebar items={items} />
+      <SidebarInset className="min-h-0 min-w-0 overflow-hidden print:m-0 print:overflow-visible print:shadow-none">
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4 lg:px-6 print:hidden">
+          <SidebarTrigger className="-ml-1 hidden md:inline-flex" />
+          <Separator
+            orientation="vertical"
+            className="mx-2 hidden data-[orientation=vertical]:h-4 md:block"
+          />
+          <BrandMark className="size-7 md:hidden" />
+          <h1 className="truncate text-base font-medium">{title}</h1>
+          <div className="ml-auto flex items-center gap-2">
+            <p className="hidden text-sm text-muted-foreground 2xl:block">{formatToday()}</p>
+            <Button
+              variant="outline"
+              onClick={() => setSearchOpen(true)}
+              className="hidden w-56 justify-start bg-muted/50 px-3 font-normal text-muted-foreground shadow-none md:inline-flex lg:w-72"
+            >
+              <Search aria-hidden />
+              <span className="flex-1 truncate text-left">Cari pelanggan atau halaman…</span>
+              <kbd className="pointer-events-none inline-flex h-5 items-center rounded border bg-background px-1.5 font-mono text-[11px] font-medium text-muted-foreground">
+                {isMac ? "⌘K" : "Ctrl K"}
+              </kbd>
+            </Button>
             <Button
               variant="ghost"
               size="icon"
@@ -73,17 +89,19 @@ export function AppShell() {
               <Search />
             </Button>
             <StaffChat />
-            <UserMenu />
+            <div className="md:hidden">
+              <UserMenu />
+            </div>
           </div>
         </header>
-        <main className="min-h-0 flex-1 print:overflow-visible">
+        <div className="min-h-0 flex-1 print:overflow-visible">
           <ErrorBoundary key={pathname}>
             <Outlet />
           </ErrorBoundary>
-        </main>
+        </div>
         <BottomNav items={items} />
-      </div>
+      </SidebarInset>
       <CommandPalette items={items} open={searchOpen} onOpenChange={setSearchOpen} />
-    </div>
+    </SidebarProvider>
   );
 }

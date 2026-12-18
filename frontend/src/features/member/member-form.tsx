@@ -24,6 +24,9 @@ import type { Customer, SavedCustomer } from "@/types/api";
 import { findPhoneOwner, normalizePhone, saveCustomer, type CustomerInput } from "./api";
 import { todayJakarta } from "./birthday";
 import { birthDateLockedUntil, isMember } from "./membership";
+import { DatePicker } from "@/components/date-picker";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 /** Kabari kasir bila voucher ulang tahun langsung terbit karena tanggal lahir/keanggotaan baru. */
 export function announceGrantedVoucher(saved: SavedCustomer) {
@@ -225,13 +228,14 @@ function MemberForm({
 
         <div className="space-y-2">
           <Label htmlFor="member-birth">Tanggal lahir</Label>
-          <Input
+          <DatePicker
             id="member-birth"
-            type="date"
             max={today}
             value={birthDate}
             disabled={!!lockedUntil}
-            onChange={(event) => setBirthDate(event.target.value)}
+            onChange={setBirthDate}
+            yearDropdown
+            placeholder="Pilih tanggal lahir"
             aria-invalid={!!errors.birthDate || undefined}
             aria-describedby="member-birth-help"
           />
@@ -253,24 +257,26 @@ function MemberForm({
             </p>
           )}
           {!birthDate && (
-            <p className="flex items-start gap-2 rounded-md bg-tone-amber-soft px-3 py-2 text-sm">
-              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
-              <span>
-                Tanpa tanggal lahir, {memberAfterSave ? "member ini" : "member"} tidak dapat voucher
-                ulang tahun di hari ultahnya. Voucher baru diberikan setahun setelah jadi member.
-              </span>
-            </p>
+            <Alert>
+              <TriangleAlert aria-hidden />
+              <AlertDescription>
+                <span>
+                  Tanpa tanggal lahir, {memberAfterSave ? "member ini" : "member"} tidak dapat
+                  voucher ulang tahun di hari ultahnya. Voucher baru diberikan setahun setelah jadi
+                  member.
+                </span>
+              </AlertDescription>
+            </Alert>
           )}
           {fieldError("birthDate", "member-birth-error")}
         </div>
 
         {!customer && (
-          <label className="flex cursor-pointer items-start gap-3 rounded-md border bg-card px-4 py-3">
-            <input
-              type="checkbox"
-              className="mt-0.5 size-5 shrink-0 accent-primary"
+          <label className="flex cursor-pointer items-start gap-3 rounded-md border bg-card px-4 py-3 transition-colors has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent">
+            <Checkbox
+              className="mt-0.5"
               checked={member}
-              onChange={(event) => setMember(event.target.checked)}
+              onCheckedChange={(checked) => setMember(checked === true)}
             />
             <span className="text-sm">
               <span className="block font-medium">Daftarkan sebagai member</span>
@@ -283,12 +289,11 @@ function MemberForm({
 
         {!customer && (
           <div className="space-y-2">
-            <label className="flex cursor-pointer items-start gap-3 rounded-md border bg-card px-4 py-3">
-              <input
-                type="checkbox"
-                className="mt-0.5 size-5 shrink-0 accent-primary"
+            <label className="flex cursor-pointer items-start gap-3 rounded-md border bg-card px-4 py-3 transition-colors has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent">
+              <Checkbox
+                className="mt-0.5"
                 checked={consent}
-                onChange={(event) => setConsent(event.target.checked)}
+                onCheckedChange={(checked) => setConsent(checked === true)}
                 aria-invalid={!!errors.consent || undefined}
               />
               <span className="text-sm">
@@ -300,13 +305,10 @@ function MemberForm({
         )}
 
         {failure && (
-          <p
-            role="alert"
-            className="flex items-start gap-2 rounded-md bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
-          >
-            <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-            {failure}
-          </p>
+          <Alert variant="destructive" role="alert">
+            <CircleAlert aria-hidden />
+            <AlertDescription>{failure}</AlertDescription>
+          </Alert>
         )}
       </div>
 

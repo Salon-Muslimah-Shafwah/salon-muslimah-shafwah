@@ -1,6 +1,7 @@
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { MenuItem } from "./pricing";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 /**
  * Tombol pilihan harga untuk menu bertipe Pilihan (Option). Label varian
@@ -18,27 +19,27 @@ export function PriceOptions({
   size?: "sm" | "lg";
 }) {
   return (
-    <div role="group" aria-label={`Pilihan harga ${item.title}`} className="flex flex-wrap gap-2">
-      {item.prices.map((price) => {
-        const selected = price === value;
-        return (
-          <button
-            key={price}
-            type="button"
-            aria-pressed={selected}
-            onClick={() => onChange(price)}
-            className={cn(
-              "rounded-md border font-medium tabular transition-colors duration-150",
-              size === "lg" ? "h-12 min-w-28 px-4" : "h-9 px-3 text-sm",
-              selected
-                ? "border-primary bg-primary-soft text-primary"
-                : "bg-card hover:border-foreground/30",
-            )}
-          >
-            {formatRupiah(price)}
-          </button>
-        );
-      })}
-    </div>
+    <ToggleGroup
+      type="single"
+      variant="outline"
+      spacing={2}
+      aria-label={`Pilihan harga ${item.title}`}
+      className="flex-wrap"
+      value={value === null ? "" : String(value)}
+      onValueChange={(next) => next && onChange(Number(next))}
+    >
+      {item.prices.map((price) => (
+        <ToggleGroupItem
+          key={price}
+          value={String(price)}
+          className={cn(
+            "tabular data-[state=on]:border-primary",
+            size === "lg" ? "h-12 min-w-28 px-4 md:h-12" : "h-9 px-3 md:h-9",
+          )}
+        >
+          {formatRupiah(price)}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   );
 }

@@ -5,9 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CheckboxCard, FieldError } from "@/features/menu/form-parts";
-import { cn } from "@/lib/utils";
 import type { Appointment } from "@/types/api";
 import { CANCEL_REASONS, dayLabel, timeLabel } from "./appointment";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 type Reason = (typeof CANCEL_REASONS)[number];
 
@@ -83,31 +83,28 @@ function ReasonForm({
     <form onSubmit={submit} noValidate className="space-y-4">
       <fieldset className="min-w-0 space-y-2">
         <legend className="mb-2 text-sm font-medium">Alasan</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <RadioGroup
+          aria-label="Alasan"
+          className="grid gap-2 sm:grid-cols-2"
+          value={reason}
+          onValueChange={(next) => {
+            const item = CANCEL_REASONS.find((option) => option === next);
+            if (!item) return;
+            setReason(item);
+            setError(undefined);
+          }}
+        >
           {CANCEL_REASONS.map((item) => (
-            <label
+            <Label
               key={item}
-              className={cn(
-                "flex min-h-11 cursor-pointer items-center gap-3 rounded-md border px-3 text-sm transition-colors",
-                reason === item
-                  ? "border-primary bg-primary-soft font-medium"
-                  : "hover:bg-muted/50",
-              )}
+              htmlFor={`alasan-${item}`}
+              className="min-h-11 gap-3 px-3 py-2 leading-snug font-normal has-[[data-state=checked]]:font-medium cursor-pointer rounded-md border bg-card transition-colors hover:bg-accent/50 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent"
             >
-              <input
-                type="radio"
-                name="cancel-reason"
-                className="size-4 accent-primary"
-                checked={reason === item}
-                onChange={() => {
-                  setReason(item);
-                  setError(undefined);
-                }}
-              />
+              <RadioGroupItem id={`alasan-${item}`} value={item} />
               {item}
-            </label>
+            </Label>
           ))}
-        </div>
+        </RadioGroup>
       </fieldset>
       <div className="space-y-2">
         <Label htmlFor="cancel-note">

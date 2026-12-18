@@ -14,11 +14,11 @@ const ICONS: Record<MemberSegment, LucideIcon> = {
 };
 
 const TONES: Record<(typeof SEGMENT_META)[MemberSegment]["tone"], string> = {
-  green: "bg-success/10 text-success",
-  blue: "bg-tone-blue-soft text-info",
-  violet: "bg-tone-violet-soft text-tone-violet",
-  amber: "bg-tone-amber-soft text-warning",
-  muted: "bg-muted text-muted-foreground",
+  green: "[&>svg]:text-success",
+  blue: "[&>svg]:text-info",
+  violet: "[&>svg]:text-violet-600",
+  amber: "[&>svg]:text-warning",
+  muted: "text-muted-foreground",
 };
 
 /** Badge segmen RFM: ikon + nama segmen; tooltip berisi arti dan angka kunjungannya. */
@@ -43,7 +43,7 @@ export function SegmentBadge({
     .filter(Boolean)
     .join(" · ");
   return (
-    <Badge variant="secondary" className={cn(TONES[meta.tone], className)} title={title}>
+    <Badge variant="outline" className={cn(TONES[meta.tone], className)} title={title}>
       <Icon aria-hidden />
       {segment}
     </Badge>

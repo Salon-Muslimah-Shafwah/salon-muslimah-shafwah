@@ -1,18 +1,27 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import {
+  Card,
+  CardAction,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 export type Tone = "green" | "blue" | "amber" | "violet" | "pink";
 
+/* Warna hanya di garis ikon; kotaknya netral (gaya shadcn). */
 const TONE_CLASS: Record<Tone, string> = {
-  green: "bg-tone-green-soft text-tone-green",
-  blue: "bg-tone-blue-soft text-tone-blue",
-  amber: "bg-tone-amber-soft text-tone-amber",
-  violet: "bg-tone-violet-soft text-tone-violet",
-  pink: "bg-tone-pink-soft text-tone-pink",
+  green: "text-success",
+  blue: "text-info",
+  amber: "text-warning",
+  violet: "text-violet-600",
+  pink: "text-birthday",
 };
 
-/** Ikon dalam kotak membulat berwarna lembut (tone). */
+/** Ikon dalam kotak bergaris netral; tone hanya mewarnai ikonnya. */
 export function IconBadge({
   icon: Icon,
   tone,
@@ -26,22 +35,24 @@ export function IconBadge({
     <span
       aria-hidden
       className={cn(
-        "inline-flex size-10 shrink-0 items-center justify-center rounded-xl",
+        "inline-flex size-9 shrink-0 items-center justify-center rounded-lg border bg-background",
         TONE_CLASS[tone],
         className,
       )}
     >
-      <Icon className="size-5" />
+      <Icon className="size-4" />
     </span>
   );
 }
 
-/** Kartu angka: label, ikon ber-tone, nilai besar, dan keterangan di bawah. */
+/**
+ * Kartu angka gaya "SectionCards" shadcn: label kecil, angka besar, ikon redup di pojok, dan
+ * keterangan di bawah. `tone` dipertahankan untuk kompatibilitas, tidak lagi mewarnai kartu.
+ */
 export function StatCard({
   label,
   value,
-  icon,
-  tone,
+  icon: Icon,
   footer,
   title,
   className,
@@ -49,30 +60,36 @@ export function StatCard({
   label: string;
   value: ReactNode;
   icon: LucideIcon;
-  tone: Tone;
+  tone?: Tone;
   footer?: ReactNode;
   /** Teks lengkap saat nilai terpotong. */
   title?: string;
   className?: string;
 }) {
   return (
-    <div
+    <Card
       className={cn(
-        "flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 shadow-card md:p-5 print:gap-2 print:p-3.5 print:break-inside-avoid",
+        "@container/card min-w-0 gap-3 py-5 shadow-xs print:gap-2 print:py-3.5 print:break-inside-avoid",
         className,
       )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <span className="pt-0.5 text-sm font-medium text-muted-foreground">{label}</span>
-        <IconBadge icon={icon} tone={tone} />
-      </div>
-      <span
-        className="-mt-2 truncate font-heading text-2xl leading-tight font-bold tabular md:text-[1.875rem]"
-        title={title}
-      >
-        {value}
-      </span>
-      {footer && <div className="min-w-0 text-xs text-muted-foreground">{footer}</div>}
-    </div>
+      <CardHeader className="px-5 print:px-3.5">
+        <CardDescription>{label}</CardDescription>
+        <CardTitle
+          className="truncate text-2xl font-semibold tabular @[250px]/card:text-3xl"
+          title={title}
+        >
+          {value}
+        </CardTitle>
+        <CardAction>
+          <Icon className="size-4 text-muted-foreground" aria-hidden />
+        </CardAction>
+      </CardHeader>
+      {footer && (
+        <CardFooter className="min-w-0 px-5 text-sm text-muted-foreground print:px-3.5">
+          <div className="min-w-0">{footer}</div>
+        </CardFooter>
+      )}
+    </Card>
   );
 }

@@ -9,11 +9,13 @@ import { todayJakarta } from "@/features/member/birthday";
 import { FieldError, FormFailure, FormSheet } from "@/features/menu/form-parts";
 import { useRequest } from "@/hooks/use-request";
 import { errorMessage } from "@/lib/errors";
-import { cn } from "@/lib/utils";
 import type { AppointmentClosure } from "@/types/api";
 import { dayLabel, isOpen, timeLabel } from "./appointment";
 import { closeSchedule, loadDay, loadSettings, saveCapacity } from "./api";
 import { slotHour } from "./schedule";
+import { DatePicker } from "@/components/date-picker";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 /** Tanggal dan jam yang sudah terpilih saat dibuka dari "Tutup jam ini". */
 export interface ClosurePreset {
@@ -189,8 +191,7 @@ function CapacityForm({ initial, onSaved }: { initial: number; onSaved: () => vo
   );
 }
 
-const option =
-  "inline-flex h-11 items-center justify-center rounded-md border px-3 text-sm font-medium tabular transition-colors disabled:cursor-not-allowed disabled:opacity-45 md:h-10";
+const SEHARIAN = "__seharian";
 
 function ClosureForm({
   preset,
@@ -240,13 +241,12 @@ function ClosureForm({
       <h3 className="font-semibold">Tutup tanggal atau jam</h3>
       <div className="space-y-2">
         <Label htmlFor="closure-date">Tanggal</Label>
-        <Input
+        <DatePicker
           id="closure-date"
-          type="date"
           min={today}
           value={date}
-          onChange={(event) => {
-            setDate(event.target.value);
+          onChange={(next) => {
+            setDate(next);
             setTime(null);
             setFailure(null);
           }}
@@ -254,31 +254,31 @@ function ClosureForm({
       </div>
       <fieldset className="min-w-0 space-y-2" disabled={!data || !!data.closure}>
         <legend className="mb-2 text-sm font-medium">Yang ditutup</legend>
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          spacing={2}
+          className="grid w-full grid-cols-3 sm:grid-cols-4"
+          value={time ?? SEHARIAN}
+          onValueChange={(next) => next && setTime(next === SEHARIAN ? null : next)}
+        >
           {[null, ...hours.map((hour) => hour.time)].map((value) => {
             const closed = hours.some((hour) => hour.time === value && hour.closure);
             return (
-              <button
-                key={value ?? "seharian"}
-                type="button"
+              <ToggleGroupItem
+                key={value ?? SEHARIAN}
+                value={value ?? SEHARIAN}
                 disabled={closed}
-                aria-pressed={time === value}
                 aria-label={
                   value ? `Jam ${timeLabel(value)}${closed ? ", sudah ditutup" : ""}` : undefined
                 }
-                onClick={() => setTime(value)}
-                className={cn(
-                  option,
-                  time === value
-                    ? "border-primary bg-primary-soft text-primary"
-                    : "bg-card hover:bg-muted",
-                )}
+                className="w-full tabular data-[state=on]:border-primary"
               >
                 {value ? timeLabel(value) : "Seharian"}
-              </button>
+              </ToggleGroupItem>
             );
           })}
-        </div>
+        </ToggleGroup>
       </fieldset>
       {data?.closure ? (
         <p className="text-sm text-muted-foreground">Tanggal ini sudah ditutup seharian.</p>
@@ -300,14 +300,13 @@ function ClosureForm({
             </p>
           </div>
           {affected > 0 && (
-            <p
-              role="status"
-              className="flex items-start gap-2 rounded-lg border border-warning/30 bg-tone-amber-soft px-3 py-2.5 text-sm text-warning"
-            >
-              <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-              Ada {affected} reservasi di waktu ini. Reservasinya tidak ikut dibatalkan, jadi kabari
-              pelanggannya.
-            </p>
+            <Alert className="[&>svg]:text-warning" role="status">
+              <TriangleAlert aria-hidden />
+              <AlertDescription>
+                Ada {affected} reservasi di waktu ini. Reservasinya tidak ikut dibatalkan, jadi
+                kabari pelanggannya.
+              </AlertDescription>
+            </Alert>
           )}
           <Button type="submit" className="w-full" disabled={saving || !data || closedHour}>
             {saving && <LoaderCircle className="animate-spin" aria-hidden />}

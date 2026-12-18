@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { DomainError } from "../lib/rules.js";
 
@@ -39,9 +40,25 @@ export function chatbotStatus() {
   return { enabled: config() !== null };
 }
 
+/** Formulir web bisa dibuka tanpa nomor WhatsApp yang valid di layanan RAG. */
+function requestsReservation(message: string) {
+  const text = message.toLowerCase();
+  if (
+    /\b(?:batal(?:kan)?|membatalkan|cancel|ubah|mengubah|ganti|reschedule|status)\b/.test(text) ||
+    /\b(?:tidak|nggak|gak|ga|enggak|belum)\s+(?:mau|ingin|pengen|pingin|booking|reservasi|buat|bikin)\b/.test(
+      text,
+    )
+  )
+    return false;
+  return /(?:^|\b(?:mau|ingin|pengen|pingin|hendak|tolong|minta|bisa(?:kah)?|boleh(?:kah)?|cara)\s+)(?:(?:langsung|melakukan)\s+)?(?:booking|reservasi|buat(?:kan)? (?:janji|reservasi)|bikin (?:janji|reservasi)|pesan jadwal)\b/.test(
+    text,
+  );
+}
+
 export async function askChatbot(
   message: string,
   audience: ChatAudience = "public",
+  sessionId: string = randomUUID(),
 ): Promise<ChatReply> {
   function unavailable(reason: string) {
     // Isi pertanyaan tidak ikut dicatat.
@@ -60,7 +77,7 @@ export async function askChatbot(
         "content-type": "application/json",
         accept: "application/json",
       },
-      body: JSON.stringify({ message }),
+      body: JSON.stringify({ message, session_id: `${audience}:${sessionId}` }),
       redirect: "error",
       signal: AbortSignal.timeout(settings.timeout),
     });
@@ -73,6 +90,6 @@ export async function askChatbot(
   return {
     answer: parsed.data.answer.slice(0, MAX_ANSWER),
     // Chatbot menawarkan form reservasi; di aplikasi diarahkan ke /janji-temu (pelanggan) atau /reservasi (kasir).
-    reservation: parsed.data.action?.type === "reservation_form",
+    reservation: parsed.data.action?.type === "reservation_form" || requestsReservation(message),
   };
 }

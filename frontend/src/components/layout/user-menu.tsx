@@ -1,64 +1,106 @@
 import { useState } from "react";
-import { ChevronDown, KeyRound, LogOut } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ChevronsUpDown, KeyRound, LogOut } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  useSidebar,
+} from "@/components/ui/sidebar";
 import { UserAvatar } from "@/components/user-avatar";
 import { AccountDialog } from "@/features/auth/account-dialog";
 import { useAdmin, useSession } from "@/features/auth/session";
 
-/** Avatar + nama di topbar; menu berisi akun, ganti kata sandi, dan Keluar. */
-export function UserMenu() {
+function AccountLabel() {
   const admin = useAdmin();
+  return (
+    <>
+      <UserAvatar name={admin.name} size="sm" className="rounded-lg" />
+      <span className="grid flex-1 text-left text-sm leading-tight">
+        <span className="truncate font-medium">{admin.name}</span>
+        <span className="truncate text-xs text-muted-foreground">Admin · @{admin.username}</span>
+      </span>
+    </>
+  );
+}
+
+function AccountMenu({ children, side }: { children: React.ReactNode; side: "right" | "bottom" }) {
   const { logout } = useSession();
-  const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   return (
     <>
-      <Popover open={menuOpen} onOpenChange={setMenuOpen}>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            className="flex min-h-11 items-center gap-2.5 rounded-lg px-1.5 text-left transition-colors duration-150 hover:bg-muted md:min-h-10 lg:pr-2.5"
-            aria-label={`Akun ${admin.name}`}
-          >
-            <UserAvatar name={admin.name} />
-            <span className="hidden leading-tight lg:block">
-              <span className="block max-w-40 truncate text-sm font-semibold">{admin.name}</span>
-              <span className="block text-xs text-muted-foreground">Admin</span>
-            </span>
-            <ChevronDown className="hidden size-4 text-muted-foreground lg:block" aria-hidden />
-          </button>
-        </PopoverTrigger>
-        <PopoverContent align="end" className="w-60 p-2">
-          <div className="flex items-center gap-3 px-2 py-2">
-            <UserAvatar name={admin.name} />
-            <span className="min-w-0 leading-tight">
-              <span className="block truncate text-sm font-semibold">{admin.name}</span>
-              <span className="block text-xs text-muted-foreground">Admin · @{admin.username}</span>
-            </span>
-          </div>
-          <Button
-            variant="ghost"
-            className="mt-1 w-full justify-start text-muted-foreground"
-            onClick={() => {
-              setMenuOpen(false);
-              setAccountOpen(true);
-            }}
-          >
-            <KeyRound />
-            Akun & kata sandi
-          </Button>
-          <Button
-            variant="ghost"
-            className="w-full justify-start text-muted-foreground"
-            onClick={() => void logout()}
-          >
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
+        <DropdownMenuContent
+          className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+          side={side}
+          align="end"
+          sideOffset={4}
+        >
+          <DropdownMenuLabel className="p-0 font-normal">
+            <div className="flex items-center gap-2 px-1 py-1.5">
+              <AccountLabel />
+            </div>
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
+            <DropdownMenuItem onSelect={() => setAccountOpen(true)}>
+              <KeyRound />
+              Akun & kata sandi
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => void logout()}>
             <LogOut />
             Keluar
-          </Button>
-        </PopoverContent>
-      </Popover>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <AccountDialog open={accountOpen} onOpenChange={setAccountOpen} />
     </>
+  );
+}
+
+/** Akun di kaki sidebar (blok NavUser shadcn): akun & kata sandi, dan Keluar. */
+export function NavUser() {
+  const { isMobile } = useSidebar();
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <AccountMenu side={isMobile ? "bottom" : "right"}>
+          <SidebarMenuButton
+            size="lg"
+            className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+          >
+            <AccountLabel />
+            <ChevronsUpDown className="ml-auto size-4" />
+          </SidebarMenuButton>
+        </AccountMenu>
+      </SidebarMenuItem>
+    </SidebarMenu>
+  );
+}
+
+/** Avatar di header HP (sidebar tidak tampil di HP). */
+export function UserMenu() {
+  const admin = useAdmin();
+  return (
+    <AccountMenu side="bottom">
+      <button
+        type="button"
+        className="inline-flex size-11 items-center justify-center rounded-md hover:bg-accent"
+        aria-label={`Akun ${admin.name}`}
+      >
+        <UserAvatar name={admin.name} size="sm" />
+      </button>
+    </AccountMenu>
   );
 }
