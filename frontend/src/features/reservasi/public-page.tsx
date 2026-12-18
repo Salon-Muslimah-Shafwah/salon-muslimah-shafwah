@@ -117,7 +117,7 @@ export function PublicReservationPage() {
   const invite = chatEnabled ? <ChatInvite onOpen={() => setChatOpen(true)} /> : null;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
+    <div className="public-site flex min-h-dvh flex-col bg-background">
       <PublicHeader
         onAsk={chatEnabled ? () => setChatOpen(true) : undefined}
         action={
@@ -138,9 +138,7 @@ export function PublicReservationPage() {
           />
         ) : (
           <>
-            <h1 className="text-4xl leading-[1.05] font-semibold tracking-[-0.01em] md:text-5xl">
-              Buat janji temu
-            </h1>
+            <h1 className="public-heading text-5xl leading-[1.05] md:text-6xl">Buat janji temu</h1>
             <p className="mt-3 max-w-[52ch] text-lg text-muted-foreground">
               Pilih jam yang kosong, lalu isi data Anda. Admin mengonfirmasi lewat WhatsApp.
             </p>
@@ -352,7 +350,7 @@ function PublicForm({
     >
       <div className="min-w-0">
         {invite && <div className="mb-8 lg:hidden">{invite}</div>}
-        <div className="md:rounded-xl md:border md:bg-card md:p-8">
+        <div className="rounded-xl border bg-card p-4 sm:p-6 md:p-8">
           <Step number={1} title="Hari dan jam" done={scheduled}>
             <fieldset className="min-w-0 space-y-3" id="rsv-date">
               <legend className="sr-only">Tanggal</legend>

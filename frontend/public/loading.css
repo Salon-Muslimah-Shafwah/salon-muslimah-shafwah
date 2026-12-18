@@ -1,0 +1,84 @@
+/* Shared by the initial HTML and the React route fallback. */
+@property --shafwah-sweep {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.shafwah-loader {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  background: #faf7f0;
+  color: #164b32;
+  font:
+    500 0.875rem/1.5 system-ui,
+    sans-serif;
+}
+
+.shafwah-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+}
+
+.shafwah-loader-emblem {
+  position: relative;
+  width: 10.5rem;
+  height: 10.5rem;
+  flex: none;
+}
+
+.shafwah-loader-emblem img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* The two layers are the actual logo: the outer seal reveals clockwise, then the silhouette settles. */
+.shafwah-loader-ring {
+  mask-image:
+    radial-gradient(circle closest-side, transparent 82%, #000 82.5%),
+    conic-gradient(from -90deg, #000 var(--shafwah-sweep), transparent 0);
+  mask-composite: intersect;
+  animation: shafwah-ring 900ms cubic-bezier(0.22, 0.8, 0.25, 1) both;
+}
+
+.shafwah-loader-core {
+  mask-image: radial-gradient(circle closest-side, #000 82.5%, transparent 83%);
+  animation: shafwah-core 700ms cubic-bezier(0.2, 0.72, 0.25, 1) 190ms both;
+}
+
+@keyframes shafwah-ring {
+  from {
+    --shafwah-sweep: 0deg;
+  }
+  to {
+    --shafwah-sweep: 360deg;
+  }
+}
+
+@keyframes shafwah-core {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shafwah-loader-ring,
+  .shafwah-loader-core {
+    animation: none;
+  }
+  .shafwah-loader-ring {
+    --shafwah-sweep: 360deg;
+  }
+}

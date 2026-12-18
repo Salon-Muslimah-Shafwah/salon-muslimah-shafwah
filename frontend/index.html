@@ -3,8 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f3f7f2" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#faf7f0" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="stylesheet" href="/loading.css" />
+    <link rel="preload" as="image" href="/images/shafwah-logo.png" />
     <title>Salon Muslimah Shafwah, Bojonggede</title>
     <meta
       name="description"
@@ -12,7 +14,30 @@
     />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root" inert></div>
+    <div
+      id="startup-loader"
+      class="shafwah-loader shafwah-intro"
+      role="status"
+      aria-label="Memuat…"
+    >
+      <div class="shafwah-loader-emblem" aria-hidden="true">
+        <img
+          class="shafwah-loader-ring"
+          src="/images/shafwah-logo.png"
+          width="168"
+          height="168"
+          alt=""
+        />
+        <img
+          class="shafwah-loader-core"
+          src="/images/shafwah-logo.png"
+          width="168"
+          height="168"
+          alt=""
+        />
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

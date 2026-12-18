@@ -1,26 +1,22 @@
 import { cn } from "@/lib/utils";
 
-/** Daun dengan tulang daun terpotong (evenodd). Sama dengan public/favicon.svg. */
-export const LEAF_PATH = "M3 21C3 10 10 3 21 3c0 11-7 18-18 18z M6.3 18.4 15.9 8.6l.5.5-9.6 9.8z";
-
-/** Logo kotak: daun putih di atas hijau Shafwah (satu-satunya tempat hijau di kerangka aplikasi). */
+/** Logo resmi Shafwah, dengan dasar terang agar siluet hijau tetap terbaca. */
 export function BrandMark({ className }: { className?: string }) {
   return (
-    <span
-      aria-hidden
+    <img
+      src="/images/shafwah-logo.png"
+      width={56}
+      height={56}
+      alt=""
       className={cn(
-        "inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand text-white",
+        "inline-block size-10 shrink-0 rounded-full bg-white object-contain",
         className,
       )}
-    >
-      <svg viewBox="0 0 24 24" className="size-[55%]" fill="currentColor">
-        <path d={LEAF_PATH} fillRule="evenodd" />
-      </svg>
-    </span>
+    />
   );
 }
 
-/** Logo teks: kotak daun + "Shafwah" dengan "Salon Muslimah" di bawahnya. */
+/** Wordmark mendampingi logo ketika logo ditampilkan dalam ukuran kecil. */
 export function Wordmark({
   className,
   inverse = false,
@@ -33,7 +29,7 @@ export function Wordmark({
 }) {
   return (
     <span className={cn("flex items-center gap-2.5", className)}>
-      <BrandMark className={size === "lg" ? "size-11" : undefined} />
+      <BrandMark className={size === "lg" ? "size-14" : "size-11"} />
       <span className="grid leading-tight">
         <span
           className={cn(
