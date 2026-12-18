@@ -121,6 +121,50 @@
   --sidebar-ring: oklch(0.705 0.015 286.067);
 }
 
+/* Public booking uses the seal's forest-green color and warmer salon materials. */
+:root:has(.public-site) {
+  --background: #faf7f0;
+  --foreground: #1d3025;
+  --card: #fffdf9;
+  --card-foreground: #1d3025;
+  --popover: #fffdf9;
+  --popover-foreground: #1d3025;
+  --primary: #164b32;
+  --primary-foreground: #fffdf9;
+  --muted: #edf0e7;
+  --muted-foreground: #526257;
+  --secondary: #ede7dd;
+  --secondary-foreground: #263b2d;
+  --accent: #e8eee3;
+  --accent-foreground: #164b32;
+  --border: #dddcd1;
+  --input: #d0d4c6;
+  --ring: #588064;
+}
+
+.public-heading {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+
+/* Use the silhouette from the real emblem as a subtle shared motif on dark surfaces. */
+.public-emblem-watermark {
+  filter: brightness(0) invert(1);
+  mask-image: radial-gradient(circle closest-side, #000 82.5%, transparent 83%);
+  object-fit: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-site *,
+  .public-site *::before,
+  .public-site *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
