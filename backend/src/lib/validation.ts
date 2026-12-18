@@ -150,6 +150,7 @@ export const publicChatSchema = z.strictObject({
     .trim()
     .min(1, "Tulis pertanyaan dulu.")
     .max(1000, "Pertanyaan maksimal 1.000 karakter."),
+  sessionId: z.uuid().optional(),
 });
 
 /** Formulir publik /janji-temu dan chatbot: jam harus salah satu slot. */

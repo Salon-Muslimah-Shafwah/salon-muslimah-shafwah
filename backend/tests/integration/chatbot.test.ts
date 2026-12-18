@@ -1,6 +1,6 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -86,12 +86,16 @@ test("chat publik diteruskan ke chatbot tanpa membocorkan token", async (t) => {
       status: 200,
       json: { answer: "  Buka jam 09.00–16.00.  ", sources: [{ id: "x" }], has_context: true },
     });
-    const response = await ask({ message: "  Jam buka?  " });
+    const sessionId = randomUUID();
+    const response = await ask({ message: "  Jam buka?  ", sessionId });
     assert.equal(response.status, 200);
     const body = await response.json();
     assert.deepEqual(body, { answer: "Buka jam 09.00–16.00.", reservation: false });
     assert.equal(JSON.stringify(body).includes("rahasia"), false);
-    assert.deepEqual(seen.at(-1), { auth: "Bearer rahasia-tes", body: { message: "Jam buka?" } });
+    assert.deepEqual(seen.at(-1), {
+      auth: "Bearer rahasia-tes",
+      body: { message: "Jam buka?", session_id: `public:${sessionId}` },
+    });
   });
 
   await t.test("tawaran form reservasi menjadi reservation: true", async () => {
@@ -173,12 +177,13 @@ test("kasir bertanya lewat /chat dengan login dan kuota sendiri", async (t) => {
 
   await t.test("dengan login mendapat jawaban tanpa memakai kuota publik", async () => {
     reply = () => ({ status: 200, json: { answer: "Rp95.000", sources: [], has_context: true } });
-    const response = await askStaff({ message: " Harga facial? " });
+    const sessionId = randomUUID();
+    const response = await askStaff({ message: " Harga facial? ", sessionId });
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { answer: "Rp95.000", reservation: false });
     assert.deepEqual(seen.at(-1), {
       auth: "Bearer rahasia-tes",
-      body: { message: "Harga facial?" },
+      body: { message: "Harga facial?", session_id: `staff:${sessionId}` },
     });
     assert.equal(await db.rateLimit.count({ where: { key: { in: publicKeys } } }), 0);
     assert.equal((await askStaff({ message: "  " })).status, 422);

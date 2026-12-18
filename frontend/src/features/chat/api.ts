@@ -11,17 +11,21 @@ export async function chatStatus(signal?: AbortSignal) {
 }
 
 /** Pertanyaan pelanggan dari halaman publik (kuota per IP). */
-export async function askChat(message: string) {
+export async function askChat(message: string, sessionId: string) {
   const { data } = await api.post<ChatReply>(
     "/public/chat",
-    { message },
+    { message, sessionId },
     { timeout: ANSWER_TIMEOUT },
   );
   return data;
 }
 
 /** Pertanyaan kasir yang sudah login (kuota per akun). */
-export async function askChatAsStaff(message: string) {
-  const { data } = await api.post<ChatReply>("/chat", { message }, { timeout: ANSWER_TIMEOUT });
+export async function askChatAsStaff(message: string, sessionId: string) {
+  const { data } = await api.post<ChatReply>(
+    "/chat",
+    { message, sessionId },
+    { timeout: ANSWER_TIMEOUT },
+  );
   return data;
 }

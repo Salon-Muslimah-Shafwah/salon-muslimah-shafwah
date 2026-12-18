@@ -12,6 +12,7 @@ import {
 import { breakpoints, useMediaQuery } from "@/hooks/use-media-query";
 import { errorMessage } from "@/lib/errors";
 import { cn } from "@/lib/utils";
+import { newUuid } from "@/lib/uuid";
 import type { ChatReply } from "@/types/api";
 import {
   answerParts,
@@ -40,7 +41,7 @@ export function ChatPanel({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  ask: (message: string) => Promise<ChatReply>;
+  ask: (message: string, sessionId: string) => Promise<ChatReply>;
   description: string;
   greeting: string;
   suggestions: string[];
@@ -53,6 +54,7 @@ export function ChatPanel({
   renderExtra?: (message: ChatMessage) => ReactNode;
 }) {
   const desktop = useMediaQuery(breakpoints.md);
+  const [sessionId] = useState(newUuid);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -69,7 +71,7 @@ export function ChatPanel({
     setMessages((list) => appendMessage(list, { role: "user", text: message }));
     setSending(true);
     try {
-      const reply = await ask(message);
+      const reply = await ask(message, sessionId);
       setMessages((list) =>
         appendMessage(list, {
           role: "bot",
