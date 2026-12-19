@@ -66,6 +66,8 @@ services:
     build:
       context: ..
       dockerfile: deploy/web.Dockerfile
+      args:
+        SEO_SITE_URL: ${SEO_SITE_URL:-}
     restart: unless-stopped
     depends_on:
       backend:

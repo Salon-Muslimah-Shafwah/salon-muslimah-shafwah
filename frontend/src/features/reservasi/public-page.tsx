@@ -95,14 +95,6 @@ export function PublicReservationPage() {
   }
 
   useEffect(() => {
-    const previous = document.title;
-    document.title = "Buat janji temu · Salon Muslimah Shafwah";
-    return () => {
-      document.title = previous;
-    };
-  }, []);
-
-  useEffect(() => {
     if (receipt) window.scrollTo({ top: 0 });
   }, [receipt]);
 

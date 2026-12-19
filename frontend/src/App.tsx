@@ -1,5 +1,6 @@
-import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router";
+import { lazy, Suspense, useEffect } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router";
+import seoPages from "./seo-pages.json";
 import { FullPageLoader } from "@/components/full-page-loader";
 import { AppShell } from "@/components/layout/app-shell";
 import { LoginPage } from "@/features/auth/login-page";
@@ -53,6 +54,27 @@ const WhatsappPage = lazy(() =>
 );
 
 export function App() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const path = pathname === "/janji-temu/" ? "/janji-temu" : pathname;
+    const page = seoPages[path as keyof typeof seoPages];
+    if (!page) return;
+    document.title = page.title;
+    document.querySelector('meta[name="description"]')?.setAttribute("content", page.description);
+    document.querySelector('meta[property="og:title"]')?.setAttribute("content", page.title);
+    document
+      .querySelector('meta[property="og:description"]')
+      ?.setAttribute("content", page.description);
+    const origin = document
+      .querySelector('meta[name="shafwah-seo-origin"]')
+      ?.getAttribute("content");
+    if (origin) {
+      document.querySelector('link[rel="canonical"]')?.setAttribute("href", `${origin}${path}`);
+      document
+        .querySelector('meta[property="og:url"]')
+        ?.setAttribute("content", `${origin}${path}`);
+    }
+  }, [pathname]);
   return (
     <Routes>
       <Route
