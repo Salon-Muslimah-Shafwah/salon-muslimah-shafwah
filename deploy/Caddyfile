@@ -73,6 +73,11 @@ handle {
 		rewrite * /janji-temu/index.html
 		file_server
 	}
+	@public_services path /layanan /layanan/
+	handle @public_services {
+		rewrite * /layanan/index.html
+		file_server
+	}
 	@public_pages path /
 	handle @public_pages {
 		rewrite * /index.html

@@ -73,7 +73,7 @@ for (const [path, page] of Object.entries(pages)) {
       : []),
   ].join("\n    ");
   // shortcut: static public summaries, use server rendering if the live catalog must be indexed without JavaScript.
-  const content = `<main><h1>${page.heading}</h1><p>${page.summary}</p><nav aria-label="Navigasi"><a href="/">Beranda</a> · <a href="/janji-temu">Buat janji temu</a></nav></main>`;
+  const content = `<main><h1>${page.heading}</h1><p>${page.summary}</p><nav aria-label="Navigasi"><a href="/">Beranda</a> · <a href="/layanan">Layanan dan harga</a> · <a href="/janji-temu">Buat janji temu</a></nav></main>`;
   // Replace the original head metadata explicitly, avoiding a duplicate description.
   const output = template
     .replace(

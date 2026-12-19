@@ -9,7 +9,7 @@ import salon from "@/salon.json";
 export const publicWidth = "mx-auto w-full max-w-[1220px] px-4 sm:px-6 lg:px-10";
 
 const SECTIONS = [
-  { to: "/#harga", label: "Layanan & harga" },
+  { to: "/layanan", label: "Layanan & harga" },
   { to: "/#cara", label: "Cara reservasi" },
   { to: "/#jam", label: "Jam reservasi" },
 ];
