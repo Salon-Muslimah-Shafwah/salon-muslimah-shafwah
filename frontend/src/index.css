@@ -11,9 +11,8 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Token mengikuti design/DESIGN.md (v5, Des 2026): gaya shadcn/ui "new-york", palet zinc.
- * Dasar netral (putih, abu zinc, tombol utama hitam). Hijau Shafwah hanya untuk logo, grafik,
- * dan status sukses. Satu keluarga huruf: Geist.
+ * Token mengikuti design/DESIGN.md (v5, Des 2026): komponen shadcn/ui "new-york" dengan palet
+ * hijau Shafwah (latar putih kehijauan, tombol utama hijau tua). Satu keluarga huruf: Geist.
  */
 @theme inline {
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
@@ -74,51 +73,52 @@
 
 :root {
   --radius: 0.625rem;
-  /* zinc shadcn */
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.141 0.005 285.823);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.141 0.005 285.823);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.141 0.005 285.823);
-  --primary: oklch(0.21 0.006 285.885);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.967 0.001 286.375);
-  --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: oklch(0.967 0.001 286.375);
-  --muted-foreground: oklch(0.552 0.016 285.938);
-  --accent: oklch(0.967 0.001 286.375);
-  --accent-foreground: oklch(0.21 0.006 285.885);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.92 0.004 286.32);
-  --input: oklch(0.92 0.004 286.32);
-  --ring: oklch(0.705 0.015 286.067);
+  /* Palet hijau Shafwah (sama dengan sebelum redesign shadcn): latar putih kehijauan, kartu putih,
+     hijau tua untuk tombol utama dan item aktif. */
+  --background: #f3f7f2;
+  --foreground: #17251e;
+  --card: #ffffff;
+  --card-foreground: #17251e;
+  --popover: #ffffff;
+  --popover-foreground: #17251e;
+  --primary: #1e5847;
+  --primary-foreground: #ffffff;
+  --secondary: #e8efe7;
+  --secondary-foreground: #17251e;
+  --muted: #e8efe7;
+  --muted-foreground: #526158;
+  --accent: #e8efe7;
+  --accent-foreground: #17251e;
+  --destructive: #b03427;
+  --border: #d8e3d9;
+  --input: #82968a;
+  --ring: #1e5847;
 
   /* Aksen Shafwah: logo, grafik, status sukses. */
   --brand: #1e5847;
-  --brand-soft: #e6f0ea;
+  --brand-soft: #dcebe2;
   /* Warna status untuk titik/ikon/teks kecil (≥4.5:1 di putih). */
-  --success: #1f7a4d;
-  --warning: #a15c07;
-  --danger: oklch(0.577 0.245 27.325);
-  --info: #2563eb;
-  --birthday: #be185d;
+  --success: #22704a;
+  --warning: #8a4a06;
+  --danger: #b03427;
+  --info: #1f57b0;
+  --birthday: #b03a62;
 
-  /* Grafik: hijau Shafwah, biru, abu (periode lalu), amber, zinc. */
-  --chart-1: #1e7a5a;
-  --chart-2: #3b82f6;
-  --chart-3: #a1a1aa;
-  --chart-4: #d97706;
-  --chart-5: #52525b;
+  /* Grafik: hijau, biru, abu (periode lalu), amber, hijau keabuan. */
+  --chart-1: #0f7a56;
+  --chart-2: #3f7fe0;
+  --chart-3: #8f9c93;
+  --chart-4: #c98317;
+  --chart-5: #526158;
 
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.141 0.005 285.823);
-  --sidebar-primary: oklch(0.21 0.006 285.885);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.967 0.001 286.375);
-  --sidebar-accent-foreground: oklch(0.21 0.006 285.885);
-  --sidebar-border: oklch(0.92 0.004 286.32);
-  --sidebar-ring: oklch(0.705 0.015 286.067);
+  --sidebar: #e9f0e8;
+  --sidebar-foreground: #17251e;
+  --sidebar-primary: #1e5847;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #dcebe2;
+  --sidebar-accent-foreground: #143f33;
+  --sidebar-border: #d8e3d9;
+  --sidebar-ring: #1e5847;
 }
 
 /* Public booking uses the seal's forest-green color and warmer salon materials. */
