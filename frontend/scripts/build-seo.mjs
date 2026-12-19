@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 
 const pages = JSON.parse(readFileSync(new URL("../src/seo-pages.json", import.meta.url), "utf8"));
+const salon = JSON.parse(readFileSync(new URL("../src/salon.json", import.meta.url), "utf8"));
 const dist = new URL("../dist/", import.meta.url);
 const template = readFileSync(new URL("index.html", dist), "utf8");
 const configured = process.env.SEO_SITE_URL?.trim();
@@ -30,14 +31,24 @@ for (const [path, page] of Object.entries(pages)) {
   const structured = {
     "@context": "https://schema.org",
     "@type": "BeautySalon",
-    name: "Salon Muslimah Shafwah",
+    name: salon.name,
     description: pages["/"].description,
     address: {
       "@type": "PostalAddress",
-      addressLocality: "Bojonggede",
-      addressRegion: "Jawa Barat",
+      streetAddress: salon.street,
+      addressLocality: salon.locality,
+      addressRegion: salon.region,
+      postalCode: salon.postalCode,
       addressCountry: "ID",
     },
+    telephone: salon.phone,
+    hasMap: salon.mapsUrl,
+    openingHoursSpecification: salon.openingHours.map((row) => ({
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: row.days,
+      opens: row.opens,
+      closes: row.closes,
+    })),
     ...(origin && { url: `${origin}/`, image: `${origin}/images/shafwah-logo.png` }),
   };
   const metadata = [
