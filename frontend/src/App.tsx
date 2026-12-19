@@ -41,6 +41,10 @@ const LayananPage = lazy(() =>
   import("@/features/layanan/layanan-page").then((m) => ({ default: m.LayananPage })),
 );
 
+const KonfirmasiPage = lazy(() =>
+  import("@/features/reservasi/confirmation-page").then((m) => ({ default: m.ConfirmationPage })),
+);
+
 const TutupKasirPage = lazy(() =>
   import("@/features/tutup-kasir/tutup-kasir-page").then((m) => ({ default: m.TutupKasirPage })),
 );
@@ -94,6 +98,14 @@ export function App() {
         element={
           <Suspense fallback={<FullPageLoader label="Memuat daftar layanan…" />}>
             <LayananPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/konfirmasi/:token"
+        element={
+          <Suspense fallback={<FullPageLoader label="Memuat reservasi…" />}>
+            <KonfirmasiPage />
           </Suspense>
         }
       />

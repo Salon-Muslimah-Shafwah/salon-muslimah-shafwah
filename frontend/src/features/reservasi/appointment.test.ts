@@ -34,6 +34,7 @@ const appointment = (patch: Partial<Appointment> = {}): Appointment => ({
   source: "FORM",
   status: "CONFIRMED",
   cancelReason: null,
+  customerConfirmation: null,
   transactionId: null,
   transaction: null,
   createdAt: "2026-12-01T09:00:00.000+07:00",

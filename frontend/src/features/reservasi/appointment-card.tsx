@@ -5,6 +5,7 @@ import {
   CircleX,
   Clock,
   Globe,
+  Hourglass,
   MapPin,
   MessageCircle,
   MessageCircleX,
@@ -50,6 +51,7 @@ export function AppointmentCard({
   appointment,
   busy,
   onConfirm,
+  onCustomerConfirmed,
   onReschedule,
   onCancel,
   onStart,
@@ -57,6 +59,8 @@ export function AppointmentCard({
   appointment: Appointment;
   busy: boolean;
   onConfirm: () => void;
+  /** Pelanggan memastikan lewat chat atau telepon. */
+  onCustomerConfirmed: () => void;
   onReschedule: () => void;
   onCancel: () => void;
   onStart: () => void;
@@ -66,6 +70,8 @@ export function AppointmentCard({
   const muted = status === "CANCELLED";
   const inactive = appointment.items.filter((item) => !item.active).length;
   const { whatsapp } = appointment;
+  const open = status === "NEW" || status === "CONFIRMED";
+  const waitingCustomer = appointment.customerConfirmation === "PENDING";
   const undelivered = whatsapp?.status === "FAILED" || whatsapp?.status === "SKIPPED";
 
   return (
@@ -180,6 +186,24 @@ export function AppointmentCard({
               </dd>
             </>
           )}
+          {open && appointment.customerConfirmation && (
+            <>
+              <dt className="sr-only">Konfirmasi pelanggan</dt>
+              <dd
+                className={cn(
+                  "flex items-start gap-2 sm:col-span-2",
+                  waitingCustomer ? "text-warning" : "text-success",
+                )}
+              >
+                {waitingCustomer ? (
+                  <Hourglass className="mt-0.5 size-4 shrink-0" aria-hidden />
+                ) : (
+                  <Check className="mt-0.5 size-4 shrink-0" aria-hidden />
+                )}
+                {waitingCustomer ? "Pelanggan belum konfirmasi" : "Pelanggan sudah konfirmasi"}
+              </dd>
+            </>
+          )}
           {whatsapp && (
             <>
               <dt className="sr-only">Pesan WhatsApp</dt>
@@ -209,7 +233,7 @@ export function AppointmentCard({
             <WhatsappButton appointment={appointment} />
           </div>
         )}
-        {(status === "NEW" || status === "CONFIRMED") && (
+        {open && (
           <div className="mt-auto flex flex-wrap gap-2 border-t pt-3">
             {status === "NEW" ? (
               <Button onClick={onConfirm} disabled={busy}>
@@ -223,6 +247,12 @@ export function AppointmentCard({
               </Button>
             )}
             <WhatsappButton appointment={appointment} />
+            {waitingCustomer && (
+              <Button variant="outline" onClick={onCustomerConfirmed} disabled={busy}>
+                <CheckCheck />
+                Pelanggan sudah konfirmasi
+              </Button>
+            )}
             <Button variant="outline" onClick={onReschedule} disabled={busy}>
               <CalendarClock />
               Ubah Jadwal

@@ -32,6 +32,7 @@ const overview = (patch: Partial<WhatsappOverview> = {}): WhatsappOverview => ({
     sendCancelled: true,
     sendRescheduled: true,
     sendReminder: true,
+    autoCancel: true,
     reminderTime: "10:00",
   },
   counts: { pending: 0, sentToday: 0, failedToday: 0 },

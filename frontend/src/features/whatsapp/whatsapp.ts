@@ -7,6 +7,7 @@ import type {
 } from "@/types/api";
 
 export const KIND_LABEL: Record<WhatsappKind, string> = {
+  REQUEST: "Minta konfirmasi",
   CONFIRMED: "Reservasi diterima",
   CANCELLED: "Ditolak atau dibatalkan",
   RESCHEDULED: "Jadwal diubah",

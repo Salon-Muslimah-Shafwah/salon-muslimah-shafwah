@@ -195,12 +195,19 @@ export const appointmentScheduleSchema = z.strictObject({
   staffId: idSchema.nullable(),
   notify,
 });
+/** Token di tautan konfirmasi pelanggan. */
+export const confirmTokenSchema = z
+  .string()
+  .regex(/^[\w-]{32}$/, "Tautan konfirmasi tidak lengkap. Buka lagi dari pesan WhatsApp.");
+/** Permintaan tanpa isian. */
+export const emptySchema = z.strictObject({});
 /** Jenis pesan WhatsApp otomatis yang dikirim dan jam pengingat H-1. */
 export const whatsappSettingsSchema = z.strictObject({
   sendConfirmed: z.boolean(),
   sendCancelled: z.boolean(),
   sendRescheduled: z.boolean(),
   sendReminder: z.boolean(),
+  autoCancel: z.boolean(),
   reminderTime: z.string().regex(/^(0[89]|1[0-8]):00$/, "Jam pengingat antara 08.00 dan 18.00."),
 });
 export const whatsappTestSchema = z.strictObject({ phoneNumber: whatsapp });
