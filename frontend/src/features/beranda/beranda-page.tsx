@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { ArrowRight, CalendarDays, Clock3, MessageCircle, Scissors } from "lucide-react";
+import { ArrowRight, CalendarDays, Clock3, MapPin, MessageCircle, Scissors } from "lucide-react";
 import { PublicFooter, PublicHeader, publicWidth } from "@/components/layout/public-layout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { loadPublicForm } from "@/features/reservasi/api";
 import { SLOT_STATE_LABEL, slotBookable, type Schedule } from "@/features/reservasi/schedule";
 import { useRequest, type RequestState } from "@/hooks/use-request";
 import { cn } from "@/lib/utils";
+import salon from "@/salon.json";
 import type { AppointmentOptions } from "@/types/api";
 import { bookingHours, closedDays, nextFreeDay, priceGroups } from "./beranda";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -428,17 +429,23 @@ function Hours({ state, onAsk }: { state: FormState; onAsk?: () => void }) {
             <CardDescription>
               {onAsk
                 ? "Tanya Shafwah menjawab soal perawatan, harga, dan jam buka kapan saja."
-                : "Salon ini hanya menerima pelanggan wanita. Lokasinya di Bojonggede, Bogor."}
+                : `Salon ini hanya menerima pelanggan wanita. Lokasinya di ${salon.street}, ${salon.locality}.`}
             </CardDescription>
           </CardHeader>
-          {onAsk && (
-            <CardContent>
+          <CardContent className="flex flex-wrap gap-2">
+            {onAsk && (
               <Button variant="outline" onClick={onAsk}>
                 <MessageCircle />
                 Tanya Shafwah
               </Button>
-            </CardContent>
-          )}
+            )}
+            <Button asChild variant="outline">
+              <a href={salon.mapsUrl} target="_blank" rel="noreferrer">
+                <MapPin />
+                Buka di Google Maps
+              </a>
+            </Button>
+          </CardContent>
         </Card>
       </div>
     </section>
