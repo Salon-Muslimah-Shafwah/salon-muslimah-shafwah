@@ -1,0 +1,19 @@
+{
+  "name": "Salon Muslimah Shafwah",
+  "street": "Jl. Raya Susukan No. 64, Susukan",
+  "locality": "Bojonggede",
+  "regency": "Kabupaten Bogor",
+  "region": "Jawa Barat",
+  "postalCode": "16320",
+  "phone": "+6289618608821",
+  "phoneLabel": "0896-1860-8821",
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Salon%20Muslimah%20Shafwah%2C%20Jl.%20Raya%20Susukan%20No.64%2C%20Bojonggede",
+  "openingHours": [
+    {
+      "days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Saturday", "Sunday"],
+      "opens": "09:00",
+      "closes": "18:00"
+    },
+    { "days": ["Friday"], "opens": "09:30", "closes": "18:00" }
+  ]
+}

@@ -206,5 +206,18 @@ test("kasir bertanya lewat /chat dengan login dan kuota sendiri", async (t) => {
     assert.equal((await ask({ message: "halo" })).status, 200);
   });
 
+  await t.test("total chat publik dibatasi 500 sehari, kasir tetap bisa bertanya", async () => {
+    await db.rateLimit.deleteMany();
+    assert.equal((await ask({ message: "halo" })).status, 200);
+    await db.rateLimit.update({ where: { key: hash("chat-public-total") }, data: { count: 499 } });
+    assert.equal((await ask({ message: "ke-500" })).status, 200);
+    const before = seen.length;
+    const full = await ask({ message: "ke-501" });
+    assert.equal(full.status, 429);
+    assert.match((await full.json()).message, /WhatsApp salon/);
+    assert.equal(seen.length, before);
+    assert.equal((await askStaff({ message: "halo" })).status, 200);
+  });
+
   await db.rateLimit.deleteMany();
 });

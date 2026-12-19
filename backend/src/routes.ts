@@ -272,6 +272,13 @@ api.post(
   route(async (r) => {
     await rateLimit(`chat:${r.ip ?? "unknown"}`, 30);
     const { message, sessionId } = input(r, v.publicChatSchema);
+    // Chatbot memakai API berbayar: total semua pengunjung dibatasi supaya saldo tidak habis saat ramai.
+    await rateLimit(
+      "chat-public-total",
+      500,
+      86_400,
+      "Tanya Shafwah sedang penuh. Silakan isi formulir reservasi atau hubungi WhatsApp salon.",
+    );
     return askChatbot(message, "public", sessionId);
   }),
 );

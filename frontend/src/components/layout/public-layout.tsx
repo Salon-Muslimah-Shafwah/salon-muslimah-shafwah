@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { MessageCircle } from "lucide-react";
+import { MapPin, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import salon from "@/salon.json";
 
 /** Lebar isi semua halaman pelanggan. */
 export const publicWidth = "mx-auto w-full max-w-[1220px] px-4 sm:px-6 lg:px-10";
@@ -138,6 +139,33 @@ export function PublicFooter() {
             <p className="mt-4 max-w-[34ch] text-sm leading-relaxed text-white/75">
               Salon khusus wanita di Bojonggede, Bogor. Melayani sejak 2009.
             </p>
+            <address className="mt-4 max-w-[34ch] text-sm leading-relaxed text-white/75 not-italic">
+              {salon.street}, {salon.locality}, {salon.regency}, {salon.region} {salon.postalCode}
+            </address>
+            <ul className="mt-2 text-sm">
+              <li>
+                <a
+                  href={salon.mapsUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-11 items-center gap-2 text-white/80 transition-colors hover:text-white md:min-h-8"
+                >
+                  <MapPin aria-hidden className="size-4" />
+                  Buka di Google Maps
+                </a>
+              </li>
+              <li>
+                <a
+                  href={`https://wa.me/${salon.phone.slice(1)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-11 items-center gap-2 text-white/80 transition-colors hover:text-white md:min-h-8"
+                >
+                  <MessageCircle aria-hidden className="size-4" />
+                  WhatsApp {salon.phoneLabel}
+                </a>
+              </li>
+            </ul>
           </div>
           <nav aria-label="Informasi salon">
             <p className="mb-3 text-sm font-semibold text-white">Informasi salon</p>
