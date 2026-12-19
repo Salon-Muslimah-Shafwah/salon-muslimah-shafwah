@@ -71,11 +71,13 @@ Start pertama chatbot butuh beberapa menit, karena harus mengunduh model embeddi
 
 ## 4. Isi data
 
-**Salon sungguhan (mulai kosong).** Buat akun admin:
+**Salon sungguhan (mulai kosong).** Buat akun Owner pertama:
 
 ```bash
 docker compose exec -e ADMIN_USERNAME=<username> -e ADMIN_PASSWORD='<password kuat>' backend npm run admin:create
 ```
+
+Akun lain (kasir, penguji) tidak perlu lewat server: Owner masuk ke aplikasi, klik nama akun → **Kelola akun** → **Tambah akun**. Setelah tidak dipakai, matikan saklar **Aktif** akun itu.
 
 Lalu isi dari aplikasi: stylist di **Kelola → Stylist**, menu dan paket di **Kelola → Menu & Harga**, dan voucher ulang tahun di **Pelanggan → Atur voucher**. Kasir baru bisa dipakai setelah ada minimal satu stylist dan satu menu aktif.
 

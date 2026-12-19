@@ -5,6 +5,7 @@ import { input, query, resourceId, route } from "./http.js";
 import { csvCell } from "./lib/rules.js";
 import * as v from "./lib/validation.js";
 import { getAccount, updateProfile } from "./services/account.js";
+import { createAdmin, listAdmins, updateAdmin } from "./services/admins.js";
 import {
   getCatalog,
   listServices,
@@ -114,6 +115,20 @@ api.get(
 api.patch(
   "/me",
   route(async (r) => updateProfile(await requireActor(r), input(r, v.accountUpdateSchema))),
+);
+api.get(
+  "/admins",
+  route(async (r) => listAdmins(await requireActor(r))),
+);
+api.post(
+  "/admins",
+  route(async (r) => createAdmin(await requireActor(r), input(r, v.adminCreateSchema))),
+);
+api.patch(
+  "/admins/:id",
+  route(async (r) =>
+    updateAdmin(await requireActor(r), resourceId(r), input(r, v.adminUpdateSchema)),
+  ),
 );
 api.get(
   "/catalog",

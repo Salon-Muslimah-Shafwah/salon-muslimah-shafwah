@@ -3,7 +3,13 @@ import { describe, it } from "node:test";
 import type { Admin } from "@/types/api";
 import { accountInput, needsCurrentPassword, type AccountDraft } from "./account";
 
-const admin: Admin = { id: "1", name: "Admin", username: "admin", phoneNumber: null };
+const admin: Admin = {
+  id: "1",
+  name: "Admin",
+  username: "admin",
+  phoneNumber: null,
+  isOwner: true,
+};
 const draft = (patch: Partial<AccountDraft> = {}): AccountDraft => ({
   name: "Admin",
   username: "admin",

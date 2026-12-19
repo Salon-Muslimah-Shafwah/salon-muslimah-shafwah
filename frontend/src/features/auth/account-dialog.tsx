@@ -32,7 +32,7 @@ export function AccountDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="Akun & kata sandi"
-      description="Satu akun ini dipakai untuk membuka Kasir dan semua laporan."
+      description="Akun yang sedang dipakai untuk membuka Kasir dan laporan."
       className="md:max-h-[90dvh] md:overflow-y-auto"
     >
       {open && <AccountForm onClose={() => onOpenChange(false)} />}
