@@ -22,6 +22,14 @@ export const MIN_PASSWORD = 12;
 /** Batas bcrypt, dihitung dalam byte seperti di backend. */
 const MAX_PASSWORD_BYTES = 72;
 
+/** Aturan kata sandi baru yang sama dengan backend (min. 12 karakter, maks. 72 byte). */
+export function passwordError(password: string) {
+  if (password.length < MIN_PASSWORD) return `Kata sandi minimal ${MIN_PASSWORD} karakter.`;
+  if (new TextEncoder().encode(password).length > MAX_PASSWORD_BYTES)
+    return "Kata sandi terlalu panjang (maksimal 72 karakter biasa).";
+  return null;
+}
+
 /** Mengganti nama pengguna atau kata sandi perlu kata sandi sekarang; ganti nama saja tidak. */
 export function needsCurrentPassword(draft: AccountDraft, admin: Admin) {
   return !!draft.password || draft.username.trim() !== admin.username;
@@ -41,10 +49,8 @@ export function accountInput(
   else if (username.length > 255) errors.username = "Nama pengguna maksimal 255 karakter.";
 
   if (draft.password) {
-    if (draft.password.length < MIN_PASSWORD)
-      errors.password = `Kata sandi minimal ${MIN_PASSWORD} karakter.`;
-    else if (new TextEncoder().encode(draft.password).length > MAX_PASSWORD_BYTES)
-      errors.password = "Kata sandi terlalu panjang (maksimal 72 karakter biasa).";
+    const invalid = passwordError(draft.password);
+    if (invalid) errors.password = invalid;
     else if (draft.password === draft.currentPassword)
       errors.password = "Kata sandi baru harus berbeda dari yang sekarang.";
   }

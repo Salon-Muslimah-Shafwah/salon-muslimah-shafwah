@@ -46,6 +46,13 @@ export const accountUpdateSchema = adminSchema
     path: ["currentPassword"],
     message: "Isi kata sandi sekarang.",
   });
+/** Owner menambah akun login lain (Kelola akun). */
+export const adminCreateSchema = adminSchema;
+/** Owner mengubah akun lain: nama, username, reset kata sandi, atau aktif/nonaktif. */
+export const adminUpdateSchema = adminSchema
+  .partial()
+  .extend({ active: z.boolean().optional() })
+  .refine((v) => Object.keys(v).length > 0, "Tidak ada perubahan.");
 export const customerSchema = z.strictObject({
   name: text,
   address: z.string().trim().max(255),

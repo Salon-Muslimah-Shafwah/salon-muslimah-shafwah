@@ -42,7 +42,7 @@ async function seed() {
   const hash = await hashPassword(password);
   await db.$transaction(async (tx) => {
     await tx.admin.create({
-      data: { id: 1n, name: "Admin Demo", username: "admin", password: hash },
+      data: { id: 1n, name: "Admin Demo", username: "admin", password: hash, isOwner: true },
     });
     await tx.staff.create({ data: { name: "Staf Demo", active: true, role: "Stylist" } });
     await tx.customer.create({

@@ -53,7 +53,14 @@ const staff = z.object({
   phoneNumber: nullableText,
   role: nullableText,
 });
-const admin = z.object({ id, name: z.string(), username: z.string(), phoneNumber: nullableText });
+const admin = z.object({
+  id,
+  name: z.string(),
+  username: z.string(),
+  phoneNumber: nullableText,
+  isOwner: z.boolean(),
+});
+const managedAdmin = admin.extend({ active: z.boolean() });
 const sale = z.object({
   id,
   actualPrice: z.number(),
@@ -178,6 +185,8 @@ const paged = (row: z.ZodType) =>
 const inputs = {
   LoginInput: v.loginSchema,
   AdminInput: v.accountUpdateSchema,
+  AdminCreateInput: v.adminCreateSchema,
+  AdminUpdateInput: v.adminUpdateSchema,
   CustomerInput: v.customerCreateSchema,
   CustomerPatch: v.customerSchema.partial(),
   MembershipRenewInput: v.membershipRenewSchema,
@@ -213,6 +222,7 @@ const inputs = {
 const outputs = {
   Error: z.object({ message: z.string() }),
   Admin: admin,
+  ManagedAdmin: managedAdmin,
   Category: category,
   Treatment: treatment,
   Customer: customer,
@@ -288,7 +298,7 @@ export const openapi = {
     title: "Shafwah POS API",
     version: "2.0.0",
     description:
-      "Skema shafwah_be sesuai kamus data PDF, dengan employee diganti admin tunggal. Login username/password bcrypt; tidak ada registrasi akun. Staf dan pelanggan tidak dapat login. ID bigint dikirim sebagai string; uang berupa angka Rupiah hingga dua desimal. Timestamp operasional disimpan sebagai waktu lokal WIB tanpa zona di PostgreSQL, dikirim dengan +07:00; tanggal kalender YYYY-MM-DD. Mutasi wajib JSON maksimal 20.000 byte dan Origin yang diizinkan. API reservasi lama (Reservation), produk, poin, tier dan refund sudah dilepas karena tidak ada pada skema PDF; reservasi janji temu v2 memakai tabel appointment (/appointments dan /public/appointments). Laporan historis hanya mendukung agregasi tanggal, bukan jam/retensi/keranjang.",
+      "Skema shafwah_be sesuai kamus data PDF, dengan employee diganti tabel admin (akun login). Login username/password bcrypt; tidak ada registrasi akun publik. Akun Owner (pertama) menambah akun lain lewat /admins; akun lain memakai semua fitur kecuali Kelola akun. Staf dan pelanggan tidak dapat login. ID bigint dikirim sebagai string; uang berupa angka Rupiah hingga dua desimal. Timestamp operasional disimpan sebagai waktu lokal WIB tanpa zona di PostgreSQL, dikirim dengan +07:00; tanggal kalender YYYY-MM-DD. Mutasi wajib JSON maksimal 20.000 byte dan Origin yang diizinkan. API reservasi lama (Reservation), produk, poin, tier dan refund sudah dilepas karena tidak ada pada skema PDF; reservasi janji temu v2 memakai tabel appointment (/appointments dan /public/appointments). Laporan historis hanya mendukung agregasi tanggal, bukan jam/retensi/keranjang.",
   },
   servers: [{ url: "/" }],
   security: [{ cookieAuth: [] }],
@@ -320,7 +330,7 @@ export const openapi = {
       },
     },
     "/api/v1/auth/login": {
-      post: op("Login admin tunggal", object, { input: "LoginInput", public: true }),
+      post: op("Login akun admin", object, { input: "LoginInput", public: true }),
     },
     "/api/v1/auth/logout": { post: op("Cabut sesi", object, { public: true }) },
     "/api/v1/auth/session": { get: op("Baca sesi admin", object, { public: true }) },
@@ -331,6 +341,26 @@ export const openapi = {
         description:
           "currentPassword wajib bila username atau password diubah. Salah: 422, sesi tetap berlaku. Maksimal 10 percobaan per 15 menit.",
       }),
+    },
+    "/api/v1/admins": {
+      get: op("Daftar akun login (khusus Owner)", array("ManagedAdmin")),
+      post: op("Tambah akun login (khusus Owner)", ref("ManagedAdmin"), {
+        input: "AdminCreateInput",
+        description:
+          "Akun baru memakai semua fitur kecuali Kelola akun. Username kembar: 409. Akun bukan Owner: 403.",
+      }),
+    },
+    "/api/v1/admins/{id}": {
+      patch: op(
+        "Ubah, reset kata sandi, atau nonaktifkan akun (khusus Owner)",
+        ref("ManagedAdmin"),
+        {
+          input: "AdminUpdateInput",
+          parameters: [pathId],
+          description:
+            "Reset kata sandi atau menonaktifkan akun mencabut semua sesinya. Owner tidak dapat menonaktifkan akunnya sendiri. Akun tidak dihapus karena dirujuk audit.",
+        },
+      ),
     },
     "/api/v1/categories": {
       get: op("Kategori treatment", array("Category"), { public: true }),
