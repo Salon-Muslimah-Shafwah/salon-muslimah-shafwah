@@ -37,6 +37,10 @@ const BerandaPage = lazy(() =>
   import("@/features/beranda/beranda-page").then((m) => ({ default: m.BerandaPage })),
 );
 
+const LayananPage = lazy(() =>
+  import("@/features/layanan/layanan-page").then((m) => ({ default: m.LayananPage })),
+);
+
 const TutupKasirPage = lazy(() =>
   import("@/features/tutup-kasir/tutup-kasir-page").then((m) => ({ default: m.TutupKasirPage })),
 );
@@ -56,7 +60,7 @@ const WhatsappPage = lazy(() =>
 export function App() {
   const { pathname } = useLocation();
   useEffect(() => {
-    const path = pathname === "/janji-temu/" ? "/janji-temu" : pathname;
+    const path = pathname.replace(/(.)\/$/, "$1");
     const page = seoPages[path as keyof typeof seoPages];
     if (!page) return;
     document.title = page.title;
@@ -82,6 +86,14 @@ export function App() {
         element={
           <Suspense fallback={<FullPageLoader />}>
             <BerandaPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/layanan"
+        element={
+          <Suspense fallback={<FullPageLoader label="Memuat daftar layanan…" />}>
+            <LayananPage />
           </Suspense>
         }
       />
