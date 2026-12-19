@@ -1,6 +1,7 @@
 import { api } from "@/lib/api";
 import type {
   Appointment,
+  AppointmentConfirmation,
   AppointmentCalendar,
   AppointmentDay,
   AppointmentInput,
@@ -117,6 +118,28 @@ export async function confirmAppointment(id: Id) {
   const { data } = await api.patch<Appointment>(`/appointments/${id}/status`, {
     status: "CONFIRMED",
   });
+  return data;
+}
+
+/** Pelanggan memastikan lewat chat atau telepon, bukan lewat tautan. */
+export async function markCustomerConfirmed(id: Id) {
+  const { data } = await api.post<Appointment>(`/appointments/${id}/customer-confirmation`, {});
+  return data;
+}
+
+export async function loadConfirmation(token: string, signal?: AbortSignal) {
+  const { data } = await api.get<AppointmentConfirmation>(
+    `/public/appointment-confirmations/${encodeURIComponent(token)}`,
+    { signal },
+  );
+  return data;
+}
+
+export async function sendConfirmation(token: string) {
+  const { data } = await api.post<AppointmentConfirmation>(
+    `/public/appointment-confirmations/${encodeURIComponent(token)}`,
+    {},
+  );
   return data;
 }
 

@@ -42,6 +42,11 @@ const SWITCHES: {
     label: "Pengingat H-1",
     hint: "Untuk reservasi Dikonfirmasi yang jadwalnya besok.",
   },
+  {
+    key: "autoCancel",
+    label: "Batal otomatis 24 jam",
+    hint: "Meminta konfirmasi pelanggan online. Batal bila admin atau pelanggan belum konfirmasi dalam 24 jam. Pesan pembatalan harus menyala.",
+  },
 ];
 
 /** Jenis pesan yang dikirim otomatis dan jam pengingatnya. */
@@ -91,7 +96,8 @@ export function MessageSettings({
             <label className="flex cursor-pointer items-start gap-3 px-4 py-3 transition-colors hover:bg-muted/40 md:px-5">
               <Checkbox
                 className="mt-0.5"
-                checked={draft[key]}
+                checked={draft[key] && (key !== "autoCancel" || draft.sendCancelled)}
+                disabled={key === "autoCancel" && !draft.sendCancelled}
                 onCheckedChange={(checked) => setDraft({ ...draft, [key]: checked === true })}
               />
               <span className="min-w-0 text-sm leading-snug">

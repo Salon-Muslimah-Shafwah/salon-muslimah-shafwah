@@ -536,6 +536,8 @@ export interface Appointment {
   source: AppointmentSource;
   status: AppointmentStatus;
   cancelReason: string | null;
+  /** Lewat tautan WhatsApp; null = tidak perlu (dicatat kasir atau data lama). */
+  customerConfirmation: "PENDING" | "CONFIRMED" | null;
   transactionId: Id | null;
   transaction: { id: Id; date: string; actualPrice: number } | null;
   createdAt: string;
@@ -546,7 +548,8 @@ export interface Appointment {
   items: AppointmentItem[];
 }
 
-export type WhatsappKind = "CONFIRMED" | "CANCELLED" | "RESCHEDULED" | "REMINDER" | "TEST";
+export type WhatsappKind =
+  "REQUEST" | "CONFIRMED" | "CANCELLED" | "RESCHEDULED" | "REMINDER" | "TEST";
 /** SKIPPED = sengaja tidak dikirim; alasannya di `reason`. */
 export type WhatsappMessageStatus = "PENDING" | "SENDING" | "SENT" | "FAILED" | "SKIPPED";
 
@@ -572,6 +575,8 @@ export interface WhatsappSettings {
   sendCancelled: boolean;
   sendRescheduled: boolean;
   sendReminder: boolean;
+  /** Minta konfirmasi pelanggan dan batalkan yang lewat 24 jam. */
+  autoCancel: boolean;
   /** "HH:00" */
   reminderTime: string;
 }
@@ -711,6 +716,20 @@ export interface AppointmentReceipt {
   status: AppointmentStatus;
   staff: string | null;
   items: string[];
+  /** Tautan konfirmasi dikirim ke WhatsApp pelanggan. */
+  confirmByWhatsapp: boolean;
+}
+
+/** Halaman yang dibuka pelanggan dari pesan WhatsApp. */
+export interface AppointmentConfirmation {
+  code: string;
+  firstName: string;
+  date: string;
+  time: string;
+  status: AppointmentStatus;
+  staff: string | null;
+  items: string[];
+  confirmed: boolean;
 }
 
 // Tutup Kasir (SCRUM-52)

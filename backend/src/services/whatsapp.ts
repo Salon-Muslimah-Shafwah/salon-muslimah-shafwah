@@ -27,6 +27,7 @@ import {
 type Tx = Prisma.TransactionClient;
 
 const SWITCH = {
+  REQUEST: "autoCancel",
   CONFIRMED: "sendConfirmed",
   CANCELLED: "sendCancelled",
   RESCHEDULED: "sendRescheduled",
@@ -40,9 +41,9 @@ export function localNow(now = new Date()) {
 }
 
 export async function whatsappSettings(tx: Tx | typeof db = db) {
-  const { sendConfirmed, sendCancelled, sendRescheduled, sendReminder, reminderTime } =
+  const { sendConfirmed, sendCancelled, sendRescheduled, sendReminder, autoCancel, reminderTime } =
     await tx.whatsappSetting.findUniqueOrThrow({ where: { id: 1 } });
-  return { sendConfirmed, sendCancelled, sendRescheduled, sendReminder, reminderTime };
+  return { sendConfirmed, sendCancelled, sendRescheduled, sendReminder, autoCancel, reminderTime };
 }
 
 export function kindEnabled(
@@ -76,7 +77,7 @@ export function presentMessage(row: {
  */
 export async function queueAppointmentMessage(
   tx: Tx,
-  kind: "CONFIRMED" | "CANCELLED" | "RESCHEDULED" | "REMINDER",
+  kind: Exclude<WhatsappKind, "TEST">,
   appointment: MessageAppointment & { id: bigint; phoneNumber: string },
   body: string,
   now = new Date(),

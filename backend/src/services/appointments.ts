@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import type { z } from "zod";
 import { db } from "../db.js";
@@ -22,9 +23,17 @@ import type {
   staffAppointmentSchema,
 } from "../lib/validation.js";
 import { PUBLIC_LEAD_MINUTES, tooSoon } from "../lib/schedule-rules.js";
-import { rescheduleText, statusText, type MessageAppointment } from "../lib/whatsapp-messages.js";
+import {
+  blockedReason,
+  overdueReason,
+  requestText,
+  rescheduleText,
+  statusText,
+  type MessageAppointment,
+} from "../lib/whatsapp-messages.js";
 import { assertSlotFree, clock, dayHours, lockDay, STAFF_MAX_DAYS, today } from "./schedule.js";
-import { presentMessage, queueAppointmentMessage } from "./whatsapp.js";
+import { gatewayStatus, whatsappConfig } from "./whatsapp-gateway.js";
+import { presentMessage, queueAppointmentMessage, whatsappSettings } from "./whatsapp.js";
 
 type Tx = Prisma.TransactionClient;
 type PublicInput = z.infer<typeof publicAppointmentSchema>;
@@ -62,6 +71,15 @@ function prices(value: string | null) {
   }
 }
 
+/** Pelanggan yang memesan online belum menekan tautan konfirmasinya. */
+function awaitingCustomer(row: { confirmToken: string | null; customerConfirmedAt: Date | null }) {
+  return row.confirmToken !== null && row.customerConfirmedAt === null;
+}
+
+function confirmUrl(token: string) {
+  return new URL(`/konfirmasi/${token}`, process.env.FRONTEND_URL ?? "http://localhost:5173").href;
+}
+
 /** Bagian reservasi yang disebut di pesan WhatsApp. */
 export function messageAppointment(row: Row): MessageAppointment & {
   id: bigint;
@@ -78,6 +96,7 @@ export function messageAppointment(row: Row): MessageAppointment & {
     services: row.items.map((item) => item.treatment?.title ?? item.package!.title),
     staffName: row.staff?.name ?? null,
     cancelReason: row.cancelReason,
+    confirmUrl: awaitingCustomer(row) ? confirmUrl(row.confirmToken!) : null,
   };
 }
 
@@ -105,6 +124,11 @@ function present(row: Row, whatsappText = currentText(row)) {
     source: row.source,
     status: row.status as Status,
     cancelReason: row.cancelReason,
+    customerConfirmation: row.confirmToken
+      ? row.customerConfirmedAt
+        ? ("CONFIRMED" as const)
+        : ("PENDING" as const)
+      : null,
     transactionId: row.transactionId,
     transaction: row.transaction,
     createdAt: row.createdAt,
@@ -225,7 +249,12 @@ function itemRows(data: PublicInput | StaffInput) {
   );
 }
 
-async function insert(tx: Tx, data: PublicInput | StaffInput, status: Status) {
+async function insert(
+  tx: Tx,
+  data: PublicInput | StaffInput,
+  status: Status,
+  confirmToken: string | null = null,
+) {
   const now = wallTime();
   const chosen = "customerId" in data && data.customerId ? BigInt(data.customerId) : null;
   return tx.appointment.create({
@@ -239,6 +268,7 @@ async function insert(tx: Tx, data: PublicInput | StaffInput, status: Status) {
       notes: data.notes || null,
       source: data.source,
       status,
+      confirmToken,
       createdAt: now,
       updatedAt: now,
       items: { create: itemRows(data) },
@@ -295,7 +325,10 @@ export async function createPublicAppointment(data: PublicInput) {
       );
     await lockDay(tx, data.date);
     await assertSlotFree(tx, data);
-    return insert(tx, data, "NEW");
+    const saved = await insert(tx, data, "NEW", randomBytes(24).toString("base64url"));
+    const message = messageAppointment(saved);
+    await queueAppointmentMessage(tx, "REQUEST", message, requestText(message));
+    return tx.appointment.findUniqueOrThrow({ where: { id: saved.id }, include });
   });
   // Pelanggan hanya menerima ringkasan; status member dan id internal tidak dikirim balik.
   const view = present(row);
@@ -307,7 +340,147 @@ export async function createPublicAppointment(data: PublicInput) {
     status: view.status,
     staff: view.staff?.name ?? null,
     items: view.items.map((item) => item.title),
+    /** Pesan berisi tautan konfirmasi sedang dikirim ke WhatsApp pelanggan. */
+    confirmByWhatsapp: view.whatsapp?.status === "PENDING",
   };
+}
+
+const invalidLink = () =>
+  new DomainError("Tautan konfirmasi tidak dikenal. Hubungi salon lewat WhatsApp.", 404);
+
+/** Isi halaman konfirmasi: tanpa nomor HP, catatan, atau nama lengkap. */
+function presentConfirmation(row: Row) {
+  return {
+    code: appointmentCode(row.id),
+    firstName: row.customerName.trim().split(/\s+/)[0],
+    date: row.visitDate.toISOString().slice(0, 10),
+    time: row.visitTime,
+    status: row.status as Status,
+    staff: row.staff?.name ?? null,
+    items: row.items.map((item) => item.treatment?.title ?? item.package!.title),
+    confirmed: row.customerConfirmedAt !== null,
+  };
+}
+
+export async function getConfirmation(token: string) {
+  const row = await db.appointment.findUnique({ where: { confirmToken: token }, include });
+  if (!row) throw invalidLink();
+  return presentConfirmation(row);
+}
+
+/** Pelanggan menekan tombol di halaman konfirmasi. Menekan dua kali aman. */
+export async function confirmByCustomer(token: string) {
+  return db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM appointment WHERE confirm_token = ${token} FOR UPDATE`;
+    const row = await tx.appointment.findUnique({ where: { confirmToken: token }, include });
+    if (!row) throw invalidLink();
+    if (row.status === "CANCELLED")
+      throw new DomainError("Reservasi ini sudah dibatalkan. Silakan pilih jadwal lain.", 409);
+    if (row.customerConfirmedAt || row.status === "DONE") return presentConfirmation(row);
+    const saved = await tx.appointment.update({
+      where: { id: row.id },
+      data: { customerConfirmedAt: wallTime(), updatedAt: wallTime() },
+      include,
+    });
+    return presentConfirmation(saved);
+  });
+}
+
+/** Pelanggan sudah memastikan lewat chat atau telepon, jadi kasir yang menandainya. */
+export async function markCustomerConfirmed(actor: Actor, id: bigint) {
+  allow(actor, operations);
+  return db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM appointment WHERE id = ${id} FOR UPDATE`;
+    const row = await tx.appointment.findUniqueOrThrow({ where: { id }, include });
+    if (!OPEN.includes(row.status as Status))
+      throw new DomainError("Reservasi sudah selesai atau dibatalkan.", 409);
+    if (!awaitingCustomer(row)) return present(row);
+    await tx.posAudit.create({
+      data: { adminId: actor.id, action: "APPOINTMENT_CUSTOMER_OK", entityId: id },
+    });
+    return present(
+      await tx.appointment.update({
+        where: { id },
+        data: { customerConfirmedAt: wallTime(), updatedAt: wallTime() },
+        include,
+      }),
+    );
+  });
+}
+
+/** Baris yang mungkin lewat batas, beserta kapan tautannya pertama kali terkirim. */
+async function overdue(tx: Tx, row: Row, at: Date) {
+  const link = awaitingCustomer(row)
+    ? await tx.whatsappMessage.findFirst({
+        where: {
+          appointmentId: row.id,
+          kind: { in: ["REQUEST", "CONFIRMED"] },
+          status: "SENT",
+        },
+        select: { finishedAt: true },
+        orderBy: { finishedAt: "asc" },
+      })
+    : null;
+  return overdueReason(
+    {
+      date: row.visitDate.toISOString().slice(0, 10),
+      time: row.visitTime,
+      status: row.status as Status,
+      createdAt: row.createdAt,
+      awaitingCustomer: awaitingCustomer(row),
+      linkSentAt: link?.finishedAt ?? null,
+    },
+    at,
+  );
+}
+
+/**
+ * Batalkan reservasi yang belum dikonfirmasi admin atau pelanggan sampai batasnya, lalu kabari
+ * pelanggannya. Tidak membatalkan apa pun bila kabarnya tidak bisa dikirim: pesan batal dimatikan,
+ * WhatsApp tidak tersambung, atau nomornya di luar nomor uji.
+ */
+export async function cancelOverdue(now = new Date()) {
+  const config = whatsappConfig();
+  if (!config) return 0;
+  const settings = await whatsappSettings();
+  if (!settings.autoCancel || !settings.sendCancelled) return 0;
+  const at = wallTime(now);
+  const rows = await db.appointment.findMany({
+    where: {
+      visitDate: { gte: dateValue(at.toISOString().slice(0, 10)) },
+      OR: [
+        { status: "NEW" },
+        { status: "CONFIRMED", confirmToken: { not: null }, customerConfirmedAt: null },
+      ],
+    },
+    include,
+    orderBy: { id: "asc" },
+  });
+  const due: bigint[] = [];
+  for (const row of rows)
+    if (!blockedReason(row.phoneNumber, config) && (await overdue(db, row, at))) due.push(row.id);
+  if (!due.length) return 0;
+  const gateway = await gatewayStatus();
+  if (gateway.state !== "CONNECTED" || gateway.restriction) return 0;
+
+  let cancelled = 0;
+  for (const id of due)
+    await db.$transaction(async (tx) => {
+      // Dibaca ulang setelah dikunci: admin atau pelanggan bisa mengonfirmasi di saat yang sama.
+      await tx.$queryRaw`SELECT id FROM appointment WHERE id = ${id} FOR UPDATE`;
+      const row = await tx.appointment.findUnique({ where: { id }, include });
+      const reason = row && (await overdue(tx, row, at));
+      if (!reason) return;
+      const saved = await tx.appointment.update({
+        where: { id },
+        data: { status: "CANCELLED", cancelReason: reason, updatedAt: at },
+        include,
+      });
+      const message = messageAppointment(saved);
+      await queueAppointmentMessage(tx, "CANCELLED", message, statusText(message), now);
+      cancelled++;
+    });
+  return cancelled;
 }
 
 function assertStaffDate(date: string) {

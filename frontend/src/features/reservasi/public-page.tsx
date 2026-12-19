@@ -599,7 +599,9 @@ function Success({ receipt, onAgain }: { receipt: AppointmentReceipt; onAgain: (
             <CircleCheck className="mb-4 size-8 text-success" aria-hidden />
             <h1 className="text-2xl font-semibold tracking-tight">Reservasi terkirim</h1>
             <p className="mt-2 max-w-[42ch] text-muted-foreground">
-              Terima kasih, {first}. Admin akan mengonfirmasi jadwal Anda lewat WhatsApp.
+              {receipt.confirmByWhatsapp
+                ? `Terima kasih, ${first}. Satu langkah lagi: buka tautan yang kami kirim ke WhatsApp Anda dan konfirmasi dalam 24 jam. Tanpa konfirmasi, reservasi batal otomatis.`
+                : `Terima kasih, ${first}. Admin akan mengonfirmasi jadwal Anda lewat WhatsApp.`}
             </p>
             <p className="mt-6 text-sm text-muted-foreground">Kode reservasi</p>
             <p className="mt-1 font-mono text-4xl leading-none font-semibold tracking-wider tabular sm:text-5xl">

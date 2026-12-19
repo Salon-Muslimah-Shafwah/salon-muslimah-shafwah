@@ -64,13 +64,20 @@ handle @admin {
 }
 
 handle {
-	@public_api path /api/v1/public/appointment-options /api/v1/public/appointment-availability /api/v1/public/appointments /api/v1/public/chat
+	@public_api path /api/v1/public/appointment-options /api/v1/public/appointment-availability /api/v1/public/appointments /api/v1/public/appointment-confirmations/* /api/v1/public/chat
 	handle @public_api {
 		import express
 	}
 	@public_reservation path /janji-temu /janji-temu/
 	handle @public_reservation {
 		rewrite * /janji-temu/index.html
+		file_server
+	}
+	# Tautan konfirmasi dari WhatsApp: milik satu pelanggan, jadi tidak boleh masuk Google.
+	@public_confirmation path /konfirmasi/*
+	handle @public_confirmation {
+		header X-Robots-Tag "noindex, nofollow"
+		rewrite * /index.html
 		file_server
 	}
 	@public_services path /layanan /layanan/

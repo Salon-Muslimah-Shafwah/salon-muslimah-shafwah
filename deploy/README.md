@@ -228,6 +228,15 @@ Mengabari pelanggan saat reservasinya diterima, ditolak, atau diubah, dan mengin
 
 Jangan memakai `live` dengan data contoh: nomor karangan bisa saja milik orang lain.
 
+### Konfirmasi pelanggan dan batal otomatis
+
+Booking dari website langsung mendapat pesan berisi tautan `PUBLIC_URL/konfirmasi/...`. Booking batal otomatis, dan pelanggannya dikabari, bila:
+
+- admin belum mengonfirmasi dalam 24 jam, atau jadwalnya tinggal 30 menit;
+- admin sudah mengonfirmasi, tetapi pelanggan belum menekan tautannya 24 jam setelah pesannya terkirim.
+
+Batal karena lewat 24 jam hanya diproses pukul 08.00–20.00. Tidak ada yang dibatalkan bila WhatsApp tidak tersambung atau nomornya di luar nomor uji. Matikan lewat **Kelola → WhatsApp → Batal otomatis 24 jam**. Sebelum pindah ke mode `live`, konfirmasi dulu booking lama yang masih Baru supaya tidak ikut batal.
+
 ### Mengganti nomor
 
 Buka **Kelola → WhatsApp → Ganti Nomor**, lalu scan dengan HP nomor baru. Pesan yang belum terkirim menunggu di antrean dan dikirim dari nomor baru.
