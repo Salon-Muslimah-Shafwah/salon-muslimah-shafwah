@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { ArrowRight, CalendarDays, Clock3, MapPin, MessageCircle, Scissors } from "lucide-react";
+import { CalendarDays, Clock3, MapPin, MessageCircle, Scissors } from "lucide-react";
 import { PublicFooter, PublicHeader, publicWidth } from "@/components/layout/public-layout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import salon from "@/salon.json";
 import type { AppointmentOptions } from "@/types/api";
 import { bookingHours, closedDays, nextFreeDay, priceGroups } from "./beranda";
+import { PriceRows } from "./price-rows";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 type FormState = RequestState<{ options: AppointmentOptions; schedule: Schedule }>;
@@ -251,6 +252,12 @@ function Prices({ state, onRetry }: { state: FormState; onRetry: () => void }) {
               ))}
             </ToggleGroup>
           )}
+          <Link
+            to="/layanan"
+            className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4"
+          >
+            Lihat semua layanan
+          </Link>
         </div>
         {state.status === "loading" && (
           <Skeleton className="h-72 rounded-lg" role="status" aria-label="Memuat daftar harga" />
@@ -268,32 +275,7 @@ function Prices({ state, onRetry }: { state: FormState; onRetry: () => void }) {
             <h3 className="public-heading border-b border-[#d1d7ca] py-4 text-2xl md:text-3xl">
               {group.title}
             </h3>
-            <ul className={cn("grid", group.rows.length > 6 && "md:grid-cols-2 md:gap-x-10")}>
-              {group.rows.map((row) => (
-                <li key={row.key} className="border-b border-[#dce1d5] last:border-b-0">
-                  <Link
-                    to={`/janji-temu?layanan=${row.key}`}
-                    className="group flex min-h-16 items-center gap-3 py-3 hover:text-primary"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-base leading-snug font-medium underline-offset-4 group-hover:underline">
-                        {row.title}
-                      </span>
-                      {row.contents && (
-                        <span className="mt-0.5 block text-sm text-muted-foreground">
-                          {row.contents}
-                        </span>
-                      )}
-                    </span>
-                    <span className="shrink-0 text-sm font-medium tabular">{row.price}</span>
-                    <ArrowRight
-                      className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-foreground"
-                      aria-hidden
-                    />
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <PriceRows rows={group.rows} />
           </div>
         )}
       </div>
