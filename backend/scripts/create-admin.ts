@@ -10,13 +10,13 @@ try {
     password: process.env.ADMIN_PASSWORD,
   });
   const password = await hashPassword(data.password);
-  await db.admin.create({ data: { ...data, password, id: 1n } });
+  await db.admin.create({ data: { ...data, password, id: 1n, isOwner: true } });
   console.log(
-    "Admin tunggal berhasil dibuat. Login menggunakan ADMIN_USERNAME dan ADMIN_PASSWORD Anda.",
+    "Akun Owner pertama berhasil dibuat. Akun lain ditambah dari menu Kelola akun. Login menggunakan ADMIN_USERNAME dan ADMIN_PASSWORD Anda.",
   );
 } catch {
   console.error(
-    "Admin gagal dibuat. Pastikan belum ada admin, migrasi sudah dijalankan, dan ADMIN_USERNAME serta ADMIN_PASSWORD valid (12 karakter, maksimal 72 byte).",
+    "Admin gagal dibuat. Pastikan belum ada akun Owner, migrasi sudah dijalankan, dan ADMIN_USERNAME serta ADMIN_PASSWORD valid (12 karakter, maksimal 72 byte).",
   );
   process.exitCode = 1;
 } finally {

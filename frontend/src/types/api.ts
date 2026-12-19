@@ -8,6 +8,13 @@ export interface Admin {
   name: string;
   username: string;
   phoneNumber: string | null;
+  /** Akun Owner (pertama): satu-satunya yang boleh membuka Kelola akun. */
+  isOwner: boolean;
+}
+
+/** Baris `GET /admins` (Kelola akun, khusus Owner). */
+export interface ManagedAdmin extends Admin {
+  active: boolean;
 }
 
 export interface Category {

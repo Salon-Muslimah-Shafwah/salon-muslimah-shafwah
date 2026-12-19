@@ -8,7 +8,8 @@ export class DomainError extends Error {
     super(message);
   }
 }
-export type Actor = { id: bigint; role: "OWNER" };
+/** Semua akun login memakai peran operasional OWNER; `isOwner` menandai akun Owner yang boleh mengelola akun. */
+export type Actor = { id: bigint; role: "OWNER"; isOwner?: boolean };
 export const operations = ["OWNER"];
 /**
  * Slot jam formulir reservasi publik (SCRUM-51), booking terakhir satu jam sebelum tutup. Jumat mulai
@@ -56,6 +57,12 @@ export function allow(actor: Actor | null, roles: readonly string[]) {
   if (!actor) throw new DomainError("Silakan masuk terlebih dahulu.", 401);
   if (!roles.includes(actor.role)) throw new DomainError("Anda tidak memiliki akses.", 403);
   return actor;
+}
+/** Hanya akun Owner yang boleh menambah, mengubah, atau menonaktifkan akun lain. */
+export function requireOwnerAccount(actor: Actor | null) {
+  allow(actor, ["OWNER"]);
+  if (!actor!.isOwner) throw new DomainError("Hanya Owner yang dapat mengelola akun.", 403);
+  return actor!;
 }
 export function wallTime(instant = new Date()) {
   return new Date(instant.getTime() + 7 * 3600000);

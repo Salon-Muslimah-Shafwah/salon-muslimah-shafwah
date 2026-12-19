@@ -38,7 +38,7 @@ async function saved(path: string, body: unknown, method = "POST") {
   return data;
 }
 
-test("API operasional menggunakan tabel PDF dan satu admin", async (t) => {
+test("API operasional menggunakan tabel PDF dan akun admin", async (t) => {
   await db.rateLimit.deleteMany();
   const prefix = randomUUID();
   const password = "password-admin-integration";
@@ -49,18 +49,19 @@ test("API operasional menggunakan tabel PDF dan satu admin", async (t) => {
       name: "Admin Uji",
       username: "admin-test",
       password: await hashPassword(password),
+      isOwner: true,
     },
     update: {
       name: "Admin Uji",
       username: "admin-test",
       password: await hashPassword(password),
+      isOwner: true,
+      active: true,
     },
   });
-  await t.test("database membatasi satu admin dan login memakai bcrypt/username", async () => {
+  await t.test("login memakai bcrypt/username dan username akun unik", async () => {
     await assert.rejects(() =>
-      db.admin.create({
-        data: { id: 2n, name: "Admin kedua", username: "other", password: "test" },
-      }),
+      db.admin.create({ data: { name: "Kembar", username: "admin-test", password: "test" } }),
     );
     assert.equal(
       (await request("/auth/login", "POST", { username: "admin-test", password: "salah" })).status,
@@ -86,6 +87,51 @@ test("API operasional menggunakan tabel PDF dan satu admin", async (t) => {
     ])
       assert.equal((await request(path)).status, 404, path);
     assert.doesNotMatch(await (await request("/me")).text(), /password|\$2[aby]\$/);
+  });
+  await t.test("Owner mengelola akun lain; akun lain tidak bisa mengelola akun", async () => {
+    const username = `asesor-${prefix.slice(0, 8)}`;
+    const secret = "password-asesor-uji";
+    const created = await request("/admins", "POST", {
+      name: "Asesor",
+      username,
+      password: secret,
+    });
+    const account = await created.json();
+    assert.equal(created.status, 200, JSON.stringify(account));
+    assert.equal(account.isOwner, false);
+    assert.equal(account.active, true);
+    assert.doesNotMatch(JSON.stringify(account), /password|\$2[aby]\$/);
+    assert.equal(
+      (await request("/admins", "POST", { name: "Lagi", username, password: secret })).status,
+      409,
+    );
+    const list = await (await request("/admins")).json();
+    assert.ok(list.some((a: { username: string }) => a.username === username));
+    assert.equal((await request("/admins/1", "PATCH", { active: false })).status, 422);
+
+    // Login dari "perangkat lain" (tanpa cookie Owner): login mencabut sesi lama di browser yang sama.
+    const login = await request("/auth/login", "POST", { username, password: secret }, "");
+    assert.equal(login.status, 200);
+    const other = login.headers.get("set-cookie")!.split(";")[0];
+    assert.equal((await login.json()).isOwner, false);
+    const me = await request("/me", "GET", undefined, other);
+    assert.equal(me.status, 200);
+    assert.equal((await me.json()).isOwner, false);
+    assert.equal((await request("/catalog", "GET", undefined, other)).status, 200);
+    assert.equal((await request("/admins", "GET", undefined, other)).status, 403);
+    assert.equal(
+      (await request(`/admins/${account.id}`, "PATCH", { active: true }, other)).status,
+      403,
+    );
+
+    const off = await request(`/admins/${account.id}`, "PATCH", { active: false });
+    assert.equal(off.status, 200);
+    assert.equal((await request("/me", "GET", undefined, other)).status, 401);
+    assert.equal(
+      (await request("/auth/login", "POST", { username, password: secret }, "")).status,
+      401,
+    );
+    await db.rateLimit.deleteMany();
   });
   await t.test(
     "batas login dihitung per IP, jadi orang lain tidak bisa mengunci kasir",

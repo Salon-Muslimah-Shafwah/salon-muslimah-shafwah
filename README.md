@@ -95,9 +95,11 @@ Perlu Node.js 22.18+, npm, dan Docker (atau PostgreSQL 18 sendiri).
 4. Isi data awal. Pilih salah satu, setelah mengisi variabelnya di `backend/.env` (kata sandi minimal 12 karakter).
 
    ```bash
-   npm run admin:create   # hanya akun admin: ADMIN_USERNAME dan ADMIN_PASSWORD
+   npm run admin:create   # akun Owner pertama: ADMIN_USERNAME dan ADMIN_PASSWORD
    npm run db:seed        # akun "admin" dan sedikit data contoh: SEED_DEMO_PASSWORD
    ```
+
+   Akun login lain (misalnya untuk kasir atau penguji) ditambah Owner dari aplikasi: klik nama akun → **Kelola akun**. Akun tambahan bisa memakai semua fitur kecuali Kelola akun.
 
    Keduanya tidak menimpa data yang sudah ada.
 

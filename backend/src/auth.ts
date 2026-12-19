@@ -26,7 +26,13 @@ const cookieOptions = () => ({
   sameSite: "lax" as const,
   path: "/",
 });
-export const adminSelect = { id: true, name: true, username: true, phoneNumber: true } as const;
+export const adminSelect = {
+  id: true,
+  name: true,
+  username: true,
+  phoneNumber: true,
+  isOwner: true,
+} as const;
 export async function actor(request: Request) {
   const hash = tokenHash(request);
   if (!hash) return null;
@@ -34,8 +40,8 @@ export async function actor(request: Request) {
     where: { tokenHash: hash },
     include: { admin: true },
   });
-  if (!session || session.expiresAt <= new Date()) return null;
-  return { id: session.adminId, role: "OWNER" as const };
+  if (!session || session.expiresAt <= new Date() || !session.admin.active) return null;
+  return { id: session.adminId, role: "OWNER" as const, isOwner: session.admin.isOwner };
 }
 export async function requireActor(request: Request) {
   const user = await actor(request);
@@ -52,13 +58,14 @@ export async function login(
   const matches = await db.admin.findMany({ where: { username: data.username }, take: 2 });
   const user = matches.length === 1 ? matches[0] : null;
   const valid = await verifyPassword(data.password, user?.password ?? dummyHash);
-  if (!user || !valid) throw new DomainError("Username atau kata sandi tidak sesuai.", 401);
+  if (!user || !valid || !user.active)
+    throw new DomainError("Username atau kata sandi tidak sesuai.", 401);
   const token = randomBytes(32).toString("base64url");
   const oldHash = tokenHash(request);
   await db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM admin WHERE id = ${user.id} FOR SHARE`;
     const current = await tx.admin.findUnique({ where: { id: user.id } });
-    if (current?.password !== user.password)
+    if (current?.password !== user.password || !current.active)
       throw new DomainError("Username atau kata sandi tidak sesuai.", 401);
     await tx.posSession.deleteMany({
       where: {
@@ -74,7 +81,13 @@ export async function login(
     });
   });
   response.cookie(cookieName, token, { ...cookieOptions(), maxAge: sessionSeconds * 1000 });
-  return { id: user.id, name: user.name, username: user.username, role: "OWNER" };
+  return {
+    id: user.id,
+    name: user.name,
+    username: user.username,
+    isOwner: user.isOwner,
+    role: "OWNER",
+  };
 }
 export async function logout(request: Request, response: Response) {
   const hash = tokenHash(request);

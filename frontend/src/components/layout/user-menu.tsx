@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronsUpDown, KeyRound, LogOut } from "lucide-react";
+import { ChevronsUpDown, KeyRound, LogOut, Users } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/sidebar";
 import { UserAvatar } from "@/components/user-avatar";
 import { AccountDialog } from "@/features/auth/account-dialog";
+import { AccountsDialog } from "@/features/auth/accounts-dialog";
 import { useAdmin, useSession } from "@/features/auth/session";
 
 function AccountLabel() {
@@ -26,7 +27,9 @@ function AccountLabel() {
       <UserAvatar name={admin.name} size="sm" className="rounded-lg" />
       <span className="grid flex-1 text-left text-sm leading-tight">
         <span className="truncate font-medium">{admin.name}</span>
-        <span className="truncate text-xs text-muted-foreground">Admin · @{admin.username}</span>
+        <span className="truncate text-xs text-muted-foreground">
+          {admin.isOwner ? "Owner" : "Admin"} · @{admin.username}
+        </span>
       </span>
     </>
   );
@@ -34,7 +37,9 @@ function AccountLabel() {
 
 function AccountMenu({ children, side }: { children: React.ReactNode; side: "right" | "bottom" }) {
   const { logout } = useSession();
+  const admin = useAdmin();
   const [accountOpen, setAccountOpen] = useState(false);
+  const [accountsOpen, setAccountsOpen] = useState(false);
   return (
     <>
       <DropdownMenu>
@@ -56,6 +61,12 @@ function AccountMenu({ children, side }: { children: React.ReactNode; side: "rig
               <KeyRound />
               Akun & kata sandi
             </DropdownMenuItem>
+            {admin.isOwner && (
+              <DropdownMenuItem onSelect={() => setAccountsOpen(true)}>
+                <Users />
+                Kelola akun
+              </DropdownMenuItem>
+            )}
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => void logout()}>
@@ -65,6 +76,7 @@ function AccountMenu({ children, side }: { children: React.ReactNode; side: "rig
         </DropdownMenuContent>
       </DropdownMenu>
       <AccountDialog open={accountOpen} onOpenChange={setAccountOpen} />
+      {admin.isOwner && <AccountsDialog open={accountsOpen} onOpenChange={setAccountsOpen} />}
     </>
   );
 }

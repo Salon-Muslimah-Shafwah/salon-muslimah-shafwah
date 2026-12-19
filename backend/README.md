@@ -1,6 +1,8 @@
 # Backend POS Shafwah
 
-API Express berada pada `/api/v1`. Instalasi, migrasi dan pembuatan **satu admin** dijelaskan di [README root](../README.md). Swagger tersedia di `/docs/`, spesifikasi di `/openapi.json` dan [docs/openapi.json](docs/openapi.json).
+API Express berada pada `/api/v1`. Instalasi, migrasi dan pembuatan **akun Owner pertama** dijelaskan di [README root](../README.md). Swagger tersedia di `/docs/`, spesifikasi di `/openapi.json` dan [docs/openapi.json](docs/openapi.json).
+
+**Akun login.** Tabel `admin` bisa berisi banyak akun. Akun id 1 (`is_owner`) adalah Owner; hanya Owner yang boleh memanggil `GET/POST /admins` dan `PATCH /admins/:id` (tambah akun, reset kata sandi, aktif/nonaktif). Akun lain memakai semua fitur lain. Akun tidak dihapus karena dirujuk `pos_audit`; akun nonaktif ditolak saat login dan sesinya dicabut. Username unik.
 
 `routes.ts → services/ → Prisma/PostgreSQL`. Input divalidasi Zod di `src/lib/validation.ts`. Login hanya membaca `admin`; `staff` dan `customer` tidak memiliki kredensial. Password bcrypt, token sesi acak disimpan sebagai SHA-256 di `pos_session`, dan akses sesi diperiksa ulang setiap request. Tidak ada endpoint pendaftaran akun. Perubahan password mencabut seluruh sesi. `PATCH /me` mewajibkan `currentPassword` bila `username` atau `password` diubah; salah → 422 (sesi tetap berlaku), maksimal 10 percobaan per 15 menit.
 
@@ -257,4 +259,4 @@ Data buku lama tidak mendukung analisis jam sibuk, retensi/churn/RFM pelanggan, 
 
 Login admin dibatasi 10 percobaan total per 15 menit. Password baru minimal 12 karakter, maksimal 72 byte UTF-8. CORS tidak memakai wildcard. Header Origin wajib pada mutasi.
 
-Setelah mengubah kontrak, jalankan `npm run docs:export`. Tes memeriksa kesesuaian route, OpenAPI dan artifact. Tes integrasi menguji constraint satu admin, bcrypt/session, transaksi dan retry serentak, voucher snapshot, payroll, reservasi (formulir publik, batas, konfirmasi, transaksi), laporan, ID besar dan kalender WIB pada database khusus `_test`.
+Setelah mengubah kontrak, jalankan `npm run docs:export`. Tes memeriksa kesesuaian route, OpenAPI dan artifact. Tes integrasi menguji username unik, Kelola akun (hanya Owner, akun nonaktif tidak bisa masuk), bcrypt/session, transaksi dan retry serentak, voucher snapshot, payroll, reservasi (formulir publik, batas, konfirmasi, transaksi), laporan, ID besar dan kalender WIB pada database khusus `_test`.
