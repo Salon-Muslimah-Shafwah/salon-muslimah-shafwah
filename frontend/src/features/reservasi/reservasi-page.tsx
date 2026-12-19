@@ -44,6 +44,7 @@ import { AppointmentFormSheet } from "./appointment-form";
 import {
   cancelAppointment,
   confirmAppointment,
+  markCustomerConfirmed,
   loadCalendar,
   loadDay,
   reopenSchedule,
@@ -194,6 +195,19 @@ export function ReservasiPage() {
       refresh();
     } catch (caught) {
       toast.error(errorMessage(caught, "Reservasi gagal dikonfirmasi."));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function customerConfirmed(appointment: Appointment) {
+    setBusyId(appointment.id);
+    try {
+      await markCustomerConfirmed(appointment.id);
+      toast.success(`${appointment.customerName} ditandai sudah konfirmasi`);
+      refresh();
+    } catch (caught) {
+      toast.error(errorMessage(caught, "Konfirmasi pelanggan gagal dicatat."));
     } finally {
       setBusyId(null);
     }
@@ -372,6 +386,7 @@ export function ReservasiPage() {
                   onFilter={setFilter}
                   busyId={busyId}
                   onConfirm={(appointment) => void confirm(appointment)}
+                  onCustomerConfirmed={(appointment) => void customerConfirmed(appointment)}
                   onReschedule={setMoving}
                   onCancel={setCancelling}
                   onStart={(appointment) => navigate(`/kasir?reservasi=${appointment.id}`)}
@@ -485,6 +500,7 @@ function DayList({
   onFilter,
   busyId,
   onConfirm,
+  onCustomerConfirmed,
   onReschedule,
   onCancel,
   onStart,
@@ -495,6 +511,7 @@ function DayList({
   onFilter: (filter: Filter) => void;
   busyId: Id | null;
   onConfirm: (appointment: Appointment) => void;
+  onCustomerConfirmed: (appointment: Appointment) => void;
   onReschedule: (appointment: Appointment) => void;
   onCancel: (appointment: Appointment) => void;
   onStart: (appointment: Appointment) => void;
@@ -557,6 +574,7 @@ function DayList({
                 appointment={appointment}
                 busy={busyId === appointment.id}
                 onConfirm={() => onConfirm(appointment)}
+                onCustomerConfirmed={() => onCustomerConfirmed(appointment)}
                 onReschedule={() => onReschedule(appointment)}
                 onCancel={() => onCancel(appointment)}
                 onStart={() => onStart(appointment)}

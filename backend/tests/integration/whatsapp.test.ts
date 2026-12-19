@@ -8,6 +8,7 @@ import { createApp } from "../../src/app.js";
 import { db } from "../../src/db.js";
 import { hashPassword } from "../../src/lib/password.js";
 import { addDays, dateValue, wallTime } from "../../src/lib/rules.js";
+import { cancelOverdue } from "../../src/services/appointments.js";
 import { queueReminders, sendNext } from "../../src/services/whatsapp-worker.js";
 
 // Tes ini menghapus reservasi, jadi hanya boleh berjalan di database tes.
@@ -111,6 +112,7 @@ test("pesan WhatsApp otomatis untuk reservasi", async (t) => {
       sendCancelled: true,
       sendRescheduled: true,
       sendReminder: true,
+      autoCancel: true,
       reminderTime: "10:00",
     },
   });
@@ -274,6 +276,7 @@ test("pesan WhatsApp otomatis untuk reservasi", async (t) => {
       sendCancelled: true,
       sendRescheduled: true,
       sendReminder: true,
+      autoCancel: true,
       reminderTime: "09:00",
     };
     const updated = await ok("/whatsapp/settings", "PATCH", settings);
@@ -330,6 +333,152 @@ test("pesan WhatsApp otomatis untuk reservasi", async (t) => {
     assert.deepEqual(await drain(), ["sent", "idle"]);
     assert.equal(sent.length, 1);
     delete process.env.WHATSAPP_MODE;
+  });
+
+  await t.test("konfirmasi pelanggan dan batal otomatis", async (t) => {
+    await db.appointment.deleteMany();
+    await db.rateLimit.deleteMany();
+    sent.length = 0;
+    const visit = addDays(day, 3);
+    const hours = (value: number) => new Date(at("12:00").getTime() + value * 3_600_000);
+    /** Booking lewat formulir publik, dibuat pukul 12.00 hari ini. */
+    async function online(time: string, phoneNumber = TEST_PHONE) {
+      const receipt = await ok("/public/appointments", "POST", {
+        customerName: "Nurul Aini",
+        phoneNumber,
+        date: visit,
+        time,
+        consent: true,
+        items: [{ treatmentId: treatment.id.toString() }],
+      });
+      const id = BigInt(receipt.code.replace("RSV-", ""));
+      const row = await db.appointment.update({
+        where: { id },
+        data: { createdAt: wallTime(at("12:00")) },
+      });
+      return { receipt, id: id.toString(), token: row.confirmToken! };
+    }
+    const link = (token: string) => `/public/appointment-confirmations/${token}`;
+    const state = async (id: string) =>
+      (await db.appointment.findUniqueOrThrow({ where: { id: BigInt(id) } })).status;
+    /** Kirim antrean; waktu terkirim dicatat pukul 12.00. */
+    const deliver = () => drain(at("12:00"));
+
+    await t.test("pesan berisi tautan; membuka tautan saja tidak mengonfirmasi", async () => {
+      const { receipt, id, token } = await online("09:00");
+      assert.equal(receipt.confirmByWhatsapp, true);
+      assert.equal(JSON.stringify(receipt).includes(token), false, "token hanya lewat WhatsApp");
+      await deliver();
+      assert.ok(sent.at(-1)!.text.includes(`/konfirmasi/${token}`));
+      const page = await (await request(link(token), "GET", undefined, "")).json();
+      assert.equal(page.confirmed, false);
+      assert.equal(page.firstName, "Nurul");
+      assert.equal(JSON.stringify(page).includes(TEST_PHONE), false);
+      assert.equal((await ok(`/appointments/${id}`)).customerConfirmation, "PENDING");
+      assert.equal((await ok(link(token), "POST", {})).confirmed, true);
+      assert.equal((await ok(link(token), "POST", {})).confirmed, true, "dua kali aman");
+      assert.equal((await ok(`/appointments/${id}`)).customerConfirmation, "CONFIRMED");
+      assert.equal((await request(link("x".repeat(32)))).status, 404);
+      assert.equal((await request(link("pendek"))).status, 422);
+      const saved = await status(id, { status: "CONFIRMED" });
+      assert.doesNotMatch(saved.whatsappText, /tautan/);
+      await deliver();
+      assert.equal(await cancelOverdue(hours(48)), 0, "dua pihak sudah konfirmasi");
+      assert.equal(await state(id), "CONFIRMED");
+    });
+
+    await t.test("admin belum konfirmasi 24 jam: batal, dikabari, slot terbuka", async () => {
+      const { id, token } = await online("10:00");
+      await ok(link(token), "POST", {});
+      await deliver();
+      assert.equal(await cancelOverdue(hours(23.9)), 0);
+      const results = await Promise.all([1, 2, 3].map(() => cancelOverdue(hours(24))));
+      assert.equal(
+        results.reduce((sum, value) => sum + value, 0),
+        1,
+        "sekali walau diproses bersamaan",
+      );
+      assert.equal(await state(id), "CANCELLED");
+      assert.deepEqual(await drain(hours(24)), ["sent", "idle"]);
+      assert.match(sent.at(-1)!.text, /belum sempat kami konfirmasi/);
+      assert.equal((await request(link(token), "POST", {})).status, 409);
+      await db.appointment.delete({ where: { id: BigInt(id) } });
+      await online("10:00");
+      await db.appointment.deleteMany();
+    });
+
+    await t.test("pelanggan belum konfirmasi 24 jam sejak tautan terkirim", async () => {
+      const { id } = await online("11:00");
+      await deliver();
+      const saved = await status(id, { status: "CONFIRMED" });
+      assert.match(saved.whatsappText, /\/konfirmasi\//);
+      await deliver();
+      assert.equal(await cancelOverdue(hours(23.9)), 0);
+      assert.equal(await cancelOverdue(hours(24)), 1);
+      assert.equal(await state(id), "CANCELLED");
+      await drain(hours(24));
+      assert.match(sent.at(-1)!.text, /belum ada konfirmasi dari Kakak/);
+    });
+
+    await t.test("tautan gagal terkirim: tidak batal, kasir bisa menandai sendiri", async () => {
+      registered = false;
+      const { id } = await online("12:00");
+      await deliver();
+      await status(id, { status: "CONFIRMED" });
+      await deliver();
+      registered = true;
+      assert.equal(await cancelOverdue(hours(48)), 0);
+      assert.equal((await ok(`/appointments/${id}`)).customerConfirmation, "PENDING");
+      const path = `/appointments/${id}/customer-confirmation`;
+      assert.equal((await request(path, "POST", {}, "")).status, 401);
+      assert.equal((await ok(path, "POST", {})).customerConfirmation, "CONFIRMED");
+      await db.appointment.deleteMany();
+    });
+
+    await t.test("jadwal 30 menit lagi, dan catatan kasir tidak ikut batal", async () => {
+      const near = await book({
+        visitDate: dateValue(visit),
+        visitTime: "15:00",
+        createdAt: wallTime(at("12:00")),
+      });
+      const staff = await book({ status: "CONFIRMED", source: "PHONE", visitTime: "16:00" });
+      const before = new Date(`${visit}T14:29:00+07:00`);
+      await db.appointment.update({
+        where: { id: BigInt(near) },
+        data: { createdAt: new Date(`${visit}T14:00:00Z`) },
+      });
+      assert.equal(await cancelOverdue(before), 0);
+      assert.equal(await cancelOverdue(new Date(`${visit}T14:30:00+07:00`)), 1);
+      assert.equal(await state(near), "CANCELLED");
+      assert.equal(await state(staff), "CONFIRMED");
+      await db.appointment.deleteMany();
+    });
+
+    await t.test("tidak ada yang batal diam-diam", async () => {
+      const { id } = await online("13:00");
+      await deliver();
+      session = { status: "SCAN_QR_CODE" };
+      assert.equal(await cancelOverdue(hours(30)), 0, "nomor belum login");
+      session = CONNECTED;
+      const setting = (data: object) => db.whatsappSetting.update({ where: { id: 1 }, data });
+      await setting({ autoCancel: false });
+      assert.equal(await cancelOverdue(hours(30)), 0, "dimatikan");
+      assert.equal((await online("14:00")).receipt.confirmByWhatsapp, false);
+      await setting({ autoCancel: true, sendCancelled: false });
+      assert.equal(await cancelOverdue(hours(30)), 0, "pesan batal dimatikan");
+      await setting({ sendCancelled: true });
+      await db.appointment.updateMany({ data: { phoneNumber: OTHER_PHONE } });
+      assert.equal(await cancelOverdue(hours(30)), 0, "di luar nomor uji");
+      await db.appointment.updateMany({ data: { phoneNumber: TEST_PHONE } });
+      // Kasir mengonfirmasi bersamaan dengan batal otomatis: hasilnya salah satu, tidak campur.
+      const [response] = await Promise.all([
+        request(`/appointments/${id}/status`, "PATCH", { status: "CONFIRMED" }),
+        cancelOverdue(hours(23)),
+      ]);
+      assert.equal(response.status, 200);
+      assert.equal(await state(id), "CONFIRMED");
+      await db.appointment.deleteMany();
+    });
   });
 
   await t.test("pengingat H-1 sekali, hanya yang Dikonfirmasi besok", async () => {

@@ -488,26 +488,29 @@ model CustomerTransactionItem {
 /// Reservasi janji temu (SCRUM-51). visitDate + visitTime dan createdAt/updatedAt = jam dinding WIB.
 /// source: FORM | CHATBOT | WHATSAPP | GOOGLE_MAPS | PHONE. status: NEW | CONFIRMED | DONE | CANCELLED.
 model Appointment {
-  id            BigInt               @id @default(autoincrement())
-  customerName  String               @map("customer_name") @db.VarChar(255)
+  id                  BigInt               @id @default(autoincrement())
+  customerName        String               @map("customer_name") @db.VarChar(255)
   /// Dinormalisasi ke format 08…
-  phoneNumber   String               @map("phone_number") @db.VarChar(32)
-  customerId    BigInt?              @map("customer_id")
-  customer      Customer?            @relation(fields: [customerId], references: [id])
-  visitDate     DateTime             @map("visit_date") @db.Date
-  visitTime     String               @map("visit_time") @db.VarChar(5)
-  staffId       BigInt?              @map("staff_id")
-  staff         Staff?               @relation(fields: [staffId], references: [id], onDelete: Restrict)
-  notes         String?              @db.Text
-  source        String               @db.VarChar(16)
-  status        String               @default("NEW") @db.VarChar(16)
-  cancelReason  String?              @map("cancel_reason") @db.Text
-  transactionId BigInt?              @unique @map("transaction_id")
-  transaction   CustomerTransaction? @relation(fields: [transactionId], references: [id], onDelete: Restrict)
-  createdAt     DateTime             @default(dbgenerated("(now() AT TIME ZONE 'Asia/Jakarta'::text)")) @map("created_at") @db.Timestamp(3)
-  updatedAt     DateTime             @default(dbgenerated("(now() AT TIME ZONE 'Asia/Jakarta'::text)")) @map("updated_at") @db.Timestamp(3)
-  items         AppointmentItem[]
-  messages      WhatsappMessage[]
+  phoneNumber         String               @map("phone_number") @db.VarChar(32)
+  customerId          BigInt?              @map("customer_id")
+  customer            Customer?            @relation(fields: [customerId], references: [id])
+  visitDate           DateTime             @map("visit_date") @db.Date
+  visitTime           String               @map("visit_time") @db.VarChar(5)
+  staffId             BigInt?              @map("staff_id")
+  staff               Staff?               @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  notes               String?              @db.Text
+  source              String               @db.VarChar(16)
+  status              String               @default("NEW") @db.VarChar(16)
+  cancelReason        String?              @map("cancel_reason") @db.Text
+  transactionId       BigInt?              @unique @map("transaction_id")
+  transaction         CustomerTransaction? @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  createdAt           DateTime             @default(dbgenerated("(now() AT TIME ZONE 'Asia/Jakarta'::text)")) @map("created_at") @db.Timestamp(3)
+  updatedAt           DateTime             @default(dbgenerated("(now() AT TIME ZONE 'Asia/Jakarta'::text)")) @map("updated_at") @db.Timestamp(3)
+  items               AppointmentItem[]
+  messages            WhatsappMessage[]
+  /// Tautan konfirmasi pelanggan; null = tidak perlu konfirmasi pelanggan
+  confirmToken        String?              @unique(map: "appointment_confirm_token_key") @map("confirm_token") @db.VarChar(64)
+  customerConfirmedAt DateTime?            @map("customer_confirmed_at") @db.Timestamp(3)
 
   @@index([visitDate, visitTime], map: "appointment_visit_idx")
   @@index([phoneNumber, status], map: "appointment_phone_status_idx")
@@ -542,6 +545,8 @@ model WhatsappSetting {
   sendCancelled   Boolean  @default(true) @map("send_cancelled")
   sendRescheduled Boolean  @default(true) @map("send_rescheduled")
   sendReminder    Boolean  @default(true) @map("send_reminder")
+  /// Minta konfirmasi pelanggan dan batalkan yang lewat 24 jam
+  autoCancel      Boolean  @default(true) @map("auto_cancel")
   reminderTime    String   @default("10:00") @map("reminder_time") @db.VarChar(5)
   updatedAt       DateTime @default(dbgenerated("(now() AT TIME ZONE 'Asia/Jakarta'::text)")) @map("updated_at") @db.Timestamp(3)
 

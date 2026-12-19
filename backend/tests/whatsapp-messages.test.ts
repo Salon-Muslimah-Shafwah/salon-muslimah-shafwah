@@ -1,9 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  AUTO_CANCEL,
   blockedReason,
+  overdueReason,
   reminderOpen,
   reminderText,
+  requestText,
   rescheduleText,
   staleReason,
   statusText,
@@ -19,6 +22,7 @@ const booking: MessageAppointment = {
   services: ["Facial", "Creambath"],
   staffName: "Prapti",
   cancelReason: null,
+  confirmUrl: null,
 };
 
 test("teks sesuai status, dengan tanggal dan jam lengkap", () => {
@@ -107,4 +111,57 @@ test("mode uji hanya melewatkan nomor yang terdaftar", () => {
   assert.match(blockedReason("081200000002", config)!, /Mode uji/);
   assert.match(blockedReason("081200000001", { mode: "test", testNumbers: [] })!, /Mode uji/);
   assert.equal(blockedReason("081200000002", { mode: "live", testNumbers: [] }), null);
+});
+
+test("tautan konfirmasi ikut di pesan selama pelanggan belum mengonfirmasi", () => {
+  const confirmUrl = "https://shafwah.com/konfirmasi/abc";
+  const request = requestText({ ...booking, status: "NEW", confirmUrl });
+  assert.match(request, /sudah menerima reservasi RSV-0012 .* dalam 24 jam .*konfirmasi\/abc/);
+  assert.match(
+    statusText({ ...booking, confirmUrl }),
+    /sudah kami konfirmasi\. .*konfirmasi\/abc$/,
+  );
+  assert.doesNotMatch(statusText(booking), /tautan/);
+});
+
+test("batal otomatis: teks menyebut pihak yang belum mengonfirmasi", () => {
+  const auto = (cancelReason: string) =>
+    statusText({ ...booking, status: "CANCELLED", cancelReason });
+  assert.match(auto(AUTO_CANCEL.ADMIN), /maaf.* belum sempat kami konfirmasi/);
+  assert.match(auto(AUTO_CANCEL.CUSTOMER), /belum ada konfirmasi dari Kakak dalam 24 jam/);
+});
+
+test("batas waktu batal otomatis", () => {
+  const wall = (value: string) => new Date(`${value}:00Z`);
+  const created = wall("2026-12-20T10:00");
+  const fresh = {
+    date: "2026-12-25",
+    time: "10:00",
+    status: "NEW" as const,
+    createdAt: created,
+    awaitingCustomer: true,
+    linkSentAt: null as Date | null,
+  };
+  const check = (patch: object, now: string) => overdueReason({ ...fresh, ...patch }, wall(now));
+  // Admin belum mengonfirmasi.
+  assert.equal(check({}, "2026-12-21T09:59"), null);
+  assert.equal(check({}, "2026-12-21T10:00"), AUTO_CANCEL.ADMIN);
+  const night = { createdAt: wall("2026-12-20T23:00") };
+  assert.equal(check(night, "2026-12-21T23:30"), null, "tidak tengah malam");
+  assert.equal(check(night, "2026-12-22T07:59"), null);
+  assert.equal(check(night, "2026-12-22T08:00"), AUTO_CANCEL.ADMIN);
+  // Jadwal sudah dekat.
+  const soon = { date: "2026-12-20", time: "13:00" };
+  assert.equal(check(soon, "2026-12-20T12:29"), null);
+  assert.equal(check(soon, "2026-12-20T12:30"), AUTO_CANCEL.ADMIN);
+  assert.equal(check(soon, "2026-12-20T13:00"), null, "jamnya sudah tiba, tidak bisa dikabari");
+  // Pelanggan belum mengonfirmasi.
+  const confirmed = { status: "CONFIRMED", linkSentAt: wall("2026-12-20T15:00") };
+  assert.equal(check(confirmed, "2026-12-21T14:59"), null, "dihitung sejak tautannya terkirim");
+  assert.equal(check(confirmed, "2026-12-21T15:00"), AUTO_CANCEL.CUSTOMER);
+  assert.equal(check({ ...confirmed, linkSentAt: null }, "2026-12-24T12:00"), null);
+  assert.equal(check({ ...confirmed, awaitingCustomer: false }, "2026-12-24T12:00"), null);
+  assert.equal(check(confirmed, "2026-12-25T10:00"), null, "pelanggan yang datang tetap dilayani");
+  for (const status of ["DONE", "CANCELLED"])
+    assert.equal(check({ ...confirmed, status }, "2026-12-24T12:00"), null);
 });

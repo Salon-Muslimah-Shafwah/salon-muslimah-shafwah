@@ -133,6 +133,10 @@ const appointment = z.object({
   source: z.enum(["FORM", "CHATBOT", "WHATSAPP", "GOOGLE_MAPS", "PHONE"]),
   status: z.enum(["NEW", "CONFIRMED", "DONE", "CANCELLED"]),
   cancelReason: nullableText,
+  customerConfirmation: z
+    .enum(["PENDING", "CONFIRMED"])
+    .nullable()
+    .describe("Konfirmasi pelanggan lewat tautan WhatsApp; null = tidak perlu"),
   transactionId: id.nullable(),
   transaction: z.object({ id, date, actualPrice: z.number() }).nullable(),
   createdAt: date,
@@ -541,7 +545,21 @@ export const openapi = {
         input: "PublicAppointmentInput",
         public: true,
         description:
-          "Tanpa login; tetap wajib JSON dan Origin yang diizinkan. Status NEW sampai kasir mengonfirmasi. Rate limit 10 kiriman per IP per 15 menit (429). Tanggal hari ini sampai +30 hari, jam salah satu slot, paling lambat 1 jam sebelumnya (selain itu 409). Maksimal 3 reservasi aktif per nomor; tanggal+jam yang sama dari nomor yang sama ditolak (409). Jam yang penuh, ditutup, atau stylist yang sudah ada janji di jam itu juga ditolak (409). Respons hanya ringkasan: kode RSV, nama, tanggal, jam, status, nama stylist, judul layanan.",
+          "Tanpa login; tetap wajib JSON dan Origin yang diizinkan. Status NEW sampai kasir mengonfirmasi. Rate limit 10 kiriman per IP per 15 menit (429). Tanggal hari ini sampai +30 hari, jam salah satu slot, paling lambat 1 jam sebelumnya (selain itu 409). Maksimal 3 reservasi aktif per nomor; tanggal+jam yang sama dari nomor yang sama ditolak (409). Jam yang penuh, ditutup, atau stylist yang sudah ada janji di jam itu juga ditolak (409). Respons hanya ringkasan: kode RSV, nama, tanggal, jam, status, nama stylist, judul layanan, dan `confirmByWhatsapp` (true bila tautan konfirmasi dikirim ke WhatsApp pelanggan).",
+      }),
+    },
+    "/api/v1/public/appointment-confirmations/{token}": {
+      get: op("Ringkasan reservasi di tautan konfirmasi", object, {
+        public: true,
+        parameters: [{ in: "path", name: "token", required: true, schema: { type: "string" } }],
+        description:
+          "Token acak dari pesan WhatsApp. Respons `{ code, firstName, date, time, status, staff, items, confirmed }`, tanpa nomor HP. Tidak mengubah apa pun. 404 bila token tidak dikenal. Rate limit 60 per IP per 15 menit.",
+      }),
+      post: op("Pelanggan mengonfirmasi reservasinya", object, {
+        public: true,
+        parameters: [{ in: "path", name: "token", required: true, schema: { type: "string" } }],
+        description:
+          "Badan `{}`. Aman diulang; 409 bila reservasinya sudah dibatalkan. Respons sama dengan GET.",
       }),
     },
     "/api/v1/public/chat": {
@@ -641,6 +659,13 @@ export const openapi = {
         parameters: [pathId],
         description:
           "NEW → CONFIRMED, NEW/CONFIRMED → CANCELLED (alasan wajib). Mengirim status yang sama tidak mengubah apa pun. `notify` (default true) mengabari pelanggan lewat WhatsApp otomatis bila aktif. DONE hanya lewat POST /sales dengan appointmentId.",
+      }),
+    },
+    "/api/v1/appointments/{id}/customer-confirmation": {
+      post: op("Tandai pelanggan sudah konfirmasi", ref("Appointment"), {
+        parameters: [pathId],
+        description:
+          "Untuk pelanggan yang memastikan lewat chat atau telepon. Badan `{}`. 409 bila sudah selesai atau dibatalkan.",
       }),
     },
     "/api/v1/whatsapp": {

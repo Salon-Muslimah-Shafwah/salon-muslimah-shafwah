@@ -1,7 +1,7 @@
 import { db } from "../db.js";
 import { addDays, dateValue, wallTime } from "../lib/rules.js";
 import { QUEUE_MAX_HOURS, reminderOpen, reminderText } from "../lib/whatsapp-messages.js";
-import { appointmentInclude, messageAppointment } from "./appointments.js";
+import { appointmentInclude, cancelOverdue, messageAppointment } from "./appointments.js";
 import { GatewayError, gatewayStatus, sendWhatsapp, whatsappConfig } from "./whatsapp-gateway.js";
 import { localNow, messageProblem, queueAppointmentMessage, whatsappSettings } from "./whatsapp.js";
 
@@ -138,6 +138,7 @@ export function startWhatsappWorker() {
     try {
       if (Date.now() >= nextReminderCheck) {
         nextReminderCheck = Date.now() + REMINDER_CHECK_MS;
+        await cancelOverdue();
         await queueReminders();
       }
       const step = await sendNext(new Date(), Date.now() >= nextReminderSend);

@@ -51,9 +51,12 @@ import { commissions, exportCommissions, exportTransactions, report } from "./se
 import { insights } from "./services/insights.js";
 import { businessInsight } from "./services/business-insight.js";
 import {
+  confirmByCustomer,
   createPublicAppointment,
   createStaffAppointment,
   getAppointment,
+  getConfirmation,
+  markCustomerConfirmed,
   listAppointments,
   publicAppointmentOptions,
   rescheduleAppointment,
@@ -262,6 +265,22 @@ api.post(
     return createPublicAppointment(input(r, v.publicAppointmentSchema));
   }),
 );
+// Tautan konfirmasi pelanggan dari WhatsApp. GET tidak mengubah apa pun: WhatsApp ikut membuka tautan.
+api.get(
+  "/public/appointment-confirmations/:token",
+  route(async (r) => {
+    await rateLimit(`confirm:${r.ip ?? "unknown"}`, 60);
+    return getConfirmation(v.confirmTokenSchema.parse(r.params.token));
+  }),
+);
+api.post(
+  "/public/appointment-confirmations/:token",
+  route(async (r) => {
+    await rateLimit(`confirm:${r.ip ?? "unknown"}`, 60);
+    input(r, v.emptySchema);
+    return confirmByCustomer(v.confirmTokenSchema.parse(r.params.token));
+  }),
+);
 // Chatbot di halaman publik: diteruskan ke layanan chatbot-salon, token chatbot tetap di server.
 api.get(
   "/public/chat",
@@ -337,6 +356,14 @@ api.post(
   route(async (r) =>
     createStaffAppointment(await requireActor(r), input(r, v.staffAppointmentSchema)),
   ),
+);
+api.post(
+  "/appointments/:id/customer-confirmation",
+  route(async (r) => {
+    const actor = await requireActor(r);
+    input(r, v.emptySchema);
+    return markCustomerConfirmed(actor, resourceId(r));
+  }),
 );
 api.patch(
   "/appointments/:id",
