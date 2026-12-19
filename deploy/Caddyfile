@@ -32,10 +32,13 @@ header {
 root * /srv
 @assets path /assets/*
 header @assets Cache-Control "public, max-age=31536000, immutable"
+@quick_tunnel host *.trycloudflare.com
+header @quick_tunnel X-Robots-Tag "noindex, follow"
 
 # Di produksi, Cloudflare Access melindungi hostname ini sebelum request sampai ke Caddy.
 @admin host {$ADMIN_HOST:localhost 127.0.0.1}
 handle @admin {
+	header X-Robots-Tag "noindex, nofollow"
 	@admin_home {
 		path /
 		not host localhost 127.0.0.1
@@ -65,12 +68,17 @@ handle {
 	handle @public_api {
 		import express
 	}
-	@public_pages path / /janji-temu /janji-temu/
+	@public_reservation path /janji-temu /janji-temu/
+	handle @public_reservation {
+		rewrite * /janji-temu/index.html
+		file_server
+	}
+	@public_pages path /
 	handle @public_pages {
 		rewrite * /index.html
 		file_server
 	}
-	@public_files path /assets/* /images/* /favicon.svg /favicon.png /loading.css
+	@public_files path /assets/* /images/* /favicon.svg /favicon.png /loading.css /robots.txt /sitemap.xml
 	handle @public_files {
 		file_server
 	}

@@ -246,3 +246,7 @@ Pesan yang tertahan lebih dari 12 jam tidak dikirim lagi. Perangkat tertaut kelu
 - Volume `whatsapp-sessions` memberi akses penuh ke akun WhatsApp yang login. Jangan disalin, dibagikan, atau dimasukkan ke backup. Saat pindah server, cukup scan QR lagi di sana.
 - Port gateway tidak dibuka keluar, dashboard-nya dimatikan, dan penyimpanan isi chat, grup, serta kontak dimatikan.
 - **Berhenti memakai:** di HP, keluarkan perangkat ini dari Perangkat tertaut. Lalu kosongkan `WHATSAPP_URL`, hapus `whatsapp` dari `COMPOSE_PROFILES`, dan jalankan `docker compose --profile whatsapp rm -sf whatsapp` serta `docker compose up -d backend`.
+
+## SEO dan domain resmi
+
+Biarkan `SEO_SITE_URL` kosong selama memakai Quick Tunnel atau localhost agar halaman publik memiliki `noindex`. Setelah domain resmi HTTPS tersedia, isi `PUBLIC_URL` dan `SEO_SITE_URL` dengan origin yang sama di `deploy/.env`, lalu rebuild web (`docker compose up -d --build web`). Build menghasilkan canonical, metadata berbagi, sitemap.xml, dan robots.txt untuk domain tersebut. Verifikasi domain di Google Search Console, periksa kedua URL publik dan kirim `/sitemap.xml`. Jangan isi domain admin.
