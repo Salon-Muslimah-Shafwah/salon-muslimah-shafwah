@@ -406,6 +406,7 @@ model Treatment {
   active               Boolean
   priceType            String?                    @map("price_type") @db.VarChar(255)
   prices               String?                    @db.Text
+  priceLabels          String?                    @map("price_labels") @db.Text
   title                String                     @db.VarChar(255)
   categoryId           BigInt?                    @map("category_id")
   category             TreatmentCategory?         @relation(fields: [categoryId], references: [id], onDelete: Restrict)

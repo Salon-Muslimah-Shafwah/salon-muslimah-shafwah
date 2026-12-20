@@ -77,6 +77,15 @@ export const treatmentSchema = z.strictObject({
   categoryId: idSchema.nullable().optional(),
   priceType: z.enum(["Fixed", "Option", "Range"]),
   prices: z.array(moneySchema).min(1).max(50),
+  priceLabels: z
+    .array(z.string().trim().min(1).max(30))
+    .min(1)
+    .max(50)
+    .nullable()
+    .default(null)
+    .describe(
+      "Nama tiap pilihan harga (mis. S/M/L/XL), urut sama dengan prices; hanya untuk Option",
+    ),
   staffCommissionType: z.literal("PERCENTAGE").nullable().default("PERCENTAGE"),
   staffCommissionValue: z.number().min(0).max(100).nullable().default(0),
 });

@@ -55,9 +55,15 @@ export async function saveService(
       "Tarif Fixed memerlukan satu harga; Range memerlukan minimum dan maksimum.",
       422,
     );
+  if (
+    input.priceLabels &&
+    (input.priceType !== "Option" || input.priceLabels.length !== input.prices.length)
+  )
+    throw new DomainError("Nama pilihan harga harus sama banyak dengan pilihan harganya.", 422);
   const data = {
     ...input,
     prices: JSON.stringify(input.prices),
+    priceLabels: input.priceLabels ? JSON.stringify(input.priceLabels) : null,
     categoryId: input.categoryId ? BigInt(input.categoryId) : null,
   };
   return id ? db.treatment.update({ where: { id }, data }) : db.treatment.create({ data });
