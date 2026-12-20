@@ -2,7 +2,7 @@ import { useSearchParams } from "react-router";
 import { CircleAlert, FileDown, History } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAdmin } from "@/features/auth/session";
+import { useAdmin, useDataNotice } from "@/features/auth/session";
 import { todayJakarta } from "@/features/member/birthday";
 import { useRequest } from "@/hooks/use-request";
 import {
@@ -16,8 +16,9 @@ import {
   type Granularity,
 } from "./aggregate";
 import { formatRupiah } from "@/lib/format";
-import { getBusinessInsight, getInsights, getReport } from "./api";
+import { getBusinessInsight, getForecast, getInsights, getReport } from "./api";
 import { BarList, DashboardCard, EmptyNote } from "./dashboard-card";
+import { ForecastCard } from "./forecast-card";
 import { InsightPanel } from "./insight-panel";
 import { KpiTiles } from "./kpi-tiles";
 import { PaymentMix } from "./payment-mix";
@@ -40,9 +41,6 @@ import {
   EmptyHeader,
   EmptyMedia,
 } from "@/components/ui/empty";
-
-/** Selama demo memakai dataset SCRUM-18, label data sintetis wajib tampil (aturan SCRUM-21). */
-const SYNTHETIC_NOTICE = "Data contoh (sintetis) untuk prototipe";
 
 /**
  * Cetak/simpan PDF A4 lanskap. Lebar halaman dikunci dulu (kelas `printing-dashboard`)
@@ -80,6 +78,7 @@ function LoadingState() {
 
 export function DashboardPage() {
   const admin = useAdmin();
+  const notice = useDataNotice("Ringkasan bisnis Salon Shafwah");
   const today = todayJakarta();
   const [params, setParams] = useSearchParams();
   const { preset, range } = readPeriod(params, today);
@@ -88,6 +87,7 @@ export function DashboardPage() {
 
   const report = useRequest(`report-${key}`, (signal) => getReport(range, signal));
   const insights = useRequest(`insights-${range.to}`, (signal) => getInsights(range, signal));
+  const forecast = useRequest("forecast", getForecast);
   const businessInsight = useRequest("business-insight", getBusinessInsight);
 
   // Pilihan tren ikut terbawa saat periode berganti; dipakai lagi bila tersedia untuk rentang baru.
@@ -114,9 +114,7 @@ export function DashboardPage() {
           <div className="min-w-0">
             <p className="text-sm text-muted-foreground">Assalamu'alaikum, {admin.name}</p>
             <h2 className="mt-0.5 text-2xl font-semibold tabular">{rangeLabel(range)}</h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Ringkasan bisnis Salon Shafwah · {SYNTHETIC_NOTICE}
-            </p>
+            <p className="mt-1 text-xs text-muted-foreground">{notice}</p>
           </div>
           <div className="flex w-full min-w-0 flex-wrap items-center gap-3 md:w-auto print:hidden">
             <div className="w-full min-w-0 md:w-auto">
@@ -210,6 +208,7 @@ export function DashboardPage() {
                   </div>
                 )}
 
+                <ForecastCard state={forecast.state} onRetry={forecast.retry} />
                 <InsightPanel state={insights.state} onRetry={insights.retry} />
                 <InsightPanel
                   title="Business Insight"

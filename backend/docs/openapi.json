@@ -340,6 +340,25 @@
               "maximum": 2000000000
             }
           },
+          "priceLabels": {
+            "default": null,
+            "description": "Nama tiap pilihan harga (mis. S/M/L/XL), urut sama dengan prices; hanya untuk Option",
+            "anyOf": [
+              {
+                "minItems": 1,
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 30
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "staffCommissionType": {
             "default": "PERCENTAGE",
             "anyOf": [
@@ -2091,6 +2110,19 @@
               }
             ]
           },
+          "priceLabels": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "staffCommissionType": {
             "type": [
               "string",
@@ -2111,6 +2143,7 @@
           "categoryId",
           "priceType",
           "prices",
+          "priceLabels",
           "staffCommissionType",
           "staffCommissionValue"
         ]
@@ -15726,10 +15759,131 @@
         }
       }
     },
+    "/api/v1/reports/forecast": {
+      "get": {
+        "summary": "Prakiraan permintaan 7 hari",
+        "description": "Jumlah item per hari dan per kategori untuk tujuh hari setelah transaksi terakhir (paling baru kemarin), dengan rentang 80%. `ready: false` bila riwayatnya belum mencapai `minDays` hari. `model` adalah yang errornya paling kecil saat diuji ke minggu-minggu terakhir: Random Forest atau rata-rata hari yang sama. null bila layanan Business Insight belum dipasang; 502 bila sedang mati.",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesi admin diperlukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Permintaan gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/reports/business-insight": {
       "get": {
         "summary": "Wawasan bisnis dari CSV",
-        "description": "Mengambil wawasan dari layanan Business Insight berdasarkan tanggal terakhir dalam CSV. Mengembalikan null jika layanan belum diaktifkan.",
+        "description": "Mengambil wawasan dari layanan Business Insight berdasarkan tanggal terakhir dalam CSV data contoh. Mengembalikan null jika layanan belum diaktifkan atau DEMO_DATA=false.",
         "responses": {
           "200": {
             "description": "Berhasil",

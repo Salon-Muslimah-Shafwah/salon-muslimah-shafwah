@@ -33,6 +33,7 @@ function metrics(overrides: Partial<InsightMetrics> = {}): InsightMetrics {
     upcomingBirthdays: 0,
     segments: null,
     commission: { current: null, previous: null },
+    forecast: null,
     ...overrides,
   };
 }
@@ -171,11 +172,11 @@ function segments(spec: Partial<Record<Segment, [count: number, spend: number]>>
   );
 }
 
-test("aturan v1.3 dimuat dan semua aturan berjalan kecuali INS-08 (menunggu forecast)", () => {
+test("aturan v1.3 dimuat dan semua aturan berjalan", () => {
   assert.equal((defaultInsightConfig as unknown as { versi: string }).versi, "1.3-draft");
   assert.deepEqual(
     defaultInsightConfig.aturan.map((r) => r.id).filter((id) => !implementedRules().includes(id)),
-    ["INS-08"],
+    [],
   );
 });
 
@@ -270,4 +271,30 @@ test("periode pembanding sama panjang dan tepat sebelum periode", () => {
 
 test("insight menolak akses tanpa admin sebelum membaca database", async () => {
   await assert.rejects(() => insights(null as unknown as Actor, {}), { status: 401 });
+});
+
+test("INS-08 prakiraan: satu kategori dengan perubahan terbesar, kategori kecil dilewati", () => {
+  const category = (name: string, items: number, lastWeek: number) => ({
+    name,
+    items,
+    low: items - 5,
+    high: items + 5,
+    lastWeek,
+  });
+  const find = (forecast: InsightMetrics["forecast"]) =>
+    evaluateInsights(metrics({ forecast })).items.filter((i) => i.id === "INS-08");
+  const [up, ...rest] = find([
+    category("Perawatan Rambut", 115, 100),
+    category("Perawatan Badan", 26, 20),
+    category("Paket", 9, 3),
+  ]);
+  assert.equal(up.headline, "Perawatan Badan diperkirakan naik 30%");
+  assert.equal(up.level, "peluang");
+  assert.match(up.message, /Siapkan bahan/);
+  assert.equal(rest.length, 0);
+  const [down] = find([category("Perawatan Rambut", 80, 100)]);
+  assert.equal(down.headline, "Perawatan Rambut diperkirakan turun 20%");
+  assert.equal(down.level, "peringatan");
+  assert.equal(find([category("Perawatan Rambut", 109, 100)]).length, 0);
+  assert.equal(find(null).length, 0);
 });

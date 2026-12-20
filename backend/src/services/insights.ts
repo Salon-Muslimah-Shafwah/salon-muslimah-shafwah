@@ -4,7 +4,9 @@ import { db } from "../db.js";
 import { allow, wallTime, type Actor } from "../lib/rules.js";
 import type { periodSchema } from "../lib/validation.js";
 import rulesFile from "../insights/aturan_insight.json" with { type: "json" };
-import { period, stylistCommissions, wall } from "./reports.js";
+import { demoData } from "../lib/environment.js";
+import { currentForecast, type ForecastCategory } from "./forecast.js";
+import { LEGACY_CATEGORIES, period, stylistCommissions, wall } from "./reports.js";
 import { summarizeSegments, type SegmentSummary } from "./rfm.js";
 import { scoredMembers } from "./segments.js";
 
@@ -13,11 +15,10 @@ import { scoredMembers } from "./segments.js";
  * (`insights/aturan_insight.json`, ambang diubah di file itu, bukan di kode).
  * Aturan retensi (INS-10/13/14) memakai segmen RFM SCRUM-24 yang dihitung ulang dari DB (`rfm.ts`).
  * Ketika API insight tim AI siap, cukup ganti loader `insights()`; bentuk respons tetap.
- * Hanya INS-08 (butuh model forecast SCRUM-28) yang belum dijalankan.
+ * INS-08 memakai prakiraan dari `forecast.ts`; dilewati bila layanannya mati atau datanya belum cukup.
  */
 
 const DAY = 86400000;
-const LEGACY_CATEGORIES = Prisma.sql`(14, 15, 16, 17, 18, 19)`;
 /** Sama dengan `isGeneralCustomer` di frontend: walk-in tanpa member tidak ikut segmentasi. */
 
 export type InsightLevel = "peringatan" | "peluang" | "info";
@@ -61,6 +62,8 @@ export interface InsightMetrics {
   segments: SegmentSummary | null;
   /** Komisi sebagai persen omzet item: jendela ini dan rata-rata beberapa bulan sebelumnya (INS-12). */
   commission: { current: number | null; previous: number | null };
+  /** Prakiraan 7 hari setelah `end` per kategori (INS-08); null bila tidak tersedia. */
+  forecast: ForecastCategory[] | null;
 }
 export interface Insight {
   id: string;
@@ -263,6 +266,33 @@ const evaluators: Record<string, Evaluator> = {
     const persen = pct(share);
     return [insight(rule, "peringatan", `Tunai ${persen}% dari transaksi`, { persen })];
   },
+  "INS-08": (rule, m) =>
+    (m.forecast ?? [])
+      .filter((c) => c.lastWeek >= num(rule, "min_item_pembanding", 10))
+      .map((c) => ({ ...c, change: ((c.items - c.lastWeek) / c.lastWeek) * 100 }))
+      .filter(
+        (c) => c.change >= num(rule, "naik_pct", 10) || c.change <= num(rule, "turun_pct", -10),
+      )
+      .sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
+      .slice(0, 1)
+      .map((c) => {
+        const up = c.change > 0;
+        const persen = pct(Math.abs(c.change));
+        const arah = up ? "naik" : "turun";
+        return insight(
+          rule,
+          up ? "peluang" : "peringatan",
+          `${c.name} diperkirakan ${arah} ${persen}%`,
+          {
+            kategori: c.name,
+            arah,
+            persen,
+            saran: up
+              ? "Siapkan bahan dan jadwal stylist."
+              : "Pertimbangkan mengingatkan pelanggan lama.",
+          },
+        );
+      }),
   "INS-09": (rule, m) => {
     const baseline = m.daily.filter((d) => d.date < m.today);
     if (baseline.length < 14) return [];
@@ -411,6 +441,7 @@ export async function insights(actor: Actor, filters: z.infer<typeof periodSchem
     members,
     commissionNow,
     commissionBefore,
+    prediction,
   ] = await Promise.all([
     db.$queryRaw<{ date: string; omzet: number }[]>`
         SELECT date::date::text AS date, SUM(actual_price)::float8 AS omzet
@@ -460,6 +491,8 @@ export async function insights(actor: Actor, filters: z.infer<typeof periodSchem
     scoredMembers(end),
     stylistCommissions({ start: windowStart, end }),
     stylistCommissions({ start: commissionStart, end: windowStart }),
+    // Prakiraan hanya pelengkap: bila layanannya mati, wawasan lain tetap tampil.
+    currentForecast().catch(() => null),
   ]);
 
   const toDay = (date: Date) => date.toISOString().slice(0, 10);
@@ -485,13 +518,18 @@ export async function insights(actor: Actor, filters: z.infer<typeof periodSchem
       current: commissionRatio(commissionNow),
       previous: commissionRatio(commissionBefore),
     },
+    // Untuk periode lampau, "minggu depan"-nya sudah lewat.
+    forecast:
+      prediction?.ready && prediction.to === toDay(new Date(end.getTime() - DAY))
+        ? prediction.categories
+        : null,
   };
   const result = evaluateInsights(metrics, config);
   return {
     generatedAt: new Date().toISOString(),
     from: toDay(windowStart),
     to: metrics.end,
-    label: config.pengaturan.label_sintetis,
+    label: demoData() ? config.pengaturan.label_sintetis : "",
     minDays: config.pengaturan.min_hari_data_valid,
     ...result,
   };

@@ -60,8 +60,8 @@ export function InsightPanel({
           {data && (
             <p className="text-xs text-muted-foreground">
               {current ? "s.d." : "Data CSV s.d."} {rangeLabel({ from: data.to, to: data.to })}
-              {current && ` · diperbarui ${time.format(new Date(current.generatedAt))}`} ·{" "}
-              {data.label}
+              {current && ` · diperbarui ${time.format(new Date(current.generatedAt))}`}
+              {data.label && ` · ${data.label}`}
             </p>
           )}
         </div>

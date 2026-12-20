@@ -50,6 +50,7 @@ import { listAuditLog } from "./services/audit.js";
 import { commissions, exportCommissions, exportTransactions, report } from "./services/reports.js";
 import { insights } from "./services/insights.js";
 import { businessInsight } from "./services/business-insight.js";
+import { forecast } from "./services/forecast.js";
 import {
   confirmByCustomer,
   createPublicAppointment,
@@ -572,6 +573,10 @@ api.get(
 api.get(
   "/reports/insights",
   route(async (r) => insights(await requireActor(r), v.periodSchema.parse(r.query))),
+);
+api.get(
+  "/reports/forecast",
+  route(async (r) => forecast(await requireActor(r))),
 );
 api.get(
   "/reports/business-insight",

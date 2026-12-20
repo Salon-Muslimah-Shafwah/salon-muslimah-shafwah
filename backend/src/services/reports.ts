@@ -6,7 +6,7 @@ import type { commissionFiltersSchema, periodSchema } from "../lib/validation.js
 
 const DAY = 86400000;
 /** Kategori teknis "Transaksi Buku" dari buku lama, bukan menu riil. */
-const LEGACY_CATEGORIES = Prisma.sql`(14, 15, 16, 17, 18, 19)`;
+export const LEGACY_CATEGORIES = Prisma.sql`(14, 15, 16, 17, 18, 19)`;
 
 export type Range = { start: Date; end: Date };
 

@@ -138,7 +138,8 @@
         "horizon_hari": 7,
         "naik_pct": 10,
         "turun_pct": -10,
-        "sumber": "model forecasting Devi"
+        "min_item_pembanding": 10,
+        "sumber": "services/forecast.ts (layanan Business Insight)"
       },
       "template": "Permintaan {kategori} diperkirakan {arah} {persen}% minggu depan. {saran}",
       "aktif": true,

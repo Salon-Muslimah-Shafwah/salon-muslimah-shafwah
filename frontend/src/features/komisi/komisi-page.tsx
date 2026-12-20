@@ -4,6 +4,7 @@ import { CircleAlert, FileDown, History, LoaderCircle, Scissors, Wallet } from "
 import { toast } from "sonner";
 
 import { FactCard, MetricPanel } from "@/components/metric-panel";
+import { useDataNotice } from "@/features/auth/session";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PeriodPicker } from "@/features/dashboard/period-picker";
@@ -37,9 +38,6 @@ import {
   EmptyMedia,
 } from "@/components/ui/empty";
 
-/** Selama demo memakai dataset SCRUM-18, label data sintetis wajib tampil (aturan SCRUM-21). */
-const SYNTHETIC_NOTICE = "Data contoh (sintetis) untuk prototipe";
-
 function LoadingState() {
   return (
     <div className="space-y-4" aria-label="Memuat rekap komisi">
@@ -53,6 +51,7 @@ function LoadingState() {
 }
 
 export function KomisiPage() {
+  const notice = useDataNotice("Dihitung otomatis per item dari transaksi kasir");
   const today = todayJakarta();
   const [params, setParams] = useSearchParams();
   const { preset, range } = readPeriod(params, today);
@@ -118,9 +117,7 @@ export function KomisiPage() {
             <h2 className="mt-1 text-2xl font-semibold tracking-tight tabular md:text-[1.75rem]">
               {rangeLabel(range)}
             </h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Dihitung otomatis per item dari transaksi kasir · {SYNTHETIC_NOTICE}
-            </p>
+            <p className="mt-1 text-xs text-muted-foreground">{notice}</p>
           </div>
           <div className="flex w-full min-w-0 flex-wrap items-center gap-3 md:w-auto">
             <div className="w-full min-w-0 md:w-auto">

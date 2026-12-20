@@ -13,6 +13,7 @@ const treatment = z.object({
   categoryId: id.nullable(),
   priceType: nullableText,
   prices: z.array(z.number()).nullable(),
+  priceLabels: z.array(z.string()).nullable(),
   staffCommissionType: nullableText,
   staffCommissionValue: z.number().nullable(),
 });
@@ -884,13 +885,23 @@ export const openapi = {
           "3–5 insight Bahasa Indonesia dari aturan SCRUM-21 untuk 30 hari yang berakhir di `to` (default hari ini), dibanding 30 hari sebelumnya. `insufficientData` bernilai true bila hari bertransaksi kurang dari ambang.",
       }),
     },
+    "/api/v1/reports/forecast": {
+      get: op(
+        "Prakiraan permintaan 7 hari",
+        { type: ["object", "null"] },
+        {
+          description:
+            "Jumlah item per hari dan per kategori untuk tujuh hari setelah transaksi terakhir (paling baru kemarin), dengan rentang 80%. `ready: false` bila riwayatnya belum mencapai `minDays` hari. `model` adalah yang errornya paling kecil saat diuji ke minggu-minggu terakhir: Random Forest atau rata-rata hari yang sama. null bila layanan Business Insight belum dipasang; 502 bila sedang mati.",
+        },
+      ),
+    },
     "/api/v1/reports/business-insight": {
       get: op(
         "Wawasan bisnis dari CSV",
         { type: ["object", "null"] },
         {
           description:
-            "Mengambil wawasan dari layanan Business Insight berdasarkan tanggal terakhir dalam CSV. Mengembalikan null jika layanan belum diaktifkan.",
+            "Mengambil wawasan dari layanan Business Insight berdasarkan tanggal terakhir dalam CSV data contoh. Mengembalikan null jika layanan belum diaktifkan atau DEMO_DATA=false.",
         },
       ),
     },

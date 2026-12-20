@@ -10,10 +10,12 @@ export interface Admin {
   phoneNumber: string | null;
   /** Akun Owner (pertama): satu-satunya yang boleh membuka Kelola akun. */
   isOwner: boolean;
+  /** Database berisi data contoh; label "data contoh" wajib tampil. */
+  demoData: boolean;
 }
 
 /** Baris `GET /admins` (Kelola akun, khusus Owner). */
-export interface ManagedAdmin extends Admin {
+export interface ManagedAdmin extends Omit<Admin, "demoData"> {
   active: boolean;
 }
 
@@ -31,6 +33,8 @@ export interface Treatment {
   categoryId: Id | null;
   priceType: PriceType | null;
   prices: number[] | null;
+  /** Nama tiap pilihan harga (mis. S/M/L/XL), urut sama dengan `prices`. */
+  priceLabels?: string[] | null;
   staffCommissionType: string | null;
   staffCommissionValue: number | null;
 }
@@ -351,6 +355,23 @@ export interface InsightResult {
     action: string;
   }[];
 }
+
+interface ForecastRange {
+  items: number;
+  low: number;
+  high: number;
+}
+/** GET /reports/forecast: prakiraan jumlah item tujuh hari setelah `to`. */
+export type Forecast =
+  | { ready: false; days: number; minDays: number }
+  | {
+      ready: true;
+      to: string;
+      model: "random_forest" | "rata_hari_sama";
+      error: number;
+      daily: ({ date: string } & ForecastRange)[];
+      categories: ({ name: string; lastWeek: number } & ForecastRange)[];
+    };
 
 export interface BusinessInsightResult {
   to: string;

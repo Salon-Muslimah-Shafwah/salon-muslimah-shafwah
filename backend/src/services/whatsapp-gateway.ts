@@ -1,3 +1,4 @@
+import { demoData } from "../lib/environment.js";
 import { z } from "zod";
 import { normalizePhone } from "../lib/rules.js";
 
@@ -25,7 +26,9 @@ export function whatsappConfig(): WhatsappConfig | null {
   return {
     url: url.replace(/\/+$/, ""),
     key,
-    mode: process.env.WHATSAPP_MODE?.trim().toLowerCase() === "live" ? "live" : "test",
+    // Nomor di data contoh bisa milik orang lain, jadi "live" hanya berlaku di database sungguhan.
+    mode:
+      process.env.WHATSAPP_MODE?.trim().toLowerCase() === "live" && !demoData() ? "live" : "test",
     testNumbers: (process.env.WHATSAPP_TEST_NUMBERS ?? "")
       .split(",")
       .map((value) => normalizePhone(value))
