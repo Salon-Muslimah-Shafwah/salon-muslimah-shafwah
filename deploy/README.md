@@ -71,7 +71,7 @@ Start pertama chatbot butuh beberapa menit, karena harus mengunduh model embeddi
 
 ## 4. Isi data
 
-**Salon sungguhan (mulai kosong).** Buat akun Owner pertama:
+**Salon sungguhan (mulai kosong).** Langkah lengkapnya ada di bagian 11. Buat akun Owner pertama:
 
 ```bash
 docker compose exec -e ADMIN_USERNAME=<username> -e ADMIN_PASSWORD='<password kuat>' backend npm run admin:create
@@ -79,7 +79,7 @@ docker compose exec -e ADMIN_USERNAME=<username> -e ADMIN_PASSWORD='<password ku
 
 Akun lain (kasir, penguji) tidak perlu lewat server: Owner masuk ke aplikasi, klik nama akun → **Kelola akun** → **Tambah akun**. Setelah tidak dipakai, matikan saklar **Aktif** akun itu.
 
-Lalu isi dari aplikasi: stylist di **Kelola → Stylist**, menu dan paket di **Kelola → Menu & Harga**, dan voucher ulang tahun di **Pelanggan → Atur voucher**. Kasir baru bisa dipakai setelah ada minimal satu stylist dan satu menu aktif.
+Isi menu dan paket 2027 dengan `npm run pricelist:apply` (bagian 11), atau isi sendiri dari aplikasi: stylist di **Kelola → Stylist**, menu dan paket di **Kelola → Menu & Harga**, dan voucher ulang tahun di **Pelanggan → Atur voucher**. Kasir baru bisa dipakai setelah ada minimal satu stylist dan satu menu aktif.
 
 **Data contoh (demo).** Pulihkan dump database lain, misalnya `shafwah_dev`:
 
@@ -94,17 +94,19 @@ Jangan memulihkan dump database sumber `shafwah_be`; itu data asli yang tidak bo
 ## 5. Backup dan pemulihan
 
 ```bash
-mkdir -p backups
-docker compose exec -T db pg_dump -Fc -U shafwah shafwah > backups/shafwah-$(date +%F).dump
+./backup.sh          # simpan database yang sedang dipakai (DB_NAME) ke backups/
+./backup.sh uji      # pulihkan backup terbaru ke database sementara dan bandingkan jumlah barisnya
 ```
 
-Pulihkan seperti data contoh di atas. Simpan backup di luar server juga. Folder `backups/` tidak di-commit.
+Untuk memulihkan sungguhan, pakai `pg_restore` seperti data contoh di atas, dengan nama database sesuai `DB_NAME`. Simpan backup di luar server juga. Folder `backups/` tidak di-commit.
 
 Backup otomatis tiap malam (simpan 14 hari terakhir): jalankan `crontab -e`, lalu tambahkan satu baris ini. Sesuaikan foldernya.
 
 ```cron
-15 21 * * * cd $HOME/salon-muslimah-shafwah/deploy && mkdir -p backups && docker compose exec -T db pg_dump -Fc -U shafwah shafwah > backups/shafwah-$(date +\%F).dump && find backups -name 'shafwah-*.dump' -mtime +14 -delete
+15 21 * * * $HOME/salon-muslimah-shafwah/deploy/backup.sh >> $HOME/backup-shafwah.log 2>&1
 ```
+
+Baris cron lama yang menulis `pg_dump ... shafwah` harus diganti, karena ia tetap mem-backup database `shafwah` walau `DB_NAME` sudah pindah.
 
 ## 6. Update aplikasi
 
@@ -257,6 +259,39 @@ Pesan yang tertahan lebih dari 12 jam tidak dikirim lagi. Perangkat tertaut kelu
 - Volume `whatsapp-sessions` memberi akses penuh ke akun WhatsApp yang login. Jangan disalin, dibagikan, atau dimasukkan ke backup. Saat pindah server, cukup scan QR lagi di sana.
 - Port gateway tidak dibuka keluar, dashboard-nya dimatikan, dan penyimpanan isi chat, grup, serta kontak dimatikan.
 - **Berhenti memakai:** di HP, keluarkan perangkat ini dari Perangkat tertaut. Lalu kosongkan `WHATSAPP_URL`, hapus `whatsapp` dari `COMPOSE_PROFILES`, dan jalankan `docker compose --profile whatsapp rm -sf whatsapp` serta `docker compose up -d backend`.
+
+## 11. Mulai dengan database salon sungguhan
+
+Database demo tidak dikosongkan. Database salon dibuat terpisah di container yang sama, jadi selalu bisa kembali ke demo. Semua perintah dijalankan dari folder `deploy/`.
+
+1. Backup database demo: `./backup.sh`.
+2. Buat database kosong: `docker compose exec db createdb -U shafwah shafwah_salon`.
+3. Ubah `.env`, lalu jalankan `docker compose up -d backend`. Tabelnya dibuat otomatis saat backend start.
+
+   ```bash
+   DB_NAME=shafwah_salon
+   DEMO_DATA=false
+   WHATSAPP_MODE=test
+   ```
+
+   `DEMO_DATA=false` menghilangkan label "data contoh" dan panel Business Insight dari CSV, dan mengizinkan WhatsApp `live`. **Jangan isi `false` selama `DB_NAME` masih database demo.**
+
+4. Buat akun Owner dengan `admin:create` (bagian 4). Pelanggan "Pelanggan Umum" untuk tamu tanpa data ikut dibuat.
+5. Isi menu dan paket 2027. Perintah pertama hanya menampilkan, yang kedua menyimpan. Aman diulang.
+
+   ```bash
+   docker compose exec backend npm run pricelist:apply
+   docker compose exec backend npm run pricelist:apply -- --terapkan
+   ```
+
+6. Di aplikasi, tambahkan stylist (**Kelola → Stylist**), akun kasir (**Kelola akun**), pengaturan gaji, dan pelanggan lama yang masih member. Komisi menu baru dari pricelist masih usulan, jadi cek dengan Owner di **Menu & Harga** sebelum transaksi pertama.
+7. Latihan satu hari: booking dari HP, terima, bayar di Kasir, tutup kasir, lalu cek Dashboard dan Komisi. Setelah selesai, jalankan `./backup.sh` dan `./backup.sh uji`.
+8. Sebelum hari pertama, buang data latihan dengan membuat database baru (mis. `shafwah_2027`) dan mengulang langkah 2–6.
+9. Ubah `WHATSAPP_MODE=live` hanya setelah pemilik nomor setuju dan langkah 1–8 selesai (bagian 10).
+
+Prakiraan 7 hari di Dashboard baru muncul setelah ada 56 hari transaksi. Sebelum itu tertulis "Data belum cukup".
+
+**Kembali ke demo:** isi `DB_NAME=shafwah` dan `DEMO_DATA=true`, lalu `docker compose up -d backend`.
 
 ## SEO dan domain resmi
 
