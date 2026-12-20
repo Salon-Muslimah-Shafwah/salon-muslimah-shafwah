@@ -268,6 +268,8 @@ const evaluators: Record<string, Evaluator> = {
   },
   "INS-08": (rule, m) =>
     (m.forecast ?? [])
+      // Selama angka minggu lalu masih di dalam rentang prakiraan, perubahannya belum bisa dipastikan.
+      .filter((c) => c.lastWeek < c.low || c.lastWeek > c.high)
       .filter((c) => c.lastWeek >= num(rule, "min_item_pembanding", 10))
       .map((c) => ({ ...c, change: ((c.items - c.lastWeek) / c.lastWeek) * 100 }))
       .filter(
@@ -475,12 +477,12 @@ export async function insights(actor: Actor, filters: z.infer<typeof periodSchem
         FROM customer_transaction_item i JOIN customer_transaction c ON c.id = i.transaction_id
         WHERE c.date >= ${wall(windowStart)} AND c.date < ${wall(end)}`,
     db.$queryRaw<{ title: string }[]>`
-        SELECT p.title FROM customer_transaction_item i
-        JOIN treatment_package p ON p.id = i.treatment_package_id
-        JOIN customer_transaction c ON c.id = i.transaction_id
-        WHERE c.date < ${wall(end)}
+        SELECT p.title FROM treatment_package p
+        LEFT JOIN customer_transaction_item i ON i.treatment_package_id = p.id
+        LEFT JOIN customer_transaction c ON c.id = i.transaction_id AND c.date < ${wall(end)}
+        WHERE p.active
         GROUP BY p.id, p.title
-        ORDER BY COUNT(*) FILTER (WHERE c.date >= ${wall(windowStart)}) DESC, COUNT(*) DESC, p.title LIMIT 1`,
+        ORDER BY COUNT(c.id) FILTER (WHERE c.date >= ${wall(windowStart)}) DESC, COUNT(c.id) DESC, p.id LIMIT 1`,
     db.$queryRaw<{ total: number; cash: number }[]>`
         SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE payment_method = 'CASH')::int AS cash
         FROM customer_transaction WHERE date >= ${wall(windowStart)} AND date < ${wall(end)}`,

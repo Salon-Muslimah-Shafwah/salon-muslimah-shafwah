@@ -273,7 +273,7 @@ test("insight menolak akses tanpa admin sebelum membaca database", async () => {
   await assert.rejects(() => insights(null as unknown as Actor, {}), { status: 401 });
 });
 
-test("INS-08 prakiraan: satu kategori dengan perubahan terbesar, kategori kecil dilewati", () => {
+test("INS-08 prakiraan: perubahan terbesar yang di luar rentang, kategori kecil dilewati", () => {
   const category = (name: string, items: number, lastWeek: number) => ({
     name,
     items,
@@ -285,6 +285,7 @@ test("INS-08 prakiraan: satu kategori dengan perubahan terbesar, kategori kecil 
     evaluateInsights(metrics({ forecast })).items.filter((i) => i.id === "INS-08");
   const [up, ...rest] = find([
     category("Perawatan Rambut", 115, 100),
+    category("Perawatan Facial Acne", 14, 10),
     category("Perawatan Badan", 26, 20),
     category("Paket", 9, 3),
   ]);
