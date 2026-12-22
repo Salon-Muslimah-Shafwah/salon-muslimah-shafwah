@@ -3,8 +3,8 @@
   "berlaku": "Desember 2026 - Desember 2027",
   "sumber": "Documents/PRICELIST.pdf (14 Desember 2026); harga per ukuran S/M/L/XL dari pricelist tulisan tangan Owner",
   "perlu_konfirmasi": [
-    "Kolom harga Body Treatment di PDF bergeser dan kurang satu angka. Dipakai: Bleaching Tangan & Kaki 80rb, Bleaching Full Body 120rb, Manicure 65rb, Pedicure 80rb, Makeup 200rb, Sewa Baju 70rb.",
-    "Facial Dermapen + Soft Peel 100rb, sebelumnya 185rb.",
+    "Kolom harga Body Treatment di PDF bergeser dan kurang satu angka. Sementara memakai harga lama: Bleaching Full Body 100rb (usulan 120rb), Manicure 60rb (usulan 65rb), Sewa Baju 80rb (usulan 70rb). Bleaching Tangan & Kaki (usulan 80rb) belum dijual.",
+    "Facial Dermapen + Soft Peel sementara tetap 185rb; di PDF tertulis 100rb.",
     "Paket Rileks 3 tercetak dua kali; yang 295rb dianggap Paket Rileks 4.",
     "\"Creambat N\" dianggap Creambath B.",
     "Facial di Paket Melati 3 dianggap Facial Standart/HF.",
@@ -207,17 +207,10 @@
       "komisi": 15
     },
     {
-      "nama": "Bleaching Tangan & Kaki",
-      "kategori": "Perawatan Badan",
-      "jenis": "Fixed",
-      "harga": [80000],
-      "komisi": 15
-    },
-    {
       "nama": "Bleaching Full Body",
       "kategori": "Perawatan Badan",
       "jenis": "Fixed",
-      "harga": [120000],
+      "harga": [100000],
       "komisi": 15,
       "alias": ["Bleaching Badan"]
     },
@@ -225,7 +218,7 @@
       "nama": "Manicure + Massage Jari + Vitamin Kuku",
       "kategori": "Perawatan Badan",
       "jenis": "Fixed",
-      "harga": [65000],
+      "harga": [60000],
       "komisi": 10
     },
     {
@@ -246,7 +239,7 @@
       "nama": "Menyewakan Baju Kartinian, Mulai Dari",
       "kategori": "Perawatan Badan",
       "jenis": "Fixed",
-      "harga": [70000],
+      "harga": [80000],
       "komisi": 0
     },
     {
@@ -318,7 +311,7 @@
       "nama": "Facial Dermapen + Soft Peel",
       "kategori": "Perawatan Facial Brightening & Anti Aging",
       "jenis": "Fixed",
-      "harga": [100000],
+      "harga": [185000],
       "komisi": 5
     },
     {

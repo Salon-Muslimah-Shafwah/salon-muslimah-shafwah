@@ -15,7 +15,7 @@ const row = (id: bigint, title: string, prices: number[], patch = {}) => ({
 });
 
 test("pricelist 2027 lengkap dan harga per ukuran berlabel S/M/L/XL", () => {
-  assert.equal(list.menu.length, 43);
+  assert.equal(list.menu.length, 42);
   assert.equal(list.paket.length, 10);
   for (const item of list.menu.filter((menu) => menu.jenis === "Option"))
     assert.deepEqual(item.label, ["S", "M", "L", "XL"], item.nama);
