@@ -1,4 +1,5 @@
 import { formatPriceRange, formatRupiah } from "@/lib/format";
+import { sortedOptions } from "@/features/kasir/pricing";
 import type { Category, Id, PriceType, Treatment, TreatmentPackage } from "@/types/api";
 
 export const PRICE_TYPES: { value: PriceType; label: string; hint: string }[] = [
@@ -53,8 +54,10 @@ export function priceSummary(treatment: Pick<Treatment, "priceType" | "prices">)
 }
 
 /** Keterangan kecil di bawah harga: jumlah pilihan, atau "mulai" untuk rentang. */
-export function priceDetail(treatment: Pick<Treatment, "priceType" | "prices">) {
+export function priceDetail(treatment: Pick<Treatment, "priceType" | "prices" | "priceLabels">) {
   const prices = treatment.prices ?? [];
+  if (treatment.priceType === "Option" && treatment.priceLabels?.length)
+    return treatment.priceLabels.join(" / ");
   if (treatment.priceType === "Option") return `${new Set(prices).size} pilihan harga`;
   if (treatment.priceType === "Range" && prices.length) return "nominal diisi kasir";
   return null;
@@ -119,6 +122,8 @@ export interface ServiceDraft {
   priceType: PriceType;
   /** Fixed: 1 harga, Range: [min, max], Option: daftar pilihan. `null` = belum diisi. */
   prices: (number | null)[];
+  /** Nama pilihan harga, sejajar dengan `prices`; hanya dipakai jenis Pilihan. */
+  labels: string[];
   /** Teks input komisi (boleh koma desimal); kosong = belum diisi. */
   commission: string;
   active: boolean;
@@ -130,6 +135,7 @@ export interface ServiceInput {
   categoryId: Id | null;
   priceType: PriceType;
   prices: number[];
+  priceLabels: string[] | null;
   staffCommissionType: "PERCENTAGE";
   staffCommissionValue: number | null;
 }
@@ -146,6 +152,7 @@ export function draftFromTreatment(
       categoryId,
       priceType: "Fixed",
       prices: [null],
+      labels: [],
       commission: "",
       active: true,
     };
@@ -155,6 +162,7 @@ export function draftFromTreatment(
     categoryId: treatment.categoryId ?? "",
     priceType,
     prices: resizePrices(treatment.prices ?? [], priceType),
+    labels: treatment.priceLabels ?? [],
     commission:
       treatment.staffCommissionValue === null ? "" : percent.format(treatment.staffCommissionValue),
     active: treatment.active,
@@ -191,6 +199,7 @@ export function serviceInput(
   else if (title.length > 255) errors.title = "Nama menu maksimal 255 karakter.";
 
   let prices: number[] = [];
+  let priceLabels: string[] | null = null;
   if (draft.prices.some((price) => !validMoney(price)))
     errors.prices = "Isi semua harga dengan nominal lebih dari Rp 0.";
   else {
@@ -198,7 +207,16 @@ export function serviceInput(
     if (draft.priceType === "Range" && prices[0] >= prices[1])
       errors.prices = "Harga maksimum harus lebih besar dari harga minimum.";
     if (draft.priceType === "Option") {
-      prices = [...new Set(prices)].sort((a, b) => a - b);
+      const labels = prices.map((_, index) => draft.labels[index]?.trim() ?? "");
+      const named = labels.filter(Boolean).length;
+      if (named && named < labels.length)
+        errors.prices = "Isi nama semua pilihan harga, atau kosongkan semuanya.";
+      else if (new Set(labels).size < named) errors.prices = "Nama pilihan harga tidak boleh sama.";
+      else if (named && new Set(prices).size < prices.length)
+        errors.prices = "Pilihan yang diberi nama harus punya harga berbeda.";
+      const options = sortedOptions(prices, named ? labels : null);
+      prices = options.prices;
+      priceLabels = options.priceLabels ?? null;
       if (prices.length < 2)
         errors.prices = "Jenis Pilihan butuh minimal 2 harga berbeda. Pakai Tetap bila hanya satu.";
     }
@@ -218,6 +236,7 @@ export function serviceInput(
       categoryId: draft.categoryId || null,
       priceType: draft.priceType,
       prices,
+      priceLabels,
       staffCommissionType: "PERCENTAGE",
       staffCommissionValue: commission,
     },
@@ -235,6 +254,7 @@ export function toggledService(treatment: Treatment, active: boolean): ServiceIn
     categoryId: treatment.categoryId,
     priceType: treatment.priceType ?? "Fixed",
     prices: treatment.prices ?? [],
+    priceLabels: treatment.priceType === "Option" ? (treatment.priceLabels ?? null) : null,
     staffCommissionType: "PERCENTAGE",
     staffCommissionValue: treatment.staffCommissionValue,
   };

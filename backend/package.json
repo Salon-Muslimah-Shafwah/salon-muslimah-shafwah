@@ -15,7 +15,8 @@
     "db:seed": "node --env-file-if-exists=.env --import tsx prisma/seed.ts",
     "db:validate": "prisma validate",
     "docs:export": "node --import tsx scripts/export-openapi.ts",
-    "admin:create": "node --env-file-if-exists=.env --import tsx scripts/create-admin.ts"
+    "admin:create": "node --env-file-if-exists=.env --import tsx scripts/create-admin.ts",
+    "pricelist:apply": "node --env-file-if-exists=.env --import tsx scripts/apply-pricelist.ts"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",
