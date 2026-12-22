@@ -13,6 +13,8 @@ export interface MenuItem {
   group: string;
   priceType: PriceType;
   prices: number[];
+  /** Nama tiap pilihan harga, urut sama dengan `prices`; kosong bila Owner tidak memberi nama. */
+  priceLabels?: string[];
   /** Judul menu di dalam paket; hanya untuk PACKAGE. */
   contents?: string[];
 }
@@ -22,6 +24,23 @@ function validPrices(type: PriceType | null, prices: number[] | null): prices is
   if (type === "Fixed") return prices.length === 1;
   if (type === "Range") return prices.length === 2 && prices[0] <= prices[1];
   return true;
+}
+
+/** Pilihan harga urut dari termurah tanpa duplikat, dengan namanya (bila ada) tetap berpasangan. */
+export function sortedOptions(prices: number[], labels: string[] | null | undefined) {
+  const named = labels?.length === prices.length ? labels : null;
+  const options = [...new Set(prices)]
+    .sort((a, b) => a - b)
+    .map((price) => ({ price, label: named?.[prices.indexOf(price)] ?? "" }));
+  return {
+    prices: options.map((option) => option.price),
+    ...(named ? { priceLabels: options.map((option) => option.label) } : {}),
+  };
+}
+
+/** Nama pilihan untuk harga ini ("S"), atau null. */
+export function priceOptionLabel(item: MenuItem, price: number | null) {
+  return price === null ? null : item.priceLabels?.[item.prices.indexOf(price)] || null;
 }
 
 /** Ubah respons /catalog menjadi daftar menu aktif. Treatment dengan harga rusak tidak ditampilkan. */
@@ -35,7 +54,9 @@ export function toMenuItems(catalog: Catalog): MenuItem[] {
       title: t.title,
       group: t.categoryId ?? "",
       priceType: t.priceType!,
-      prices: t.priceType === "Option" ? [...new Set(t.prices!)].sort((a, b) => a - b) : t.prices!,
+      ...(t.priceType === "Option"
+        ? sortedOptions(t.prices!, t.priceLabels)
+        : { prices: t.prices! }),
     }));
   const packages = catalog.packages
     .filter((p) => p.active)

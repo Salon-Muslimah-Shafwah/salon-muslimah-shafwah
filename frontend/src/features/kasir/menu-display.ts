@@ -66,7 +66,11 @@ const GROUPS: {
         match: [/^lulur/i, /^bleaching/i, /^body steam/i, /^ratus/i],
       },
       { label: "Kuku", icon: "nails", match: [/^manicure/i, /^pedicure/i] },
-      { label: "Rias & Sewa Baju", icon: "makeup", match: [/^make ?up/i, /^menyewakan|^sewa/i] },
+      {
+        label: "Rias & Sewa Baju",
+        icon: "makeup",
+        match: [/^make ?up/i, /^lash/i, /^menyewakan|^sewa/i],
+      },
     ],
   },
 ];

@@ -150,6 +150,7 @@ describe("form menu satuan", () => {
       categoryId: "2",
       priceType: "Option",
       prices: [75000, 65000, 75000],
+      labels: [],
       commission: "10",
       active: true,
     });
@@ -160,6 +161,7 @@ describe("form menu satuan", () => {
       categoryId: "2",
       priceType: "Option",
       prices: [65000, 75000],
+      priceLabels: null,
       staffCommissionType: "PERCENTAGE",
       staffCommissionValue: 10,
     });
@@ -190,6 +192,7 @@ describe("form menu satuan", () => {
       categoryId: "2",
       priceType: "Fixed",
       prices: [50000],
+      priceLabels: null,
       staffCommissionType: "PERCENTAGE",
       staffCommissionValue: null,
     });
@@ -235,5 +238,38 @@ describe("form paket dan kategori", () => {
       ok: false,
       error: "Isi nama kategori.",
     });
+  });
+});
+
+describe("nama pilihan harga", () => {
+  const draft = (labels: string[], prices = [70000, 60000]) => ({
+    ...draftFromTreatment(null),
+    title: "Creambath",
+    priceType: "Option" as const,
+    prices,
+    labels,
+    commission: "10",
+  });
+
+  it("ikut terurut bersama harganya", () => {
+    const result = serviceInput(draft(["M", "S"]));
+    assert.ok(result.ok);
+    assert.deepEqual(result.input.prices, [60000, 70000]);
+    assert.deepEqual(result.input.priceLabels, ["S", "M"]);
+  });
+
+  it("boleh kosong semua, tidak boleh setengah, kembar, atau berharga sama", () => {
+    const empty = serviceInput(draft([]));
+    assert.ok(empty.ok);
+    assert.equal(empty.input.priceLabels, null);
+    assert.equal(serviceInput(draft(["S", ""])).ok, false);
+    assert.equal(serviceInput(draft(["S", "S"])).ok, false);
+    assert.equal(serviceInput(draft(["S", "M", "L"], [1000, 1000, 2000])).ok, false);
+  });
+
+  it("tetap terbawa saat menu dinonaktifkan dan tampil di daftar", () => {
+    const menu = treatment({ priceType: "Option", prices: [1, 2], priceLabels: ["S", "M"] });
+    assert.deepEqual(toggledService(menu, false).priceLabels, ["S", "M"]);
+    assert.equal(priceDetail(menu), "S / M");
   });
 });

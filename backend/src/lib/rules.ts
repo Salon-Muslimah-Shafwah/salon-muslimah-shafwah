@@ -98,6 +98,17 @@ export function treatmentPrices(value: string | null) {
     throw new DomainError("Harga treatment belum valid. Perbaiki katalog terlebih dahulu.", 409);
   }
 }
+/** Nama pilihan harga; isi kolom yang rusak dianggap tidak ada, supaya katalog tetap terbuka. */
+export function treatmentPriceLabels(value: string) {
+  try {
+    const labels: unknown = JSON.parse(value);
+    return Array.isArray(labels) && labels.every((label) => typeof label === "string")
+      ? (labels as string[])
+      : null;
+  } catch {
+    return null;
+  }
+}
 export function treatmentPrice(type: string | null, prices: number[], requested?: number) {
   if (
     type === "Fixed" &&
@@ -169,6 +180,7 @@ export function jsonValue(this: Record<string, unknown>, key: string, value: unk
   const original = this[key];
   if (typeof value === "bigint") return value.toString();
   if (key === "prices" && typeof value === "string") return treatmentPrices(value);
+  if (key === "priceLabels" && typeof value === "string") return treatmentPriceLabels(value);
   if (original instanceof Date) {
     const iso = original.toISOString();
     if (
