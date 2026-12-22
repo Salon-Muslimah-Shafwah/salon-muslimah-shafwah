@@ -13,6 +13,7 @@ const treatment = z.object({
   categoryId: id.nullable(),
   priceType: nullableText,
   prices: z.array(z.number()).nullable(),
+  priceLabels: z.array(z.string()).nullable(),
   staffCommissionType: nullableText,
   staffCommissionValue: z.number().nullable(),
 });

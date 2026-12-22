@@ -195,9 +195,27 @@ function ServiceForm({
           {draft.priceType === "Option" && (
             <>
               <p className="text-sm font-medium">Pilihan harga*</p>
+              <p className="text-sm text-muted-foreground">
+                Nama pilihan (mis. ukuran rambut S, M, L, XL) boleh dikosongkan.
+              </p>
               <ul className="space-y-2">
                 {draft.prices.map((price, index) => (
                   <li key={index} className="flex items-center gap-2">
+                    <Input
+                      className="w-24 shrink-0"
+                      aria-label={`Nama pilihan ${index + 1}`}
+                      placeholder="Mis. S"
+                      maxLength={30}
+                      autoComplete="off"
+                      value={draft.labels[index] ?? ""}
+                      onChange={(event) =>
+                        update({
+                          labels: draft.prices.map((_, i) =>
+                            i === index ? event.target.value : (draft.labels[i] ?? ""),
+                          ),
+                        })
+                      }
+                    />
                     <div className="min-w-0 flex-1">
                       <MoneyInput
                         aria-label={`Pilihan harga ${index + 1}`}
@@ -212,7 +230,12 @@ function ServiceForm({
                       size="icon"
                       aria-label={`Hapus pilihan harga ${index + 1}`}
                       disabled={draft.prices.length <= 2}
-                      onClick={() => update({ prices: draft.prices.filter((_, i) => i !== index) })}
+                      onClick={() =>
+                        update({
+                          prices: draft.prices.filter((_, i) => i !== index),
+                          labels: draft.labels.filter((_, i) => i !== index),
+                        })
+                      }
                     >
                       <Trash2 />
                     </Button>

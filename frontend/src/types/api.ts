@@ -31,6 +31,8 @@ export interface Treatment {
   categoryId: Id | null;
   priceType: PriceType | null;
   prices: number[] | null;
+  /** Nama tiap pilihan harga (mis. S/M/L/XL), urut sama dengan `prices`. */
+  priceLabels?: string[] | null;
   staffCommissionType: string | null;
   staffCommissionValue: number | null;
 }

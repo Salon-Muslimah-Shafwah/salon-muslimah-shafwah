@@ -340,6 +340,25 @@
               "maximum": 2000000000
             }
           },
+          "priceLabels": {
+            "default": null,
+            "description": "Nama tiap pilihan harga (mis. S/M/L/XL), urut sama dengan prices; hanya untuk Option",
+            "anyOf": [
+              {
+                "minItems": 1,
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 30
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "staffCommissionType": {
             "default": "PERCENTAGE",
             "anyOf": [
@@ -2091,6 +2110,19 @@
               }
             ]
           },
+          "priceLabels": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "staffCommissionType": {
             "type": [
               "string",
@@ -2111,6 +2143,7 @@
           "categoryId",
           "priceType",
           "prices",
+          "priceLabels",
           "staffCommissionType",
           "staffCommissionValue"
         ]
