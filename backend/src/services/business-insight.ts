@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { demoData } from "../lib/environment.js";
 import { DomainError } from "../lib/rules.js";
 
 const tokenSchema = z.object({ access_token: z.string().min(1) });
@@ -19,6 +20,8 @@ const reportSchema = z.object({
 });
 
 export async function businessInsight() {
+  // Laporan ini dihitung dari CSV data contoh, jadi tidak berlaku untuk database salon sungguhan.
+  if (!demoData()) return null;
   const url = process.env.BUSINESS_INSIGHT_URL?.trim().replace(/\/+$/, "");
   if (!url) return null;
   const password = process.env.BUSINESS_INSIGHT_PASSWORD;

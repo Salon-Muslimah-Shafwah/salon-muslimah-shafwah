@@ -4,6 +4,7 @@ import { db } from "../db.js";
 import { allow, wallTime, type Actor } from "../lib/rules.js";
 import type { periodSchema } from "../lib/validation.js";
 import rulesFile from "../insights/aturan_insight.json" with { type: "json" };
+import { demoData } from "../lib/environment.js";
 import { period, stylistCommissions, wall } from "./reports.js";
 import { summarizeSegments, type SegmentSummary } from "./rfm.js";
 import { scoredMembers } from "./segments.js";
@@ -491,7 +492,7 @@ export async function insights(actor: Actor, filters: z.infer<typeof periodSchem
     generatedAt: new Date().toISOString(),
     from: toDay(windowStart),
     to: metrics.end,
-    label: config.pengaturan.label_sintetis,
+    label: demoData() ? config.pengaturan.label_sintetis : "",
     minDays: config.pengaturan.min_hari_data_valid,
     ...result,
   };

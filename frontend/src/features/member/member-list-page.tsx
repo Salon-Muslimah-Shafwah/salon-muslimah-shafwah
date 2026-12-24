@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { FactCard } from "@/components/metric-panel";
 import { Badge } from "@/components/ui/badge";
+import { useAdmin } from "@/features/auth/session";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -66,9 +67,6 @@ import {
 } from "@/components/ui/table";
 import { Card } from "@/components/ui/card";
 
-/** Selama demo memakai dataset SCRUM-18, label data sintetis wajib tampil (aturan SCRUM-21). */
-const SYNTHETIC_NOTICE = "Data contoh (sintetis) untuk prototipe";
-
 type Filter = "all" | "member" | "expiring" | "expired" | "birthday" | "greet" | MemberSegment;
 type MemberFilter = Extract<Filter, "member" | "expiring" | "expired">;
 const MEMBER_FILTERS: Record<MemberFilter, { label: string; query: MembershipFilter }> = {
@@ -94,6 +92,7 @@ export function BirthdayBadge({ customer, today }: { customer: Customer; today: 
 }
 
 export function MemberListPage() {
+  const { demoData } = useAdmin();
   const navigate = useNavigate();
   const today = todayJakarta();
   const [input, setInput] = useState("");
@@ -294,7 +293,7 @@ export function MemberListPage() {
                 <p className="text-xs text-muted-foreground tabular" aria-live="polite">
                   {segmentView
                     ? segmentData
-                      ? `${segmentRows.length} pelanggan · kunjungan ${segmentData.lookbackDays} hari terakhir · ${SYNTHETIC_NOTICE}`
+                      ? `${segmentRows.length} pelanggan · kunjungan ${segmentData.lookbackDays} hari terakhir${demoData ? " · Data contoh (sintetis) untuk prototipe" : ""}`
                       : "Memuat segmen…"
                     : list.state.status !== "success"
                       ? "Memuat…"

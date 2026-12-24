@@ -10,10 +10,12 @@ export interface Admin {
   phoneNumber: string | null;
   /** Akun Owner (pertama): satu-satunya yang boleh membuka Kelola akun. */
   isOwner: boolean;
+  /** Database berisi data contoh; label "data contoh" wajib tampil. */
+  demoData: boolean;
 }
 
 /** Baris `GET /admins` (Kelola akun, khusus Owner). */
-export interface ManagedAdmin extends Admin {
+export interface ManagedAdmin extends Omit<Admin, "demoData"> {
   active: boolean;
 }
 

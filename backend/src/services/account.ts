@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import { db } from "../db.js";
 import { allow, DomainError, type Actor } from "../lib/rules.js";
+import { demoData } from "../lib/environment.js";
 import { hashPassword, verifyPassword } from "../lib/password.js";
 import type { accountUpdateSchema } from "../lib/validation.js";
 import { adminSelect } from "../auth.js";
@@ -8,7 +9,8 @@ import { rateLimit } from "../rate-limit.js";
 
 export async function getAccount(actor: Actor) {
   allow(actor, ["OWNER"]);
-  return db.admin.findUniqueOrThrow({ where: { id: actor.id }, select: adminSelect });
+  const admin = await db.admin.findUniqueOrThrow({ where: { id: actor.id }, select: adminSelect });
+  return { ...admin, demoData: demoData() };
 }
 export async function updateProfile(
   actor: Actor,
@@ -43,6 +45,6 @@ export async function updateProfile(
       select: adminSelect,
     });
     if (password) await tx.posSession.deleteMany({ where: { adminId: actor.id } });
-    return admin;
+    return { ...admin, demoData: demoData() };
   });
 }

@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router";
 import { ChevronLeft, ChevronRight, CircleAlert, Clock3, HandCoins, Wallet } from "lucide-react";
 import { IconBadge } from "@/components/stat-card";
 import { FactCard, MetricPanel } from "@/components/metric-panel";
+import { useDataNotice } from "@/features/auth/session";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { todayJakarta } from "@/features/member/birthday";
@@ -26,9 +27,6 @@ import {
 } from "@/components/ui/empty";
 import { Card } from "@/components/ui/card";
 
-/** Selama demo memakai dataset SCRUM-18, label data sintetis wajib tampil (aturan SCRUM-21). */
-const SYNTHETIC_NOTICE = "Komisi dari data contoh (sintetis)";
-
 type Tab = "rekap" | "pengaturan";
 
 function LoadingState() {
@@ -44,6 +42,10 @@ function LoadingState() {
 }
 
 export function GajiPage() {
+  const notice = useDataNotice(
+    "Komisi + gaji pokok + uang harian + bonus − kasbon",
+    "Komisi dari data contoh (sintetis)",
+  );
   const today = todayJakarta();
   const current = today.slice(0, 7);
   const [params, setParams] = useSearchParams();
@@ -80,9 +82,7 @@ export function GajiPage() {
             <h2 className="mt-1 text-2xl font-semibold tracking-tight md:text-[1.75rem]">
               {label}
             </h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Komisi + gaji pokok + uang harian + bonus − kasbon · {SYNTHETIC_NOTICE}
-            </p>
+            <p className="mt-1 text-xs text-muted-foreground">{notice}</p>
           </div>
           <div className="flex items-center gap-2">
             <Button

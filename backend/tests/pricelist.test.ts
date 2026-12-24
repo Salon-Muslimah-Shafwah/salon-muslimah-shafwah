@@ -1,9 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import data2026 from "../src/data/pricelist-2026.json" with { type: "json" };
 import data from "../src/data/pricelist-2027.json" with { type: "json" };
 import { planPricelist, pricelistSchema, titleKey } from "../src/lib/pricelist.js";
 
 const list = pricelistSchema.parse(data);
+const list2026 = pricelistSchema.parse(data2026);
 const row = (id: bigint, title: string, prices: number[], patch = {}) => ({
   id,
   title,
@@ -68,4 +70,26 @@ test("judul kembar: baris aktif yang dipakai, kembarannya dinonaktifkan", () => 
 test("titleKey membedakan menu gabungan", () => {
   assert.equal(titleKey("Hair Spa A, Plus Pijat"), titleKey("hair spa a plus pijat"));
   assert.notEqual(titleKey("Catok + Vitamin"), titleKey("Catok Vitamin"));
+});
+
+test("pricelist 2026 bisa diganti ke 2027 dan dikembalikan tanpa menu ganda", () => {
+  assert.equal(list2026.menu.length, 47);
+  assert.equal(list2026.paket.length, 6);
+  const rows = (from: typeof list) =>
+    from.menu.map((item, index) => row(BigInt(index + 1), item.nama, item.harga));
+  const packs = (from: typeof list) =>
+    from.paket.map((item, index) => ({
+      id: BigInt(index + 1),
+      title: item.nama,
+      active: true,
+      price: item.harga,
+      contents: item.isi,
+    }));
+  const maju = planPricelist(list, rows(list2026), packs(list2026));
+  const mundur = planPricelist(list2026, rows(list), packs(list));
+  const tersisa = (plan: typeof maju) => plan.menus.filter((menu) => menu.row).length;
+  assert.equal(tersisa(maju), 36);
+  assert.equal(tersisa(mundur), 36);
+  assert.deepEqual([maju.retiredMenus.length, maju.retiredPackages.length], [11, 6]);
+  assert.deepEqual([mundur.retiredMenus.length, mundur.retiredPackages.length], [6, 10]);
 });

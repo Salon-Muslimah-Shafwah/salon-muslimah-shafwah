@@ -92,3 +92,8 @@ export function useAdmin() {
   if (state.status !== "authenticated") throw new Error("Admin belum masuk.");
   return state.admin;
 }
+
+/** Keterangan di bawah judul halaman, dengan label wajib bila databasenya berisi data contoh. */
+export function useDataNotice(text: string, label = "Data contoh (sintetis) untuk prototipe") {
+  return useAdmin().demoData ? `${text} · ${label}` : text;
+}
