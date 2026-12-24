@@ -891,7 +891,7 @@ export const openapi = {
         { type: ["object", "null"] },
         {
           description:
-            "Mengambil wawasan dari layanan Business Insight berdasarkan tanggal terakhir dalam CSV. Mengembalikan null jika layanan belum diaktifkan.",
+            "Mengambil wawasan dari layanan Business Insight berdasarkan tanggal terakhir dalam CSV data contoh. Mengembalikan null jika layanan belum diaktifkan atau DEMO_DATA=false.",
         },
       ),
     },

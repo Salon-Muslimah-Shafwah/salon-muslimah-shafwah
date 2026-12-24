@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import type { Request, Response } from "express";
 import { db } from "./db.js";
 import { DomainError } from "./lib/rules.js";
+import { demoData } from "./lib/environment.js";
 import { verifyPassword } from "./lib/password.js";
 import { rateLimit } from "./rate-limit.js";
 import type { z } from "zod";
@@ -87,6 +88,7 @@ export async function login(
     username: user.username,
     isOwner: user.isOwner,
     role: "OWNER",
+    demoData: demoData(),
   };
 }
 export async function logout(request: Request, response: Response) {

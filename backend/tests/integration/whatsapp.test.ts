@@ -64,7 +64,13 @@ const origin = "http://localhost:5173";
 const server = createApp(origin).listen(0, "127.0.0.1");
 await once(server, "listening");
 const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1`;
-const VARS = ["WHATSAPP_URL", "WHATSAPP_API_KEY", "WHATSAPP_MODE", "WHATSAPP_TEST_NUMBERS"];
+const VARS = [
+  "WHATSAPP_URL",
+  "WHATSAPP_API_KEY",
+  "WHATSAPP_MODE",
+  "WHATSAPP_TEST_NUMBERS",
+  "DEMO_DATA",
+];
 const before = Object.fromEntries(VARS.map((name) => [name, process.env[name]]));
 function restoreEnv() {
   for (const name of VARS)
@@ -329,10 +335,14 @@ test("pesan WhatsApp otomatis untuk reservasi", async (t) => {
     assert.equal((await request(`/whatsapp/messages/${row.id}/retry`, "POST", {})).status, 409);
     assert.equal(sent.length, 0);
     process.env.WHATSAPP_MODE = "live";
+    delete process.env.DEMO_DATA;
+    assert.equal((await ok("/whatsapp")).mode, "test", "data contoh tidak boleh live");
+    process.env.DEMO_DATA = "false";
     await ok(`/whatsapp/messages/${row.id}/retry`, "POST", {});
     assert.deepEqual(await drain(), ["sent", "idle"]);
     assert.equal(sent.length, 1);
     delete process.env.WHATSAPP_MODE;
+    delete process.env.DEMO_DATA;
   });
 
   await t.test("konfirmasi pelanggan dan batal otomatis", async (t) => {

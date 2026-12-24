@@ -1,21 +1,26 @@
 import "dotenv/config";
 import { db } from "../src/db.js";
-import data from "../src/data/pricelist-2027.json" with { type: "json" };
+import pricelist2026 from "../src/data/pricelist-2026.json" with { type: "json" };
+import pricelist2027 from "../src/data/pricelist-2027.json" with { type: "json" };
 import { planPricelist, pricelistSchema } from "../src/lib/pricelist.js";
 import { BIRTHDAY_TEMPLATE_NAME, wallTime } from "../src/lib/rules.js";
 
 /**
  * npm run pricelist:apply              → hanya menampilkan perubahan
  * npm run pricelist:apply -- --terapkan → menyimpan perubahan (satu transaksi, aman diulang)
+ * Tambahkan --daftar=2026 untuk memakai harga lama; tanpa itu yang dipakai pricelist 2027.
  */
 const apply = process.argv.includes("--terapkan");
+const lists: Record<string, unknown> = { "2026": pricelist2026, "2027": pricelist2027 };
+const year = process.argv.find((arg) => arg.startsWith("--daftar="))?.slice(9) ?? "2027";
 const rupiah = (values: number[]) => values.map((v) => v.toLocaleString("id-ID")).join("/");
 
 /** Kategori 14–19 berarti "Transaksi Buku" di laporan, jadi kategori buatan salon dimulai di atasnya. */
 const FIRST_FREE_CATEGORY = 100;
 
 try {
-  const list = pricelistSchema.parse(data);
+  if (!lists[year]) throw new Error(`Daftar harga "${year}" tidak ada. Pilihan: 2026, 2027.`);
+  const list = pricelistSchema.parse(lists[year]);
   const lines = await db
     .$transaction(
       async (tx) => {
@@ -102,6 +107,10 @@ try {
 
         // Database baru belum punya template promo ulang tahun (aturan Owner: 20%, 30 hari, tanpa smoothing).
         if (!(await tx.voucherTemplate.count({ where: { name: BIRTHDAY_TEMPLATE_NAME } }))) {
+          const smoothing = [...ids]
+            .filter(([name]) => /^smoothing\b/i.test(name))
+            .map(([, id]) => id);
+          if (!smoothing.length) throw new Error("Menu Smoothing tidak ada di pricelist.");
           await tx.voucherTemplate.create({
             data: {
               name: BIRTHDAY_TEMPLATE_NAME,
@@ -113,7 +122,7 @@ try {
               minimumTransaction: 0,
               validityDays: 30,
               appliesToAll: true,
-              treatments: { create: { treatmentId: ids.get("Smoothing")! } },
+              treatments: { create: smoothing.map((treatmentId) => ({ treatmentId })) },
             },
           });
           log.push(`+ template ${BIRTHDAY_TEMPLATE_NAME}`);
@@ -132,7 +141,8 @@ try {
   console.log(lines.length ? lines.join("\n") : "Katalog sudah sesuai pricelist.");
   console.log(`\n${list.judul}, ${list.berlaku}: ${lines.length} perubahan.`);
   if (!apply) console.log("SIMULASI, belum disimpan. Jalankan lagi dengan -- --terapkan.");
-  console.log(`\nMasih perlu dipastikan ke Owner:\n- ${list.perlu_konfirmasi.join("\n- ")}`);
+  if (list.perlu_konfirmasi.length)
+    console.log(`\nMasih perlu dipastikan ke Owner:\n- ${list.perlu_konfirmasi.join("\n- ")}`);
 } catch (error) {
   console.error("Pricelist gagal diterapkan, tidak ada yang berubah.", error);
   process.exitCode = 1;
