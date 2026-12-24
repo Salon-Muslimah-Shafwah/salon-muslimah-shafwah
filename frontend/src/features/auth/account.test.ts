@@ -9,6 +9,7 @@ const admin: Admin = {
   username: "admin",
   phoneNumber: null,
   isOwner: true,
+  demoData: true,
 };
 const draft = (patch: Partial<AccountDraft> = {}): AccountDraft => ({
   name: "Admin",

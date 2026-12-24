@@ -71,7 +71,7 @@ Start pertama chatbot butuh beberapa menit, karena harus mengunduh model embeddi
 
 ## 4. Isi data
 
-**Salon sungguhan (mulai kosong).** Buat akun Owner pertama:
+**Salon sungguhan (mulai kosong).** Kalau database demo sudah ada, pakai bagian 11. Kalau belum ada sama sekali, buat akun Owner pertama:
 
 ```bash
 docker compose exec -e ADMIN_USERNAME=<username> -e ADMIN_PASSWORD='<password kuat>' backend npm run admin:create
@@ -94,16 +94,16 @@ Jangan memulihkan dump database sumber `shafwah_be`; itu data asli yang tidak bo
 ## 5. Backup dan pemulihan
 
 ```bash
-mkdir -p backups
-docker compose exec -T db pg_dump -Fc -U shafwah shafwah > backups/shafwah-$(date +%F).dump
+./backup.sh       # simpan database yang sedang dipakai ke backups/, hapus yang lebih dari 14 hari
+./backup.sh uji   # pulihkan backup terbaru ke database sementara, lalu bandingkan jumlah barisnya
 ```
 
-Pulihkan seperti data contoh di atas. Simpan backup di luar server juga. Folder `backups/` tidak di-commit.
+Pulihkan seperti data contoh di atas. Simpan backup di luar server juga, karena kalau servernya hilang, backup di dalamnya ikut hilang. Folder `backups/` tidak di-commit.
 
-Backup otomatis tiap malam (simpan 14 hari terakhir): jalankan `crontab -e`, lalu tambahkan satu baris ini. Sesuaikan foldernya.
+Backup otomatis tiap malam: isi `/etc/cron.d/shafwah` di server (sesuaikan foldernya).
 
 ```cron
-15 21 * * * cd $HOME/salon-muslimah-shafwah/deploy && mkdir -p backups && docker compose exec -T db pg_dump -Fc -U shafwah shafwah > backups/shafwah-$(date +\%F).dump && find backups -name 'shafwah-*.dump' -mtime +14 -delete
+15 21 * * * root cd /home/raffi/salon-muslimah-shafwah/deploy && ./backup.sh >> backups/backup.log 2>&1
 ```
 
 ## 6. Update aplikasi
@@ -257,6 +257,43 @@ Pesan yang tertahan lebih dari 12 jam tidak dikirim lagi. Perangkat tertaut kelu
 - Volume `whatsapp-sessions` memberi akses penuh ke akun WhatsApp yang login. Jangan disalin, dibagikan, atau dimasukkan ke backup. Saat pindah server, cukup scan QR lagi di sana.
 - Port gateway tidak dibuka keluar, dashboard-nya dimatikan, dan penyimpanan isi chat, grup, serta kontak dimatikan.
 - **Berhenti memakai:** di HP, keluarkan perangkat ini dari Perangkat tertaut. Lalu kosongkan `WHATSAPP_URL`, hapus `whatsapp` dari `COMPOSE_PROFILES`, dan jalankan `docker compose --profile whatsapp rm -sf whatsapp` serta `docker compose up -d backend`.
+
+## 11. Database salon sungguhan dan ganti daftar harga
+
+Database demo tidak dikosongkan. Database salon dibuat terpisah di container yang sama, jadi selalu bisa kembali ke demo. Semua perintah dijalankan dari folder `deploy/`.
+
+1. Backup dulu: `./backup.sh`.
+2. Buat database salon dengan daftar harga yang berlaku:
+
+   ```bash
+   ./siapkan-salon.sh shafwah_salon 2026
+   ```
+
+   Yang ikut dari database demo hanya akun (cuma Owner yang aktif), stylist yang bukan "dummy", dan "Pelanggan Umum". Menu dan paketnya dari `backend/src/data/pricelist-2026.json`.
+
+3. Ubah `.env`, lalu jalankan `docker compose up -d backend chatbot`:
+
+   ```bash
+   DB_NAME=shafwah_salon
+   DEMO_DATA=false
+   KB_INPUT=data/kb_publik_2026.json
+   WHATSAPP_MODE=test
+   ```
+
+   `DEMO_DATA=false` menghilangkan label "data contoh" dan panel Business Insight dari CSV, dan mengizinkan WhatsApp `live`. **Jangan isi `false` selama `DB_NAME` masih database demo.**
+
+4. Di aplikasi, tambahkan akun kasir (**Kelola akun**), pengaturan gaji, dan pelanggan lama yang masih member.
+
+**Ganti daftar harga.** Kasir, website, dan chatbot pindah bersamaan. Transaksi lama tetap memakai harga dan komisi waktu itu.
+
+```bash
+./ganti-harga.sh 2027               # hanya menampilkan perubahannya
+./ganti-harga.sh 2027 --terapkan    # backup, simpan, chatbot ikut pindah
+```
+
+Menu yang tidak ada di daftar harga akan nonaktif, termasuk yang ditambah sendiri lewat aplikasi, dan harga yang diubah lewat aplikasi kembali ke daftar. Lihat dulu simulasinya.
+
+**Kembali ke demo:** isi `DB_NAME=shafwah`, `DEMO_DATA=true`, dan `KB_INPUT=data/kb_publik.json`, lalu `docker compose up -d backend chatbot`.
 
 ## SEO dan domain resmi
 

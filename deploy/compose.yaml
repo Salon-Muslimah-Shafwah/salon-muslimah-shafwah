@@ -29,7 +29,7 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://shafwah:${POSTGRES_PASSWORD}@db:5432/shafwah
+      DATABASE_URL: postgresql://shafwah:${POSTGRES_PASSWORD}@db:5432/${DB_NAME:-shafwah}
       NODE_ENV: production
       HOST: 0.0.0.0
       PORT: 8080
@@ -38,6 +38,8 @@ services:
       LOCAL_ADMIN_URL: ${LOCAL_ADMIN_URL:-}
       # Satu hop proxy (Caddy) di depan backend.
       TRUST_PROXY: 1
+      # "false" hanya untuk database salon sungguhan: label data contoh hilang dan WhatsApp boleh live.
+      DEMO_DATA: ${DEMO_DATA:-true}
       CHATBOT_URL: ${CHATBOT_URL:-}
       CHATBOT_TOKEN: ${CHATBOT_TOKEN:-}
       CHATBOT_TIMEOUT_MS: ${CHATBOT_TIMEOUT_MS:-20000}
@@ -137,6 +139,8 @@ services:
       # Wajib diisi: chatbot hanya menawarkan form reservasi bila nomor ini valid (8–15 digit).
       SALON_WHATSAPP: ${SALON_WHATSAPP:-}
       KB_ALLOW_DRAFT: ${KB_ALLOW_DRAFT:-false}
+      # Daftar harga chatbot, diganti bersama harga di Kasir oleh ganti-harga.sh.
+      KB_INPUT: ${KB_INPUT:-data/kb_publik.json}
       RAG_WARMUP: "true"
       FRONTEND_ORIGINS: ${PUBLIC_URL}
     volumes:
